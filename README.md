@@ -188,6 +188,18 @@ wellness_saheli/                  ← Flutter frontend
    flutter run
    ```
 
+5. **App icon (only if you change the branding)**
+
+   The launcher icons for every platform and the in-app logo are generated
+   from one script, so they never drift apart:
+   ```bash
+   python tool/generate_app_icon.py
+   ```
+   This rewrites `assets/app_icon/app_icon.png` (master), the Android
+   mipmaps, iOS/macOS icon sets, the web favicon and maskable icons, the
+   Windows `.ico`, and the transparent `assets/brand/mark.png` used by the
+   sign-in and About screens. It needs `Pillow` and `numpy`.
+
 ---
 
 ### Backend Setup (Python)
