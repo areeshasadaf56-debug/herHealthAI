@@ -87,6 +87,7 @@ flutter:
   # launch -- even offline -- instead of waiting on a fonts.gstatic.com
   # download, and tests never need the network for fonts.
   assets:
+    - assets/brand/mark.png
     - assets/fonts/Fredoka-Regular.ttf
     - assets/fonts/Fredoka-SemiBold.ttf
     - assets/fonts/Nunito-Regular.ttf

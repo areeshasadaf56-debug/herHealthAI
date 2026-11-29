@@ -90,16 +90,12 @@ class _SignInScreenState extends State<SignInScreen> {
             children: [
               const SizedBox(height: 20),
               Center(
-                child: Container(
-                  width: 64,
-                  height: 64,
-                  decoration: BoxDecoration(
-                    color: AppColors.primary.withValues(alpha: 0.15),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Center(
-                    child: Text('🌸', style: TextStyle(fontSize: 28)),
-                  ),
+                child: Image.asset(
+                  'assets/brand/mark.png',
+                  width: 78,
+                  height: 78,
+                  filterQuality: FilterQuality.medium,
+                  semanticLabel: 'Wellness Saheli logo',
                 ),
               ),
               const SizedBox(height: 20),
