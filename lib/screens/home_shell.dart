@@ -193,81 +193,97 @@ class _HomeShellState extends State<HomeShell>
             heightFactor: 1.0,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 640),
-              child: Row(
-                children: List.generate(_navItems.length, (i) {
-                  final item = _navItems[i];
-                  final active = _tabIndex == i;
-                  return Expanded(
-                    // Task 2.4: screen readers get the FULL tab name and
-                    // a button+selected state, not a raw icon glyph.
-                    child: Semantics(
-                      key: ValueKey('nav-${item.shortLabel}'),
-                      button: true,
-                      selected: active,
-                      label: item.label,
-                      child: GestureDetector(
-                        onTap: () => _changeTab(i),
-                        behavior: HitTestBehavior.opaque,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 3,
-                            vertical: 6,
-                          ),
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 200),
-                            curve: Curves.easeOut,
-                            // 7px vertical padding + 20px icon + 4px gap +
-                            // 14px label + another 7px = ~66dp tall item,
-                            // comfortably above the 48dp minimum.
-                            padding: const EdgeInsets.symmetric(vertical: 7),
-                            decoration: BoxDecoration(
-                              color: active
-                                  ? AppColors.primary.withValues(alpha: 0.10)
-                                  : Colors.transparent,
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                AnimatedScale(
-                                  scale: active ? 1.12 : 1.0,
-                                  duration: const Duration(milliseconds: 180),
-                                  curve: Curves.easeOut,
-                                  child: Icon(
-                                    item.icon,
-                                    size: 20,
-                                    color: active
-                                        ? AppColors.primary
-                                        : AppColors.textSecondary,
-                                  ),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  // Phones (6 tabs in ~360dp) only fit the short labels;
+                  // tablets/desktop have room for the full tab name.
+                  final perItem = constraints.maxWidth / _navItems.length;
+                  final showFullLabel = perItem >= 78;
+                  return Row(
+                    children: List.generate(_navItems.length, (i) {
+                      final item = _navItems[i];
+                      final active = _tabIndex == i;
+                      return Expanded(
+                        // Task 2.4: screen readers get the FULL tab name and
+                        // a button+selected state, not a raw icon glyph.
+                        child: Semantics(
+                          key: ValueKey('nav-${item.shortLabel}'),
+                          button: true,
+                          selected: active,
+                          label: item.label,
+                          child: GestureDetector(
+                            onTap: () => _changeTab(i),
+                            behavior: HitTestBehavior.opaque,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 3,
+                                vertical: 6,
+                              ),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 200),
+                                curve: Curves.easeOut,
+                                // 7px vertical padding + 20px icon + 4px gap +
+                                // 14px label + another 7px = ~66dp tall item,
+                                // comfortably above the 48dp minimum.
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 7,
                                 ),
-                                const SizedBox(height: 4),
-                                // 11sp is the app's readable floor for
-                                // text (task 2.7); this label was 7.5sp.
-                                Text(
-                                  item.shortLabel,
-                                  style: AppTextStyles.sans(
-                                    size: 11,
-                                    weight: active
-                                        ? FontWeight.w600
-                                        : FontWeight.w500,
-                                    color: active
-                                        ? AppColors.primary
-                                        : AppColors.textSecondary,
-                                  ),
-                                  textAlign: TextAlign.center,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
+                                decoration: BoxDecoration(
+                                  color: active
+                                      ? AppColors.primary.withValues(
+                                          alpha: 0.10,
+                                        )
+                                      : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(14),
                                 ),
-                              ],
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    AnimatedScale(
+                                      scale: active ? 1.12 : 1.0,
+                                      duration: const Duration(
+                                        milliseconds: 180,
+                                      ),
+                                      curve: Curves.easeOut,
+                                      child: Icon(
+                                        item.icon,
+                                        size: 20,
+                                        color: active
+                                            ? AppColors.primary
+                                            : AppColors.textSecondary,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    // 11sp is the app's readable floor for
+                                    // text (task 2.7); this label was 7.5sp.
+                                    Text(
+                                      showFullLabel
+                                          ? item.label
+                                          : item.shortLabel,
+                                      style: AppTextStyles.sans(
+                                        size: 11,
+                                        weight: active
+                                            ? FontWeight.w600
+                                            : FontWeight.w500,
+                                        color: active
+                                            ? AppColors.primary
+                                            : AppColors.textSecondary,
+                                      ),
+                                      textAlign: TextAlign.center,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
+                                ),
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    ),
+                      );
+                    }),
                   );
-                }),
+                },
               ),
             ),
           ),
