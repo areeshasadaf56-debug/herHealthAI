@@ -48,6 +48,21 @@ bool containsCrisisSignal(String text) {
   return false;
 }
 
+/// True when [text] looks like the backend's fixed crisis reply. The
+/// server returns that text word-for-word for a self-harm disclosure, the
+/// app stores it like any other turn, and it is then resent as context on
+/// the next message -- where models copy it, so an ordinary follow-up
+/// ("how have I been feeling this week?") comes back as helplines.
+///
+/// Used only to keep that wording out of the *history* we send; what the
+/// user already saw is untouched.
+bool looksLikeCrisisBoilerplate(String text) {
+  final t = _normalize(text);
+  return t.contains('umang') ||
+      t.contains('crisis line') ||
+      t.contains('befrienders worldwide');
+}
+
 /// Lowercase; hyphens/underscores become spaces (so "self-harm" and
 /// "self harm" match alike); curly/backtick apostrophes become
 /// straight ones; runs of whitespace collapse to single spaces.

@@ -46,4 +46,39 @@ void main() {
       expect(containsCrisisSignal('she handled it very skillfully'), isFalse);
     });
   });
+
+  group('looksLikeCrisisBoilerplate', () {
+    test('recognises the backend canned reply', () {
+      // The exact wording the backend returns for a self-harm disclosure.
+      expect(
+        looksLikeCrisisBoilerplate(
+          "I'm really glad you told me this, and I want to make sure you "
+          "get real support right now, not just a chat reply. If you're in "
+          "immediate danger, please contact your local emergency number. "
+          "You can also reach a crisis line to talk to someone right now -- "
+          "in Pakistan, Umang has a helpline at 0311 7786264. If you're "
+          "elsewhere, please look up a local crisis line or go to your "
+          "nearest emergency room. You don't have to go through this alone.",
+        ),
+        isTrue,
+      );
+    });
+
+    test('leaves ordinary replies alone', () {
+      expect(looksLikeCrisisBoilerplate(''), isFalse);
+      expect(
+        looksLikeCrisisBoilerplate(
+          'It sounds like this week has had some heavy moments for you. '
+          'Would you like to tell me more about what has been on your mind?',
+        ),
+        isFalse,
+      );
+      expect(
+        looksLikeCrisisBoilerplate(
+          'Some of what you describe is worth checking with the PCOS tool.',
+        ),
+        isFalse,
+      );
+    });
+  });
 }

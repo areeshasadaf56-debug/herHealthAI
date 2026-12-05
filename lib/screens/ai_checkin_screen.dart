@@ -478,6 +478,23 @@ class _AiCheckinScreenState extends State<AiCheckinScreen> {
 
   String _formatDate(DateTime d) => formatShortDate(d);
 
+  /// Stands in for the canned crisis turn when it is resent as context.
+  static const String _crisisContextNote =
+      '[Earlier I shared crisis-support resources with you.]';
+
+  ConversationEntry _withoutCrisisBoilerplate(ConversationEntry entry) {
+    if (entry.role != 'assistant' ||
+        !looksLikeCrisisBoilerplate(entry.message)) {
+      return entry;
+    }
+    return ConversationEntry(
+      timestamp: entry.timestamp,
+      role: entry.role,
+      message: _crisisContextNote,
+      sessionId: entry.sessionId,
+    );
+  }
+
   Future<void> _sendMessage() async {
     final text = _inputController.text.trim();
     final attachment = _pendingAttachment;
@@ -512,11 +529,21 @@ class _AiCheckinScreenState extends State<AiCheckinScreen> {
     // The backend accepts at most 10 history entries per request, so only
     // send the most recent ones (otherwise long chats fail with a 422).
     final allHistory = List<ConversationEntry>.from(_messages);
-    final historyForRequest = _profile!.privacySettings.aiMemoryEnabled
+    final rawHistory = _profile!.privacySettings.aiMemoryEnabled
         ? (allHistory.length > 10
               ? allHistory.sublist(allHistory.length - 10)
               : allHistory)
         : <ConversationEntry>[];
+
+    // Drop the canned crisis wording from the context we resend. It is
+    // stored as a normal assistant turn, and models copy it: the next
+    // innocent question ("how have I been feeling this week?") would come
+    // back as helplines instead of an answer. The exchange itself is
+    // kept, and a message that IS a crisis disclosure still sends the
+    // real history untouched.
+    final historyForRequest = containsCrisisSignal(text)
+        ? rawHistory
+        : rawHistory.map(_withoutCrisisBoilerplate).toList();
 
     final profileContext = _buildProfileContext();
 
