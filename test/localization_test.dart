@@ -68,6 +68,60 @@ void main() {
       expect(translate('No PCOS Detected'), isNot('No PCOS Detected'));
     });
 
+    test('translates the privacy and account-deletion copy', () {
+      const samples = [
+        'Delete my account permanently',
+        'Delete my account?',
+        'Your account and all its data have been deleted',
+        'Your sign-in session has expired. Sign in again and try once more.',
+        "Couldn't reach the server. Your account is unchanged -- try again "
+            'when you have internet.',
+      ];
+      for (final s in samples) {
+        final out = translate(s);
+        expect(out, isNot(s), reason: 'not translated: $s');
+        expect(arabic.hasMatch(out), isTrue, reason: 'not Urdu: $s -> $out');
+      }
+
+      const accountBody =
+          'This permanently deletes your account and everything stored on '
+          'the Wellness Saheli server: your profile, diary entries, AI '
+          'conversation history, PCOS and eligibility check results, and '
+          'your login details. Your data on this device is removed too and '
+          "you'll be signed out. This can't be undone.";
+      expect(arabic.hasMatch(translate(accountBody)), isTrue);
+
+      const termsBody =
+          'Cycle, symptom, and mood data you enter is stored on your device. '
+          'When you sign in, a private copy of your health profile — '
+          'including your diary entries, check results, and AI conversation '
+          'history — syncs to the Wellness Saheli server so it is available '
+          'across your devices. The PCOS screening tool and the contraceptive '
+          'eligibility checker send the values you enter on those screens to '
+          'our server to calculate a result, and that result is saved in your '
+          'profile history. AI check-in messages are processed by Groq. We do '
+          'not sell, rent, or share your data with advertisers or third '
+          'parties. You can delete your diary entries, AI memory, or the '
+          'server copy of your profile at any time from Settings → Data & '
+          'Privacy.';
+      final termsUr = translate(termsBody);
+      expect(arabic.hasMatch(termsUr), isTrue);
+      expect(termsUr, contains('Groq'));
+    });
+
+    test('keeps the Groq brand name when translating older AI copy', () {
+      const homeDialog =
+          "Your daily logs stay on this device. When you're signed in, a "
+          'private copy of your health profile — including your diary '
+          'entries and AI conversations — syncs to the Wellness Saheli '
+          'server so your data follows you across devices. AI check-in '
+          'messages are processed by Groq. You can review or delete your '
+          'data any time in Settings → Data & Privacy.';
+      final out = translate(homeDialog);
+      expect(arabic.hasMatch(out), isTrue);
+      expect(out, contains('Groq'));
+    });
+
     test('leaves unknown technical strings untouched', () {
       expect(translate('https://example.com/api'), 'https://example.com/api');
       expect(translate(''), '');
