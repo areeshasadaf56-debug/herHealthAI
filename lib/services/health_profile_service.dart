@@ -543,6 +543,55 @@ class HealthProfileService {
     });
   }
 
+  /// Permanently deletes the signed-in account on the server: the account
+  /// row, every session token, pending verification codes, and the synced
+  /// health profile. Returns null on success, or a user-facing message.
+  ///
+  /// The caller clears local data and routes back to sign-in after success.
+  Future<String?> deleteAccount() {
+    return _enqueue(() async {
+      _nextPush = null;
+      await (_drainFuture ?? Future<void>.value());
+
+      http.Client? owned;
+      try {
+        final uri = Uri.parse('${ApiConfig.baseUrl}/account');
+        final headers = await _authHeaders();
+        final client = _newClient();
+        owned = _testClient == null ? client : null;
+        final response = await client
+            .delete(uri, headers: headers)
+            .timeout(const Duration(seconds: 8));
+
+        if (response.statusCode >= 200 && response.statusCode < 300) {
+          discardCachedProfile();
+          return null;
+        }
+        if (response.statusCode == 401) {
+          await AuthSession.clear();
+          return 'Your sign-in session has expired. Sign in again and try '
+              'once more.';
+        }
+        debugPrint(
+          'HealthProfileService: account delete failed '
+          '(HTTP ${response.statusCode}).',
+        );
+        return 'The server could not delete your account right now '
+            '(HTTP ${response.statusCode}). Nothing was deleted -- '
+            'please try again later.';
+      } on TimeoutException {
+        return "Couldn't reach the server. Your account is unchanged -- "
+            'try again when you have internet.';
+      } catch (e) {
+        debugPrint('HealthProfileService account delete error: $e');
+        return "Couldn't reach the server. Your account is unchanged -- "
+            'try again when you have internet.';
+      } finally {
+        owned?.close();
+      }
+    });
+  }
+
   /// Fully forgets everything in memory: the cached profile, any queued
   /// upload, and the identity it belonged to. Used when the user logs
   /// out with "remove cycle data", so a deleted account's data never

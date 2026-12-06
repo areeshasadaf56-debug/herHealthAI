@@ -1174,6 +1174,97 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
         {'label': 'Delayed effectiveness', 'color': AppColors.moodYellow},
       ],
     },
+    {
+      'emoji': '🛡️',
+      'badgeColor': AppColors.ovulationTeal,
+      'name': 'Male condoms (external)',
+      'effectiveness': '82–98% effective',
+      'detail':
+          'A thin sheath worn over the penis during sex. Condoms are the only method on this list that also protects against most sexually transmitted infections, including HIV, gonorrhoea, chlamydia, and trichomoniasis, as well as pregnancy. With perfect use, about 98% effective; with typical use, roughly 82–87%, mostly because of breakage, slipping, or not using one every time. Use a new condom for every act of sex, check the expiry date, pinch the tip to leave space for semen, and roll it on before any contact. Use only water- or silicone-based lubricant with latex condoms — oil-based products can weaken latex. Never reuse a condom. If one breaks or slips, emergency contraception is an option. Condoms can be used alone or alongside a hormonal or long-acting method for extra protection.',
+      'tags': [
+        {'label': 'STI protection', 'color': AppColors.ovulationTeal},
+        {'label': 'No hormones', 'color': AppColors.ovulationTeal},
+        {'label': 'Use every time', 'color': AppColors.moodYellow},
+      ],
+    },
+    {
+      'emoji': '🩲',
+      'badgeColor': AppColors.primary,
+      'name': 'Female condoms (internal)',
+      'effectiveness': '79–95% effective',
+      'detail':
+          'A soft, loose-fitting pouch made of polyurethane or nitrile that is inserted into the vagina before sex, with a ring at each end to hold it in place. It can be inserted up to several hours beforehand and is safe for people with a latex allergy. Like male condoms, it is a barrier method that also reduces the risk of many STIs. With perfect use it is about 95% effective; typical use is closer to 79%, often because of incorrect insertion or the condom moving during sex. Practice inserting it before you need it, add lubricant if it feels dry, and make sure the outer ring stays outside the body. Do not use a male condom at the same time — the friction can make one or both slip or break. Use a new one for every act of sex and follow the packet instructions for removal.',
+      'tags': [
+        {'label': 'STI protection', 'color': AppColors.ovulationTeal},
+        {'label': 'Latex-free', 'color': AppColors.primary},
+        {'label': 'Practice needed', 'color': AppColors.moodYellow},
+      ],
+    },
+    {
+      'emoji': '🌙',
+      'badgeColor': AppColors.primaryLight,
+      'name': 'Diaphragm & cervical cap',
+      'effectiveness': '71–96% effective',
+      'detail':
+          'Reusable silicone dome-shaped devices that cover the cervix and are used with spermicide. A diaphragm is larger and held in place by the vaginal walls; a cervical cap is smaller and fits snugly over the cervix. Both need to be fitted by a healthcare provider, and the fit can change after pregnancy, significant weight change, or pelvic surgery. With perfect use they are about 92–96% effective; typical use is closer to 71–88%, largely because they can be dislodged or not used consistently. Insert before sex and leave in place for at least 6–8 hours afterwards (follow the manufacturer\'s guidance, and do not leave a diaphragm in for more than about 24 hours). Clean and store as instructed, and replace them as recommended. They offer no STI protection, and using them with oil-based products can damage the material.',
+      'tags': [
+        {'label': 'Reusable', 'color': AppColors.ovulationTeal},
+        {'label': 'Needs fitting', 'color': AppColors.primary},
+        {'label': 'No STI protection', 'color': AppColors.periodRed},
+      ],
+    },
+    {
+      'emoji': '🧴',
+      'badgeColor': AppColors.moodYellow,
+      'name': 'Spermicides & sponge',
+      'effectiveness': '72–88% effective',
+      'detail':
+          'Spermicides are gels, creams, foams, films, or suppositories that damage or immobilise sperm; they can be used alone or with a barrier method. The contraceptive sponge is a soft foam device containing spermicide, inserted before sex and left in place for at least 6 hours afterwards. Typical-use effectiveness is modest — roughly 72–82% for spermicide alone and 76–88% for the sponge — and it is lower for people who have given birth vaginally. Spermicides do not protect against STIs, and frequent use can irritate the vagina and may increase the risk of HIV transmission, so they are not the best choice for people at higher STI risk. The sponge should not be used during or soon after a miscarriage, abortion, or childbirth. Follow the packet instructions carefully, and do not leave a sponge in longer than recommended.',
+      'tags': [
+        {'label': 'No hormones', 'color': AppColors.ovulationTeal},
+        {'label': 'Less effective alone', 'color': AppColors.moodYellow},
+        {'label': 'No STI protection', 'color': AppColors.periodRed},
+      ],
+    },
+    {
+      'emoji': '🌡️',
+      'badgeColor': AppColors.moodYellow,
+      'name': 'Fertility awareness methods',
+      'effectiveness': '76–99% effective',
+      'detail':
+          'Fertility awareness methods (also called natural family planning) involve tracking cycle signs to identify the fertile window — usually by recording basal body temperature, cervical mucus changes, calendar calculations, LH test strips, or a combination of these. On fertile days, a couple abstains from sex or uses a condom. With perfect, consistent use and proper training, effectiveness can reach about 95–99%; typical use is lower, around 76–88%, because cycles can change with stress, illness, travel, breastfeeding, or perimenopause. These methods require regular cycles, daily record-keeping, and cooperation from a partner. They do not protect against STIs. They are not a reliable option if your cycles are very irregular, if you are postpartum, or if you are approaching menopause. A trained instructor can help you learn the method correctly.',
+      'tags': [
+        {'label': 'No hormones', 'color': AppColors.ovulationTeal},
+        {'label': 'Daily tracking', 'color': AppColors.moodYellow},
+        {'label': 'No STI protection', 'color': AppColors.periodRed},
+      ],
+    },
+    {
+      'emoji': '⏸️',
+      'badgeColor': AppColors.symptomOrange,
+      'name': 'Withdrawal (pulling out)',
+      'effectiveness': '78–96% effective',
+      'detail':
+          'The penis is removed from the vagina before ejaculation, so semen is not released inside. With perfect use it is about 96% effective; typical use is closer to 78%, because pre-ejaculate can contain sperm, timing can be difficult, and some people cannot reliably withdraw in time. It requires no devices, hormones, or prescriptions, but it relies heavily on self-control and communication. It does not protect against STIs. It is better than no method at all, but it is generally considered a less reliable choice on its own — many people use it as a backup alongside another method. If pregnancy prevention is important and you are not using anything else, a more effective method is worth discussing with a provider.',
+      'tags': [
+        {'label': 'No devices', 'color': AppColors.ovulationTeal},
+        {'label': 'Relies on control', 'color': AppColors.moodYellow},
+        {'label': 'No STI protection', 'color': AppColors.periodRed},
+      ],
+    },
+    {
+      'emoji': '⏱️',
+      'badgeColor': AppColors.periodRed,
+      'name': 'Emergency contraception',
+      'effectiveness': '75–99% effective',
+      'detail':
+          'Emergency contraception is used after unprotected sex or a contraceptive failure (a missed pill, a broken condom, or a slipped diaphragm) to reduce the chance of pregnancy. It is not a regular method. Options include levonorgestrel pills (best taken as soon as possible, generally within 72 hours), ulipristal acetate (within 120 hours), and the copper IUD (inserted within 5 days, and the most effective option). The sooner it is taken or inserted, the better it works. Emergency contraception does not end an existing pregnancy and does not protect against STIs. It can cause temporary nausea, headache, or a change in bleeding. If you need it repeatedly, it is worth talking to a provider about a method that suits your daily life, because ongoing methods are far more effective.',
+      'tags': [
+        {'label': 'Time-sensitive', 'color': AppColors.periodRed},
+        {'label': 'Not a regular method', 'color': AppColors.periodRed},
+        {'label': 'Copper IUD is strongest', 'color': AppColors.primary},
+      ],
+    },
   ];
 
   /// MODULE NOTE: Methods shown on the top-level "Contraception" tab
@@ -1291,7 +1382,7 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
           text: TextSpan(
             children: [
               TextSpan(
-                text: 'Wellness ',
+                text: tr('Wellness '),
                 style: AppTextStyles.serif(
                   size: 22,
                   weight: FontWeight.w600,
@@ -1299,7 +1390,7 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
                 ).copyWith(fontStyle: FontStyle.italic),
               ),
               TextSpan(
-                text: 'Saheli',
+                text: tr('Saheli'),
                 style: AppTextStyles.serif(
                   size: 22,
                   weight: FontWeight.w600,
@@ -1375,7 +1466,7 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
       _heroCard(),
       const SizedBox(height: 24),
       Text(
-        'CONTRACEPTION METHODS',
+        'MOST-USED METHODS',
         style: AppTextStyles.sans(
           size: 11,
           weight: FontWeight.w600,
@@ -1400,7 +1491,105 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
           onSave: () => _logMethodToDiary(m['name'] as String),
         ),
       ),
+      const SizedBox(height: 24),
+      Text(
+        'ALL METHODS',
+        style: AppTextStyles.sans(
+          size: 11,
+          weight: FontWeight.w600,
+          color: AppColors.textSecondary,
+        ),
+      ),
+      const SizedBox(height: 12),
+      ..._methods.map(
+        (m) => MethodCard(
+          emoji: m['emoji'] as String,
+          badgeColor: m['badgeColor'] as Color,
+          title: m['name'] as String,
+          subtitle: m['effectiveness'] as String,
+          detail: m['detail'] as String,
+          tags: m['tags'] as List<Map<String, dynamic>>,
+          isSaving: _savingMethod,
+          isSaved: _savedMethodName == m['name'],
+          onSave: () => _logMethodToDiary(m['name'] as String),
+        ),
+      ),
+      const SizedBox(height: 24),
+      _guideCard(
+        '🧭',
+        'How to choose a method',
+        '1. Effectiveness — how well it prevents pregnancy with typical use.\n'
+            '2. STI protection — only condoms (male and female) reduce STI risk. Use a condom alongside another method if that matters to you.\n'
+            '3. Routine — daily, weekly, monthly, or nothing to remember.\n'
+            '4. Side effects — bleeding changes, mood, skin, weight, cramps.\n'
+            '5. Privacy — whether a partner can see or notice it.\n'
+            '6. Permanence — reversible or permanent.\n'
+            '7. Medical eligibility — conditions, medicines, smoking, migraines, blood clots. Use the Eligibility tool and ask a provider.\n\n'
+            'Dual protection (a condom plus a highly effective method) gives the best protection against both pregnancy and STIs.',
+      ),
+      const SizedBox(height: 12),
+      _guideCard(
+        '💬',
+        'Myths & facts',
+        '• The pill causes infertility — false. Fertility usually returns after stopping.\n'
+            '• You need a break from hormonal methods — false. Breaks are not medically necessary for most people.\n'
+            '• IUDs cause infertility or infection — false. Serious infection at insertion is uncommon.\n'
+            '• Withdrawal is reliable — typical-use failure is about 22%.\n'
+            '• Breastfeeding is a sure method — only strict LAM (under 6 months, exclusive breastfeeding, no periods) reaches about 98%.\n'
+            '• Emergency contraception causes abortion — false. It mainly delays or stops ovulation and does not end an established pregnancy.\n'
+            '• Hormones always cause weight gain — weight change varies and is often modest. Discuss concerns with a provider.',
+      ),
+      const SizedBox(height: 12),
+      _guideCard(
+        '🩺',
+        'When to get help',
+        '• Severe pelvic pain, fever, or unusual discharge after IUD insertion or a procedure.\n'
+            '• You think you might be pregnant or have missed a period.\n'
+            '• Heavy bleeding, dizziness, or fainting.\n'
+            '• You need emergency contraception.\n'
+            '• You have a condition that may affect method choice: blood clots, migraine with aura, high blood pressure, breast cancer, liver disease, or smoking over age 35.',
+      ),
     ];
+  }
+
+  Widget _guideCard(String emoji, String title, String body) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.cardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(emoji, style: const TextStyle(fontSize: 18)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  title,
+                  style: AppTextStyles.sans(
+                    size: 14,
+                    weight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            body,
+            style: AppTextStyles.sans(
+              size: 12,
+              color: AppColors.textSecondary,
+            ).copyWith(height: 1.55),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildMyPlanTab() {

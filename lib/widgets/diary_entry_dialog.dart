@@ -64,7 +64,7 @@ Future<void> showDiaryEntryDialog(
                     maxLines: 5,
                     style: AppTextStyles.sans(size: 13),
                     decoration: InputDecoration(
-                      hintText: "What's on your mind today?",
+                      hintText: tr("What's on your mind today?"),
                       hintStyle: AppTextStyles.sans(
                         size: 12,
                         color: AppColors.textSecondary,

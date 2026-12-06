@@ -176,15 +176,17 @@ class _PcosCardState extends State<PcosCard> {
       spans.add(TextSpan(text: '${line.number}. ', style: boldStyle));
     }
     if (line.boldLead != null) {
-      spans.add(TextSpan(text: line.boldLead, style: boldStyle));
+      spans.add(TextSpan(text: tr(line.boldLead!), style: boldStyle));
       spans.add(
         TextSpan(
-          text: line.number != null ? ' — ${line.text}' : ': ${line.text}',
+          text: line.number != null
+              ? ' — ${tr(line.text)}'
+              : ': ${tr(line.text)}',
           style: baseStyle,
         ),
       );
     } else {
-      spans.add(TextSpan(text: line.text, style: baseStyle));
+      spans.add(TextSpan(text: tr(line.text), style: baseStyle));
     }
 
     return Padding(

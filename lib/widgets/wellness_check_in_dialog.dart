@@ -92,7 +92,7 @@ Future<void> showWellnessCheckInDialog(
                   maxLines: 3,
                   style: AppTextStyles.sans(size: 13),
                   decoration: InputDecoration(
-                    hintText: 'Anything on your mind? (optional)',
+                    hintText: tr('Anything on your mind? (optional)'),
                     hintStyle: AppTextStyles.sans(
                       size: 12,
                       color: AppColors.textSecondary,

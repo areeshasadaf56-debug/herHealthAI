@@ -18,7 +18,7 @@ class TermsScreen extends StatelessWidget {
               _backHeader(context, 'Terms & Privacy'),
               const SizedBox(height: 20),
               Text(
-                'Last updated: July 2026',
+                'Last updated: 6 December 2026',
                 style: AppTextStyles.sans(
                   size: 11,
                   color: AppColors.textSecondary,
@@ -31,7 +31,7 @@ class TermsScreen extends StatelessWidget {
               ),
               _section(
                 '2. Your Data',
-                'Cycle, symptom, and mood data you enter is stored locally on your device. The PCOS screening tool and the contraceptive eligibility checker send the values you enter on those screens to our server so it can calculate a result for you — these requests are not linked to your name or stored for later use. We do not sell, rent, or share your data with advertisers or third parties. You can delete your locally stored data at any time from within the app.',
+                'Cycle, symptom, and mood data you enter is stored on your device. When you sign in, a private copy of your health profile — including your diary entries, check results, and AI conversation history — syncs to the Wellness Saheli server so it is available across your devices. The PCOS screening tool and the contraceptive eligibility checker send the values you enter on those screens to our server to calculate a result, and that result is saved in your profile history. AI check-in messages are processed by Groq. We do not sell, rent, or share your data with advertisers or third parties. You can delete your diary entries, AI memory, or the server copy of your profile at any time from Settings → Data & Privacy.',
               ),
               _section(
                 '3. Acceptable Use',

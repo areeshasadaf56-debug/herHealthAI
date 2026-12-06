@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../l10n/app_text.dart';
 import '../theme/app_theme.dart';
 
 /// A labeled text field with a visible focus state (border + soft glow),
@@ -87,7 +88,7 @@ class _AppTextFieldState extends State<AppTextField> {
             style: AppTextStyles.sans(size: 14),
             cursorColor: AppColors.primary,
             decoration: InputDecoration(
-              hintText: widget.hint,
+              hintText: tr(widget.hint),
               hintStyle: AppTextStyles.sans(
                 size: 13,
                 color: AppColors.textSecondary,

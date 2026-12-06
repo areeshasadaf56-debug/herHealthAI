@@ -305,7 +305,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
     return Row(
       children: [
         IconButton(
-          tooltip: 'Back',
+          tooltip: tr('Back'),
           padding: EdgeInsets.zero,
           visualDensity: VisualDensity.compact,
           color: AppColors.textSecondary,

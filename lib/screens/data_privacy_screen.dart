@@ -29,6 +29,9 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
   /// True while the server deletion request is in flight.
   bool _deletingServerData = false;
 
+  /// True while the full account-deletion request is in flight.
+  bool _deletingAccount = false;
+
   @override
   void initState() {
     super.initState();
@@ -162,6 +165,50 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
       );
     } finally {
       if (mounted) setState(() => _deletingServerData = false);
+    }
+  }
+
+  /// Permanently deletes the account itself, not just its data. Google
+  /// Play's data-deletion policy requires this whenever an app offers
+  /// account creation.
+  Future<void> _deleteAccount() async {
+    final provider = context.read<CycleProvider>();
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+
+    final confirmed = await _showConfirmDialog(
+      title: 'Delete my account?',
+      body:
+          'This permanently deletes your account and everything stored on '
+          'the Wellness Saheli server: your profile, diary entries, AI '
+          'conversation history, PCOS and eligibility check results, and '
+          'your login details. Your data on this device is removed too and '
+          'you\'ll be signed out. This can\'t be undone.',
+      confirmLabel: 'Delete my account',
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _deletingAccount = true);
+    try {
+      final error = await _service.deleteAccount();
+      if (!mounted) return;
+      if (error != null) {
+        setState(() => _deletingAccount = false);
+        messenger.showSnackBar(SnackBar(content: Text(error)));
+        return;
+      }
+      await provider.logout(removeData: true);
+      if (!mounted) return;
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Your account and all its data have been deleted'),
+        ),
+      );
+      navigator.pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const SignInScreen()),
+        (route) => false,
+      );
+    } finally {
+      if (mounted) setState(() => _deletingAccount = false);
     }
   }
 
@@ -401,7 +448,9 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
             'the Wellness Saheli server — what that includes is described '
             'above. You can erase that server copy at any time. Deleting '
             'it also removes this app\'s locally stored data and signs '
-            'you out. Your account itself stays registered.',
+            'you out. Your account itself stays registered. To delete the '
+            'account and all its data, choose "Delete my account '
+            'permanently" below.',
             style: AppTextStyles.sans(
               size: 12,
               color: AppColors.textSecondary,
@@ -438,6 +487,26 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
                         ),
                       ),
               ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Center(
+            child: TextButton(
+              onPressed: _deletingAccount ? null : _deleteAccount,
+              child: _deletingAccount
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Text(
+                      'Delete my account permanently',
+                      style: AppTextStyles.sans(
+                        size: 12,
+                        weight: FontWeight.w600,
+                        color: AppColors.danger,
+                      ),
+                    ),
             ),
           ),
         ],

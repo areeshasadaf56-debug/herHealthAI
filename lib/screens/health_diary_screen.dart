@@ -375,7 +375,7 @@ class _HealthDiaryScreenState extends State<HealthDiaryScreen> {
               text: TextSpan(
                 children: [
                   TextSpan(
-                    text: 'My ',
+                    text: tr('My '),
                     style: AppTextStyles.serif(
                       size: 22,
                       weight: FontWeight.w600,
@@ -383,7 +383,7 @@ class _HealthDiaryScreenState extends State<HealthDiaryScreen> {
                     ).copyWith(fontStyle: FontStyle.italic),
                   ),
                   TextSpan(
-                    text: 'Diary',
+                    text: tr('Diary'),
                     style: AppTextStyles.serif(
                       size: 22,
                       weight: FontWeight.w600,
@@ -800,7 +800,7 @@ class _HealthDiaryScreenState extends State<HealthDiaryScreen> {
           // check, or a mistyped mood can be cleaned out on the spot).
           IconButton(
             visualDensity: VisualDensity.compact,
-            tooltip: 'Delete this entry',
+            tooltip: tr('Delete this entry'),
             onPressed: () => _confirmAndDeleteEntry(e),
             icon: const Icon(Icons.delete_outline),
             color: AppColors.textSecondary,

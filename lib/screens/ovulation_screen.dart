@@ -180,7 +180,7 @@ class OvulationScreen extends StatelessWidget {
           text: TextSpan(
             children: [
               TextSpan(
-                text: 'Wellness ',
+                text: tr('Wellness '),
                 style: AppTextStyles.serif(
                   size: 22,
                   weight: FontWeight.w600,
@@ -188,7 +188,7 @@ class OvulationScreen extends StatelessWidget {
                 ).copyWith(fontStyle: FontStyle.italic),
               ),
               TextSpan(
-                text: 'Saheli',
+                text: tr('Saheli'),
                 style: AppTextStyles.serif(
                   size: 22,
                   weight: FontWeight.w600,

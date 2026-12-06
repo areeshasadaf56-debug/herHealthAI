@@ -55,7 +55,7 @@ class _EndoScreenState extends State<EndoScreen> {
         // own back affordance when it can pop.
         if (Navigator.canPop(context)) ...[
           IconButton(
-            tooltip: 'Back',
+            tooltip: tr('Back'),
             padding: EdgeInsets.zero,
             visualDensity: VisualDensity.compact,
             color: AppColors.textSecondary,
@@ -68,7 +68,7 @@ class _EndoScreenState extends State<EndoScreen> {
           text: TextSpan(
             children: [
               TextSpan(
-                text: 'Wellness ',
+                text: tr('Wellness '),
                 style: AppTextStyles.serif(
                   size: 22,
                   weight: FontWeight.w600,
@@ -76,7 +76,7 @@ class _EndoScreenState extends State<EndoScreen> {
                 ).copyWith(fontStyle: FontStyle.italic),
               ),
               TextSpan(
-                text: 'Saheli',
+                text: tr('Saheli'),
                 style: AppTextStyles.serif(
                   size: 22,
                   weight: FontWeight.w600,
@@ -267,6 +267,298 @@ class _EndoScreenState extends State<EndoScreen> {
           PcosTag('GnRH agonists', AppColors.symptomOrange),
           PcosTag('NSAIDs', AppColors.periodRed),
         ],
+      ),
+      const SizedBox(height: 20),
+      _sectionLabel('TYPES & STAGES'),
+      const SizedBox(height: 12),
+      PcosCard(
+        emoji: '🧭',
+        badgeColor: AppColors.primary,
+        title: 'Types & Stages',
+        subtitle: 'Where the tissue grows, and what the stage means',
+        initiallyExpanded: true,
+        lines: const [
+          PcosLine(
+            text:
+                'Endometriosis is described in four surgical stages (I–IV, minimal to severe) based on how much tissue is present, how deep it goes, and whether the ovaries or tubes are involved. The stage does not reliably match how much pain someone feels: Stage I can be debilitating, while Stage IV can cause few symptoms.',
+          ),
+          PcosLine(
+            boldLead: 'Peritoneal endometriosis',
+            text:
+                'affects the thin lining of the pelvis and is the most common pattern.',
+          ),
+          PcosLine(
+            boldLead: 'Ovarian endometrioma',
+            text:
+                'is a cyst (sometimes called a chocolate cyst) formed when endometrial-like tissue grows inside an ovary.',
+          ),
+          PcosLine(
+            boldLead: 'Deep infiltrating endometriosis (DIE)',
+            text:
+                'extends more than 5 mm into tissue and can involve the bowel, bladder, ureters, or pelvic nerves, often causing severe symptoms.',
+          ),
+          PcosLine(
+            boldLead: 'Adenomyosis',
+            text:
+                'is a related but separate condition where similar tissue grows inside the uterine muscle. It can coexist with endometriosis and cause heavy, painful periods.',
+          ),
+        ],
+        tags: const [
+          PcosTag('Stage I–IV', AppColors.primary),
+          PcosTag('Ovarian cysts', AppColors.moodYellow),
+          PcosTag('Deep infiltrating', AppColors.periodRed),
+        ],
+      ),
+      const SizedBox(height: 20),
+      _sectionLabel('CAUSES & RISK FACTORS'),
+      const SizedBox(height: 12),
+      PcosCard(
+        emoji: '🧬',
+        badgeColor: AppColors.accent,
+        title: 'Why It Happens',
+        subtitle: 'What the evidence supports — and what it does not',
+        initiallyExpanded: true,
+        lines: const [
+          PcosLine(
+            text:
+                'No single cause has been found. The most widely discussed explanation is retrograde menstruation (period blood flowing backwards through the fallopian tubes), but this happens in many people without endometriosis, so it is only part of the picture. Genetics, immune-system differences, hormones, and cells that transform into endometrial-like tissue are all being studied.',
+          ),
+          PcosLine(
+            boldLead: 'Family history',
+            text:
+                'raises risk several-fold; a first-degree relative with endometriosis is a recognised risk factor.',
+          ),
+          PcosLine(
+            boldLead: 'Menstrual factors',
+            text:
+                'such as starting periods early, short cycles, long or heavy bleeding, and never having been pregnant are associated with higher risk.',
+          ),
+          PcosLine(
+            boldLead: 'Protective associations',
+            text:
+                'include a higher lifetime number of pregnancies and longer breastfeeding. Combined hormonal contraception may reduce risk, but it is not a guarantee.',
+          ),
+          PcosLine(
+            boldLead: 'Not caused by lifestyle',
+            text:
+                'Endometriosis is not caused by exercise, diet, stress, or a person\'s choices. Those factors can affect how pain feels, but they do not create the condition.',
+          ),
+        ],
+        tags: const [
+          PcosTag('Genetics', AppColors.accent),
+          PcosTag('Hormones', AppColors.moodYellow),
+          PcosTag('Immune factors', AppColors.ovulationTeal),
+        ],
+      ),
+      const SizedBox(height: 20),
+      _sectionLabel('LIVING WITH ENDOMETRIOSIS'),
+      const SizedBox(height: 12),
+      PcosCard(
+        emoji: '🌿',
+        badgeColor: AppColors.ovulationTeal,
+        title: 'Day-to-Day Management',
+        subtitle: 'Building a plan beyond painkillers',
+        initiallyExpanded: true,
+        lines: const [
+          PcosLine(
+            boldLead: 'Heat and gentle movement',
+            text:
+                'A heat pack, warm bath, walking, stretching, or gentle yoga can ease cramping for many people. Rest when your body asks for it.',
+          ),
+          PcosLine(
+            boldLead: 'Pelvic floor physiotherapy',
+            text:
+                'can help with pelvic pain, painful sex, and bladder or bowel symptoms. Ask for a physiotherapist who treats pelvic pain.',
+          ),
+          PcosLine(
+            boldLead: 'Sleep and stress support',
+            text:
+                'Chronic pain is exhausting. Regular sleep, breathing exercises, counselling, or cognitive behavioural therapy can reduce the burden of pain.',
+          ),
+          PcosLine(
+            boldLead: 'Food',
+            text:
+                'A balanced pattern with enough protein, fibre, iron, and healthy fats supports general health. Evidence for specific elimination diets is limited, so avoid cutting out whole food groups without advice.',
+          ),
+          PcosLine(
+            boldLead: 'Track patterns',
+            text:
+                'Note pain scores, flow, clots, bowel and bladder symptoms, pain with sex, and fatigue. Patterns make appointments far more productive.',
+          ),
+          PcosLine(
+            boldLead: 'Mental health',
+            text:
+                'Pain and fertility concerns can affect mood and relationships. Asking for psychological support is part of good care, not a sign of weakness.',
+          ),
+        ],
+        tags: const [
+          PcosTag('Heat & movement', AppColors.ovulationTeal),
+          PcosTag('Pelvic physio', AppColors.primary),
+          PcosTag('Sleep & stress', AppColors.accent),
+        ],
+      ),
+      const SizedBox(height: 20),
+      _sectionLabel('FERTILITY & PREGNANCY'),
+      const SizedBox(height: 12),
+      PcosCard(
+        emoji: '🌱',
+        badgeColor: AppColors.moodYellow,
+        title: 'Fertility & Pregnancy',
+        subtitle: 'What endometriosis can mean for family planning',
+        initiallyExpanded: true,
+        lines: const [
+          PcosLine(
+            text:
+                'Endometriosis is more common among people who have difficulty conceiving, but many people with the condition conceive naturally. Fertility depends on the ovaries, tubes, sperm, age, and other factors — not on endometriosis alone.',
+          ),
+          PcosLine(
+            boldLead: 'Surgery',
+            text:
+                'Removing lesions and adhesions can improve fertility for some people, but it also carries risks and should be discussed with a specialist who treats endometriosis regularly.',
+          ),
+          PcosLine(
+            boldLead: 'Assisted reproduction',
+            text:
+                'Options such as ovulation induction, intrauterine insemination, or IVF may be considered. Endometriosis does not automatically mean IVF is needed.',
+          ),
+          PcosLine(
+            boldLead: 'Pregnancy',
+            text:
+                'often reduces symptoms temporarily because periods stop, but it is not a cure, and symptoms can return afterwards.',
+          ),
+          PcosLine(
+            boldLead: 'When to seek help',
+            text:
+                'If you have been trying to conceive for 6–12 months (depending on your age and circumstances), ask for a fertility assessment rather than waiting indefinitely.',
+          ),
+        ],
+        tags: const [
+          PcosTag('Many conceive naturally', AppColors.ovulationTeal),
+          PcosTag('Specialist care', AppColors.primary),
+          PcosTag('Not a cure', AppColors.moodYellow),
+        ],
+      ),
+      const SizedBox(height: 20),
+      _sectionLabel('WHEN TO GET URGENT HELP'),
+      const SizedBox(height: 12),
+      PcosCard(
+        emoji: '🚨',
+        badgeColor: AppColors.periodRed,
+        title: 'Red Flags',
+        subtitle: 'Symptoms that should not wait',
+        initiallyExpanded: true,
+        lines: const [
+          PcosLine(
+            boldLead: 'Sudden severe pain',
+            text:
+                'in the abdomen or pelvis, especially with fever, vomiting, or fainting, needs urgent assessment.',
+          ),
+          PcosLine(
+            boldLead: 'Bowel or bladder blockage',
+            text:
+                'such as being unable to pass urine or stool, severe constipation, or blood in urine or stool, should be checked urgently.',
+          ),
+          PcosLine(
+            boldLead: 'Very heavy bleeding',
+            text:
+                'soaking through a pad or tampon every hour for several hours, passing large clots, or feeling dizzy or short of breath.',
+          ),
+          PcosLine(
+            boldLead: 'A new lump or swelling',
+            text:
+                'in the abdomen, or pain that is suddenly much worse than your usual pattern.',
+          ),
+          PcosLine(
+            text:
+                'These symptoms can have causes other than endometriosis, including ectopic pregnancy, ovarian torsion, or infection. Do not wait for a routine appointment if they are severe.',
+          ),
+        ],
+        tags: const [
+          PcosTag('Severe pain', AppColors.periodRed),
+          PcosTag('Heavy bleeding', AppColors.periodRed),
+          PcosTag('Seek urgent care', AppColors.periodRed),
+        ],
+      ),
+      const SizedBox(height: 20),
+      _sectionLabel('MYTHS & FACTS'),
+      const SizedBox(height: 12),
+      PcosCard(
+        emoji: '💬',
+        badgeColor: AppColors.moodYellow,
+        title: 'Myths & Facts',
+        subtitle: 'Common misunderstandings, corrected',
+        initiallyExpanded: false,
+        lines: const [
+          PcosLine(
+            boldLead: 'Myth: severe period pain is normal.',
+            text:
+                'Fact: pain that stops you from studying, working, or sleeping is common but not something you have to accept. It deserves assessment.',
+          ),
+          PcosLine(
+            boldLead: 'Myth: pregnancy or hysterectomy cures it.',
+            text:
+                'Fact: pregnancy may pause symptoms temporarily. Hysterectomy is a last-resort treatment and does not guarantee cure, especially if ovarian tissue remains.',
+          ),
+          PcosLine(
+            boldLead: 'Myth: it only affects older women.',
+            text:
+                'Fact: symptoms often begin in the teens or twenties, and diagnosis is frequently delayed for years.',
+          ),
+          PcosLine(
+            boldLead: 'Myth: it is just bad periods.',
+            text:
+                'Fact: endometriosis is a chronic inflammatory condition that can affect the bowel, bladder, fertility, energy, and mental health.',
+          ),
+          PcosLine(
+            boldLead: 'Myth: a scan can rule it out.',
+            text:
+                'Fact: ultrasound and MRI can miss superficial disease. Laparoscopy is the reference standard, but it is not needed for every person.',
+          ),
+        ],
+      ),
+      const SizedBox(height: 20),
+      _sectionLabel('TRACKING & NEXT STEPS'),
+      const SizedBox(height: 12),
+      PcosCard(
+        emoji: '🗂️',
+        badgeColor: AppColors.ovulationTeal,
+        title: 'Preparing for Care',
+        subtitle: 'Turn your symptoms into a useful history',
+        initiallyExpanded: true,
+        lines: const [
+          PcosLine(
+            text:
+                'Log pain (0–10), flow, clots, bowel and bladder symptoms, pain with sex, fatigue, and what helps or does not. A written summary is more useful than trying to remember everything in a short appointment.',
+          ),
+          PcosLine(
+            boldLead: 'Ask about referral',
+            text:
+                'to a gynaecologist with experience in endometriosis, especially if pain is severe, symptoms are worsening, or fertility is a concern.',
+          ),
+          PcosLine(
+            boldLead: 'Ask about options',
+            text:
+                'including pain relief, hormonal treatment, pelvic physiotherapy, ultrasound or MRI, and whether surgery is appropriate for you.',
+          ),
+          PcosLine(
+            boldLead: 'Get a second opinion',
+            text:
+                'if your pain is dismissed or you feel unheard. Endometriosis is often under-recognised, and persistence is reasonable.',
+          ),
+        ],
+        tags: const [
+          PcosTag('Symptom diary', AppColors.ovulationTeal),
+          PcosTag('Specialist referral', AppColors.primary),
+          PcosTag('Second opinion', AppColors.moodYellow),
+        ],
+      ),
+      const SizedBox(height: 12),
+      Text(
+        'This guide is general education, not a diagnosis or treatment plan. Guidance is based on widely used clinical resources (WHO, ACOG, NICE, ESHRE); your clinician should tailor advice to your situation.',
+        style: AppTextStyles.sans(
+          size: 11,
+          color: AppColors.textSecondary,
+        ).copyWith(height: 1.5),
       ),
     ];
   }
@@ -568,7 +860,8 @@ class _EndoScreenState extends State<EndoScreen> {
         continue;
       }
       out.add(
-        '${_endoQuestions[i].question} → ${_endoQuestions[i].options[sel].label}',
+        '${tr(_endoQuestions[i].question)} → '
+        '${tr(_endoQuestions[i].options[sel].label)}',
       );
     }
     return out;

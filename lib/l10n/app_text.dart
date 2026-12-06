@@ -49,7 +49,15 @@ class Text extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final urdu = Provider.of<LanguageProvider>(context).isUrdu;
+    // Standalone widget tests (and any isolated use) may not install a
+    // LanguageProvider; fall back to the app-wide language instead of
+    // throwing. In the real app the provider is always present.
+    bool urdu;
+    try {
+      urdu = Provider.of<LanguageProvider>(context).isUrdu;
+    } catch (_) {
+      urdu = LanguageProvider.urdu;
+    }
 
     var text = data;
     var textStyle = style;

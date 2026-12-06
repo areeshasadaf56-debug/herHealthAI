@@ -22,7 +22,7 @@ class AboutScreen extends StatelessWidget {
                 width: 72,
                 height: 72,
                 filterQuality: FilterQuality.medium,
-                semanticLabel: 'Wellness Saheli logo',
+                semanticLabel: tr('Wellness Saheli logo'),
               ),
               const SizedBox(height: 14),
               Text('Wellness Saheli', style: AppTextStyles.serif(size: 20)),

@@ -120,10 +120,16 @@ class PcosResult {
   final double pcosProbability;
   final String modelUsed;
 
+  /// Honest development accuracy of the model that produced this result,
+  /// supplied by the backend from its training metadata. Null when the
+  /// server does not report one (older backends).
+  final double? modelAccuracy;
+
   PcosResult({
     required this.prediction,
     required this.pcosProbability,
     required this.modelUsed,
+    this.modelAccuracy,
   });
 
   factory PcosResult.fromJson(Map<String, dynamic> json) {
@@ -131,6 +137,7 @@ class PcosResult {
       prediction: json['prediction'] as String? ?? 'Unknown',
       pcosProbability: (json['pcos_probability'] as num?)?.toDouble() ?? 0.0,
       modelUsed: json['model_used'] as String? ?? 'Unknown model',
+      modelAccuracy: (json['model_accuracy'] as num?)?.toDouble(),
     );
   }
 }

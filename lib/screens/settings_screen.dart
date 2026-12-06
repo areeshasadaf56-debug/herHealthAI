@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../l10n/app_text.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../providers/cycle_provider.dart';
@@ -278,7 +279,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           style: AppTextStyles.sans(size: 14),
           cursorColor: AppColors.primary,
           decoration: InputDecoration(
-            hintText: 'Enter your name',
+            hintText: tr('Enter your name'),
             hintStyle: AppTextStyles.sans(
               size: 14,
               color: AppColors.textSecondary,

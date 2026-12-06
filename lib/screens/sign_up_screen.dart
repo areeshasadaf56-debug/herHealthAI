@@ -230,7 +230,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                           color: AppColors.textSecondary,
                         ).copyWith(height: 1.4),
                         children: [
-                          const TextSpan(text: 'I agree to the '),
+                          TextSpan(text: tr('I agree to the ')),
                           _linkSpan(
                             'Terms of Use',
                             () => Navigator.push(
@@ -240,7 +240,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                               ),
                             ),
                           ),
-                          const TextSpan(text: ' and the '),
+                          TextSpan(text: tr(' and the ')),
                           _linkSpan(
                             'Privacy Policy',
                             () => Navigator.push(

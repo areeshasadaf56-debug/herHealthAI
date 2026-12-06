@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../l10n/app_text.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../theme/app_theme.dart';
@@ -305,82 +306,110 @@ class _DoctorVisitNotesCardState extends State<DoctorVisitNotesCard> {
     final d = widget.readData();
     final b = StringBuffer();
 
-    b.writeln('Assalam o Alaikum, Doctor.');
+    b.writeln(tr('Assalam o Alaikum, Doctor.'));
     b.writeln();
 
-    final intro = StringBuffer('I\'m');
-    intro.write(d.age != null ? ' ${d.age} years old' : ' here for a check-up');
-    if (_marital != null) intro.write(' and ${_marital!.toLowerCase()}');
+    final intro = StringBuffer(tr("I'm"));
+    intro.write(
+      d.age != null ? ' ${d.age} ${tr('years old')}' : ' ${tr('here for a check-up')}',
+    );
+    if (_marital != null) {
+      intro.write(' ${tr('and')} ${tr(_marital!.toLowerCase())}');
+    }
     intro.write('.');
     b.writeln(intro.toString());
 
     if (d.weightKg != null || d.heightCm != null) {
       final parts = <String>[
-        if (d.weightKg != null) '${d.weightKg!.toStringAsFixed(0)} kg',
-        if (d.heightCm != null) '${d.heightCm!.toStringAsFixed(0)} cm tall',
+        if (d.weightKg != null)
+          '${d.weightKg!.toStringAsFixed(0)} ${tr('kg')}',
+        if (d.heightCm != null)
+          '${d.heightCm!.toStringAsFixed(0)} ${tr('cm tall')}',
       ];
-      b.writeln('I am ${parts.join(' and ')}.');
+      b.writeln('${tr('I am')} ${parts.join(' ${tr('and')} ')}.');
     }
 
     if (d.cycleRegularity != null) {
-      var line = 'My periods are ${d.cycleRegularity!.toLowerCase()}';
+      var line =
+          '${tr('My periods are')} '
+          '${tr(d.cycleRegularity!.toLowerCase())}';
       if (d.cycleLengthDays != null) {
-        line += ', usually about ${d.cycleLengthDays} days apart';
+        line +=
+            '${tr(', usually about')} ${d.cycleLengthDays} '
+            '${tr('days apart')}';
       }
       b.writeln('$line.');
     }
 
     if (d.symptoms.isNotEmpty) {
-      b.writeln('Things I\'ve noticed: ${d.symptoms.join(', ')}.');
+      b.writeln(
+        '${tr("Things I've noticed:")} '
+        '${d.symptoms.map(tr).join(', ')}.',
+      );
     } else {
-      b.writeln('I haven\'t marked any particular symptoms in the app.');
+      b.writeln(tr("I haven't marked any particular symptoms in the app."));
     }
 
     final lifestyle = <String>[
-      if (d.regularExercise == true) 'I exercise regularly',
-      if (d.regularExercise == false) 'I don\'t exercise regularly',
-      if (d.fastFood == true) 'I eat fast food often',
+      if (d.regularExercise == true) tr('I exercise regularly'),
+      if (d.regularExercise == false) tr("I don't exercise regularly"),
+      if (d.fastFood == true) tr('I eat fast food often'),
     ];
-    if (lifestyle.isNotEmpty) b.writeln('${lifestyle.join('; ')}.');
+    if (lifestyle.isNotEmpty) {
+      b.writeln('${lifestyle.join('; ')}.');
+    }
 
     if (d.screeningSummary != null) {
       b.writeln();
       b.writeln(
-        'I tried a PCOS screening in an app, which showed: '
-        '${d.screeningSummary}. I understand it is not a diagnosis, and I '
-        'would like your professional opinion.',
+        '${tr('I tried a PCOS screening in an app, which showed:')} '
+        '${translateScreeningSummary(d.screeningSummary!)} '
+        '${tr('I understand it is not a diagnosis, and I would like your '
+            'professional opinion.')}',
       );
     }
 
     final notes = _notesController.text.trim();
     if (notes.isNotEmpty) {
       b.writeln();
-      b.writeln('What worries me most:');
+      b.writeln(tr('What worries me most:'));
       b.writeln(notes);
     }
 
     final prefs = <String>[
-      if (_femaleDoctor) 'I would feel more comfortable with a female doctor',
+      if (_femaleDoctor)
+        tr('I would feel more comfortable with a female doctor'),
       if (_externalScan)
-        'if a scan is needed, I would prefer an external (abdominal) one first',
+        tr('if a scan is needed, I would prefer an external (abdominal) one '
+            'first'),
     ];
     if (prefs.isNotEmpty) {
       b.writeln();
-      b.writeln('My preferences: ${prefs.join('; ')}.');
+      b.writeln('${tr('My preferences:')} ${prefs.join('; ')}.');
     }
 
     final qs = _questionOptions.where(_selectedQuestions.contains).toList();
     if (qs.isNotEmpty) {
       b.writeln();
-      b.writeln('Questions I\'d like to ask:');
+      b.writeln(tr("Questions I'd like to ask:"));
       for (var i = 0; i < qs.length; i++) {
-        b.writeln('${i + 1}. ${qs[i]}');
+        b.writeln('${i + 1}. ${tr(qs[i])}');
       }
     }
 
     b.writeln();
-    b.write('Thank you for your time.');
+    b.write(tr('Thank you for your time.'));
     return b.toString();
+  }
+
+  /// The saved screening summary is already English prose, e.g.
+  /// "PCOS Detected (estimated likelihood 42%)". Translate its parts.
+  String translateScreeningSummary(String summary) {
+    final m = RegExp(
+      r'^(PCOS Detected|No PCOS Detected) \(estimated likelihood (\d+)%\)$',
+    ).firstMatch(summary.trim());
+    if (m == null) return tr(summary);
+    return '${tr(m[1]!)} (${tr('estimated likelihood')} ${m[2]}%)';
   }
 
   Future<void> _generate() async {
@@ -523,7 +552,7 @@ class _DoctorVisitNotesCardState extends State<DoctorVisitNotesCard> {
                   ),
                   const SizedBox(height: 10),
                   SelectableText(
-                    _script!,
+                    tr(_script!),
                     style: AppTextStyles.sans(
                       size: 13.5,
                     ).copyWith(height: 1.65),

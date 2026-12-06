@@ -2,6 +2,8 @@
 // Anything not listed here simply stays in English, so it is always safe
 // to add more entries. (Medical wording should be reviewed by a native
 // Urdu speaker / clinician before release.)
+import '../config/disclosures.dart';
+import 'ur_extra.dart';
 
 const Map<String, String> _ur = {
   // -- Wellbeing AI check-in (Claude-style screen) --
@@ -797,6 +799,42 @@ const Map<String, String> _ur = {
   'Irregular': 'بے قاعدہ',
   'Run PCOS Detection': 'PCOS کی جانچ کریں',
   'PCOS Guide': 'PCOS گائیڈ',
+
+  // -- PCOS screening result (dynamic bases) --
+  'PCOS Detected': 'PCOS کی نشاندہی ہوئی',
+  'No PCOS Detected': 'PCOS کی نشاندہی نہیں ہوئی',
+  'Unknown': 'نامعلوم',
+  'Unknown model': 'نامعلوم ماڈل',
+  'Model': 'ماڈل',
+  'Endo check': 'اینڈو چیک',
+  'Not now': 'ابھی نہیں',
+
+  // -- Doctor-visit script fragments --
+  'years old': 'سال کی',
+  'here for a check-up': 'چیک اپ کے لیے آئی ہوں',
+  'and': 'اور',
+  'Married': 'شادی شدہ',
+  'Unmarried': 'غیر شادی شدہ',
+  'I am': 'میں',
+  'kg': 'کلوگرام',
+  'cm tall': 'سینٹی میٹر قد',
+  'My periods are': 'میری ماہواری',
+  ', usually about': '، عام طور پر تقریباً',
+  'days apart': 'دن کے وقفے سے',
+  "Things I've noticed:": 'میں نے یہ چیزیں محسوس کیں:',
+  'I tried a PCOS screening in an app, which showed:':
+      'میں نے ایک ایپ میں PCOS کی جانچ کی، جس میں یہ سامنے آیا:',
+  'I understand it is not a diagnosis, and I would like your professional opinion.':
+      'میں سمجھتی ہوں کہ یہ تشخیص نہیں، اور میں آپ کی پیشہ ورانہ رائے چاہتی ہوں۔',
+  'My preferences:': 'میری ترجیحات:',
+  'estimated likelihood': 'تخمینی امکان',
+  'Score': 'اسکور',
+
+  // -- Lab labels (units stay in Latin) --
+  'PRL (ng/mL)': 'پرولیکٹن (ng/mL)',
+  'PRG (ng/mL)': 'پروجیسٹرون (ng/mL)',
+  'RBS (mg/dl)': 'فاسٹنگ شوگر (mg/dl)',
+  'Vit D3 (ng/mL)': 'وٹامن ڈی3 (ng/mL)',
 };
 
 const Map<String, String> _months = {
@@ -932,20 +970,91 @@ final List<(RegExp, String Function(Match))> _patterns = [
     RegExp(r'^(\d+) stories written today$'),
     (m) => 'آج ${m[1]} واقعے لکھے گئے',
   ),
+
+  // -- PCOS screening result --
+  (
+    RegExp(r'^Estimated PCOS likelihood: ([\d.]+)%$'),
+    (m) => 'PCOS کا تخمینی امکان: ${m[1]}%',
+  ),
+  (
+    RegExp(r'^Model: (.+?)(?: · development accuracy ([\d.]+)%)?$'),
+    (m) => m[2] == null
+        ? 'ماڈل: ${m[1]}'
+        : 'ماڈل: ${m[1]} · ترقیاتی درستگی ${m[2]}%',
+  ),
+  (
+    RegExp(
+      r'^(PCOS Detected|No PCOS Detected) \(estimated likelihood (\d+)%\)$',
+    ),
+    (m) => '${translate(m[1]!)} (تخمینی امکان ${m[2]}%)',
+  ),
+
+  // -- Form validation --
+  (
+    RegExp(r'^Must be between ([\d.]+) and ([\d.]+)$'),
+    (m) => '${m[1]} اور ${m[2]} کے درمیان ہونا چاہیے',
+  ),
+
+  // -- Timers and scores --
+  (
+    RegExp(r'^Resend code \((\d+) s\)$'),
+    (m) => 'کوڈ دوبارہ بھیجیں (${m[1]} سیکنڈ)',
+  ),
+  (
+    RegExp(r'^Endo check \((.+?)\) — score (\d+)/(\d+): (.+)$',
+        dotAll: true),
+    (m) =>
+        'اینڈو چیک (${translate(m[1]!)}) — اسکور ${m[2]}/${m[3]}: '
+        '${translate(m[4]!)}',
+  ),
+  (RegExp(r'^Score (\d+)/(\d+)$'), (m) => 'اسکور ${m[1]}/${m[2]}'),
+
+  // -- Misc dynamic UI --
+  (
+    RegExp(r"^Full guidance for (.+) hasn't been added yet\.$"),
+    (m) => '${translate(m[1]!)} کے لیے مکمل رہنمائی ابھی شامل نہیں کی گئی۔',
+  ),
+  (
+    RegExp(
+      r'^The server could not delete your account right now \(HTTP (\d+)\)\. '
+      r'Nothing was deleted -- please try again later\.$',
+    ),
+    (m) =>
+        'سرور ابھی آپ کا اکاؤنٹ حذف نہیں کر سکا (HTTP ${m[1]})۔ '
+        'کچھ بھی حذف نہیں ہوا — براہ کرم بعد میں دوبارہ کوشش کریں۔',
+  ),
+  (
+    RegExp(r"^Last time you mentioned feeling (.+) -- how's that now\?$"),
+    (m) =>
+        'پچھلی بار آپ نے ${translate(m[1]!)} محسوس کرنے کا ذکر کیا تھا — '
+        'اب کیسا محسوس ہو رہا ہے؟',
+  ),
 ];
 
 /// Returns the Urdu version of [s], or [s] unchanged if there is none yet.
 String translate(String s) {
-  final hit = _ur[s];
+  final hit = _ur[s] ?? urExtra[s];
   if (hit != null) return hit;
 
   final t = s.trim();
   if (t.isEmpty) return s;
   if (t != s) {
-    final h2 = _ur[t];
+    final h2 = _ur[t] ?? urExtra[t];
     if (h2 != null) {
       final start = s.indexOf(t);
       return '${s.substring(0, start)}$h2${s.substring(start + t.length)}';
+    }
+  }
+
+  // The AI provider is a brand name and stays in Latin script. Older copy
+  // was translated with the generic phrase "an external AI service"; when a
+  // sentence now names the real provider, reuse that translation and swap
+  // the Urdu generic phrase for the brand name.
+  if (s.contains(kAiProviderName)) {
+    final generic = s.replaceAll(kAiProviderName, 'an external AI service');
+    final h3 = _ur[generic] ?? urExtra[generic];
+    if (h3 != null) {
+      return h3.replaceAll('ایک بیرونی AI سروس', kAiProviderName);
     }
   }
 

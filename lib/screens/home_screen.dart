@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart' hide Text;
 import '../l10n/app_text.dart';
+import '../config/disclosures.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../providers/cycle_provider.dart';
@@ -99,7 +100,7 @@ class _HomeScreenState extends State<HomeScreen> {
           'a private copy of your health profile — including your diary '
           'entries and AI conversations — syncs to the Wellness Saheli '
           'server so your data follows you across devices. AI check-in '
-          'messages are processed by an external AI service. You can '
+          'messages are processed by $kAiProviderName. You can '
           'review or delete your data any time in Settings → Data & '
           'Privacy.',
           style: AppTextStyles.sans(
@@ -232,7 +233,7 @@ class _HomeScreenState extends State<HomeScreen> {
           text: TextSpan(
             children: [
               TextSpan(
-                text: 'Wellness ',
+                text: tr('Wellness '),
                 style: AppTextStyles.serif(
                   size: 22,
                   weight: FontWeight.w600,
@@ -240,7 +241,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ).copyWith(fontStyle: FontStyle.italic),
               ),
               TextSpan(
-                text: 'Saheli',
+                text: tr('Saheli'),
                 style: AppTextStyles.serif(
                   size: 22,
                   weight: FontWeight.w600,

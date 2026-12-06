@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wellness Saheli — Privacy Policy</title>
+<style>
+  :root { color-scheme: light; }
+  body { margin: 0; background: #FFF7F9; color: #3A2A30;
+         font: 16px/1.7 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 40px 22px 72px; }
+  h1 { font-size: 30px; margin: 0 0 4px; color: #8E3B5E; }
+  h2 { font-size: 19px; margin: 34px 0 8px; color: #8E3B5E; }
+  .meta { color: #7A6670; font-size: 14px; margin-bottom: 28px; }
+  ul { padding-left: 22px; }
+  li { margin: 6px 0; }
+  .note { background: #fff; border: 1px solid #EAD3DC; border-radius: 14px;
+          padding: 14px 16px; margin: 18px 0; }
+  a { color: #8E3B5E; }
+  footer { margin-top: 44px; padding-top: 18px; border-top: 1px solid #EAD3DC;
+           color: #7A6670; font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Wellness Saheli — Privacy Policy</h1>
+  <p class="meta">Effective date: 6 December 2026 · Applies to the Wellness Saheli Android app
+  (package <code>com.areesha.wellnesssaheli</code>) and its backend service.</p>
+
+  <p>Wellness Saheli is a period-tracking and women's-health education app. This policy explains
+  what information the app handles, where it goes, and how you can delete it. We wrote it to match
+  what the app actually does; the same summary is available inside the app under
+  <strong>Settings → Data &amp; Privacy</strong>.</p>
+
+  <div class="note"><strong>Not medical advice.</strong> Wellness Saheli provides educational
+  information and self-tracking tools. It does not diagnose or treat any condition, and its
+  predictions and screening estimates are not a substitute for a qualified doctor.</div>
+
+  <h2>1. Who we are</h2>
+  <p>Wellness Saheli is operated by the Wellness Saheli project. For privacy questions or requests,
+  contact <a href="mailto:{{CONTACT_EMAIL}}">{{CONTACT_EMAIL}}</a>.</p>
+
+  <h2>2. Information you give us</h2>
+  <ul>
+    <li><strong>Account details:</strong> your name, email address, and password. Passwords are
+      stored only as a one-way hash on the server; we never see the plain password.</li>
+    <li><strong>Health profile:</strong> age, height, weight, cycle settings, lifestyle and
+      contraception history, and other details you choose to enter.</li>
+    <li><strong>Diary and check-in content:</strong> period dates, symptoms, moods, diary entries,
+      mental-health check answers, and messages you send to Saheli AI.</li>
+    <li><strong>Screening inputs and results:</strong> the values you enter in the PCOS screening
+      form and the contraception eligibility checker, and the results calculated from them.</li>
+    <li><strong>Attachments:</strong> if you attach a photo, PDF, Word document, or text file to an
+      AI message, the file name, type, and contents are sent to our server and stored with that
+      conversation. Images are not analysed by the AI in the current build; text extracted from
+      documents may be included in the AI request.</li>
+  </ul>
+  <p>You choose what to enter. The app still works for tracking if you leave optional fields blank,
+  but some features need the relevant details to calculate a result.</p>
+
+  <h2>3. Information kept only on your device</h2>
+  <p>Your day-to-day period, symptom, and mood logs are stored in the app's own storage on your
+  phone. Reminder preferences and your signed-in session are also kept on the device. These logs
+  are not uploaded anywhere unless they become part of the synced health profile described below
+  (for example, diary entries you save while signed in).</p>
+  <p>If you use voice input in the AI check-in, your phone's speech-recognition service turns your
+  speech into text. The app receives only the resulting text and does not store an audio recording.</p>
+
+  <h2>4. Information sent to our server</h2>
+  <p>When you create an account and sign in, a private copy of your health profile is stored on the
+  Wellness Saheli server so your data can follow you across devices. That copy includes the profile
+  details you enter, cycle settings, diary entries, PCOS and eligibility results, mental-health check
+  answers, and your AI conversation history. Your email is used to send account-verification and
+  password-reset codes.</p>
+  <p>The PCOS screening form and the contraception eligibility checker send the values you enter to
+  the server to calculate a result. The result is saved in your profile history.</p>
+
+  <h2>5. AI check-ins and Groq</h2>
+  <p>When you message Saheli AI, your message is sent to the Wellness Saheli server and then to
+  <strong>Groq</strong>, the AI service that generates the reply. If you attach a document, text
+  extracted from it may be included in that request; attached images are stored on our server but
+  are not sent to Groq or analysed by the AI in the current build. If you turn on “AI remembers past
+  conversations”, earlier check-in messages are included as context. If you turn on “AI can read my
+  diary”, your recent diary entries are included too. Both toggles are off by default and can be
+  changed at any time in the AI check-in screen or in Settings → Data &amp; Privacy. Groq receives
+  only what is needed to produce the reply; we do not send your name or email as part of the AI
+  request. Groq's own privacy terms also apply to its processing.</p>
+
+  <h2>6. Service providers</h2>
+  <ul>
+    <li><strong>Groq</strong> — generates Saheli AI replies.</li>
+    <li><strong>PythonAnywhere</strong> — hosts the Wellness Saheli server and database.</li>
+    <li><strong>Email delivery</strong> — sends verification and password-reset codes.</li>
+  </ul>
+  <p>These providers process data on our behalf to run the service. We do not sell your data, rent
+  it, or share it with advertisers. The app contains no advertising SDKs and no third-party
+  analytics SDKs.</p>
+
+  <h2>7. Why we use your information</h2>
+  <ul>
+    <li>To create and secure your account and let you sign in on another device.</li>
+    <li>To show your cycle predictions, diary, and health information.</li>
+    <li>To calculate PCOS screening and contraception eligibility results.</li>
+    <li>To generate Saheli AI replies when you ask for them.</li>
+    <li>To send verification and password-reset emails.</li>
+  </ul>
+  <p>We do not use your health data for advertising, profiling, or sale.</p>
+
+  <h2>8. Security</h2>
+  <p>Data travels between the app and the server over HTTPS. Passwords are hashed, and account
+  sessions use random tokens that expire. No system is completely secure, so please use a strong,
+  unique password and keep your phone locked. Because some data is stored locally, anyone with
+  access to your unlocked phone could open the app and see your logs; your phone's app-lock or
+  biometric lock can help.</p>
+
+  <h2>9. Retention and deletion</h2>
+  <p>We keep your account and synced profile until you delete them. You can:</p>
+  <ul>
+    <li>Delete individual diary entries from the Health Diary timeline.</li>
+    <li>Clear AI conversation memory from Settings → Data &amp; Privacy.</li>
+    <li>Delete the server copy of your profile while keeping your account, from
+      Settings → Data &amp; Privacy.</li>
+    <li><strong>Delete your account and all its data</strong> from Settings → Data &amp; Privacy →
+      “Delete my account permanently”. This removes the account, every session, pending
+      verification codes, and the synced profile. It cannot be undone.</li>
+  </ul>
+  <p>You can also request deletion by email at
+  <a href="mailto:{{CONTACT_EMAIL}}">{{CONTACT_EMAIL}}</a>. See the
+  <a href="account_deletion.html">account deletion page</a> for step-by-step instructions.
+  Uninstalling the app removes the data stored on that device.</p>
+
+  <h2>10. Children</h2>
+  <p>Wellness Saheli is intended for people aged 13 and over. It is not directed at children under
+  13, and we do not knowingly collect their personal information. If you believe a child under 13
+  has created an account, contact us and we will delete it.</p>
+
+  <h2>11. International processing</h2>
+  <p>Our server and service providers may process data in countries other than the one you live in.
+  We use the providers listed above to operate the service, and we take reasonable steps to protect
+  data wherever it is processed.</p>
+
+  <h2>12. Changes to this policy</h2>
+  <p>We may update this policy as the app changes. The effective date at the top will change, and
+  material updates will be reflected in the in-app Data &amp; Privacy summary. Continued use after
+  an update means you accept the revised policy.</p>
+
+  <h2>13. Contact</h2>
+  <p>Questions, privacy requests, or account-deletion help:
+  <a href="mailto:{{CONTACT_EMAIL}}">{{CONTACT_EMAIL}}</a>.</p>
+
+  <footer>Wellness Saheli · Privacy Policy · Effective 6 December 2026</footer>
+</main>
+</body>
+</html>

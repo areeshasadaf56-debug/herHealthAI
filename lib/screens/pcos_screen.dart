@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../l10n/app_text.dart';
 import '../theme/app_theme.dart';
 import '../utils/app_dates.dart';
 import '../services/pcos_api_service.dart';
@@ -186,7 +187,7 @@ class _PcosScreenState extends State<PcosScreen> {
         // it carries its own back affordance when it can pop.
         if (Navigator.canPop(context)) ...[
           IconButton(
-            tooltip: 'Back',
+            tooltip: tr('Back'),
             padding: EdgeInsets.zero,
             visualDensity: VisualDensity.compact,
             color: AppColors.textSecondary,
@@ -199,7 +200,7 @@ class _PcosScreenState extends State<PcosScreen> {
           text: TextSpan(
             children: [
               TextSpan(
-                text: 'Wellness ',
+                text: tr('Wellness '),
                 style: AppTextStyles.serif(
                   size: 22,
                   weight: FontWeight.w600,
@@ -207,7 +208,7 @@ class _PcosScreenState extends State<PcosScreen> {
                 ).copyWith(fontStyle: FontStyle.italic),
               ),
               TextSpan(
-                text: 'Saheli',
+                text: tr('Saheli'),
                 style: AppTextStyles.serif(
                   size: 22,
                   weight: FontWeight.w600,
@@ -495,6 +496,234 @@ class _PcosScreenState extends State<PcosScreen> {
             boldLead: 'Endometrial health',
             text:
                 'Infrequent periods can let the uterine lining build up, raising long-term risk if untreated.',
+          ),
+        ],
+      ),
+      const SizedBox(height: 20),
+      _sectionLabel('HOW COMMON & WHO IT AFFECTS'),
+      const SizedBox(height: 12),
+      PcosCard(
+        emoji: '🌍',
+        badgeColor: AppColors.primary,
+        title: 'Who Gets PCOS?',
+        subtitle: 'Common, variable, and often undiagnosed',
+        initiallyExpanded: true,
+        lines: const [
+          PcosLine(
+            text:
+                'PCOS affects roughly 8–13% of women of reproductive age, depending on which diagnostic criteria are used. Many people remain undiagnosed because symptoms can be dismissed or attributed to stress, weight, or "just irregular periods."',
+          ),
+          PcosLine(
+            boldLead: 'It can start in the teen years',
+            text:
+                'but diagnosing adolescents is tricky because irregular periods and acne are also common in early puberty. A clinician looks for a consistent pattern over time.',
+          ),
+          PcosLine(
+            boldLead: 'It affects all body sizes',
+            text:
+                'Weight can worsen insulin resistance and some symptoms, but it is not the cause and not a requirement for diagnosis.',
+          ),
+          PcosLine(
+            boldLead: 'The name is misleading',
+            text:
+                'You do not need to have ovarian cysts to have PCOS. The "polycystic" appearance on ultrasound is only one possible criterion.',
+          ),
+        ],
+        tags: const [
+          PcosTag('8–13% prevalence', AppColors.primary),
+          PcosTag('All body sizes', AppColors.ovulationTeal),
+          PcosTag('Often undiagnosed', AppColors.moodYellow),
+        ],
+      ),
+      const SizedBox(height: 20),
+      _sectionLabel('FERTILITY & PREGNANCY'),
+      const SizedBox(height: 12),
+      PcosCard(
+        emoji: '🌱',
+        badgeColor: AppColors.ovulationTeal,
+        title: 'Fertility & Pregnancy',
+        subtitle: 'PCOS is common — infertility is not inevitable',
+        initiallyExpanded: true,
+        lines: const [
+          PcosLine(
+            text:
+                'PCOS is a common cause of ovulation-related infertility, but many people with PCOS conceive naturally. When ovulation is irregular, the main issue is often not releasing an egg regularly, not a permanent inability to conceive.',
+          ),
+          PcosLine(
+            boldLead: 'Ovulation treatment',
+            text:
+                'Lifestyle changes, letrozole (often first-line), metformin, or clomiphene can help restore ovulation. IVF is an option when other treatments are not enough.',
+          ),
+          PcosLine(
+            boldLead: 'Pregnancy risks',
+            text:
+                'PCOS is associated with higher rates of gestational diabetes, high blood pressure or pre-eclampsia, and preterm birth, so early antenatal care matters.',
+          ),
+          PcosLine(
+            boldLead: 'Preconception planning',
+            text:
+                'Review medications, start folic acid, and discuss timing with a clinician before trying to conceive.',
+          ),
+        ],
+        tags: const [
+          PcosTag('Many conceive', AppColors.ovulationTeal),
+          PcosTag('Ovulation treatment', AppColors.primary),
+          PcosTag('Early antenatal care', AppColors.moodYellow),
+        ],
+      ),
+      const SizedBox(height: 20),
+      _sectionLabel('MENTAL HEALTH & DAILY LIFE'),
+      const SizedBox(height: 12),
+      PcosCard(
+        emoji: '💚',
+        badgeColor: AppColors.accent,
+        title: 'Mental Health & Energy',
+        subtitle: 'The parts that are easy to miss',
+        initiallyExpanded: true,
+        lines: const [
+          PcosLine(
+            text:
+                'Depression and anxiety are more common in people with PCOS, and body-image concerns, acne, hair growth, and fertility stress can all take a toll. These are real parts of the condition, not a sign of weakness.',
+          ),
+          PcosLine(
+            boldLead: 'Ask for support',
+            text:
+                'Counselling, cognitive behavioural therapy, and peer support can help. Screening for low mood should be part of routine care.',
+          ),
+          PcosLine(
+            boldLead: 'Sleep and fatigue',
+            text:
+                'Sleep apnoea is more common with PCOS, especially with weight gain. If you snore heavily or feel exhausted despite sleep, mention it to a clinician.',
+          ),
+          PcosLine(
+            boldLead: 'Small, sustainable changes',
+            text:
+                'Restriction and crash diets often backfire. Regular meals, movement you enjoy, and realistic sleep goals are more useful than perfection.',
+          ),
+        ],
+        tags: const [
+          PcosTag('Mood support', AppColors.accent),
+          PcosTag('Sleep apnoea', AppColors.moodYellow),
+          PcosTag('No perfection', AppColors.ovulationTeal),
+        ],
+      ),
+      const SizedBox(height: 20),
+      _sectionLabel('MYTHS & FACTS'),
+      const SizedBox(height: 12),
+      PcosCard(
+        emoji: '💬',
+        badgeColor: AppColors.moodYellow,
+        title: 'Myths & Facts',
+        subtitle: 'What PCOS is — and is not',
+        initiallyExpanded: false,
+        lines: const [
+          PcosLine(
+            boldLead: 'Myth: PCOS means you have ovarian cysts.',
+            text:
+                'Fact: not necessarily. The name is historical; many people with PCOS do not have cysts.',
+          ),
+          PcosLine(
+            boldLead: 'Myth: only overweight people get PCOS.',
+            text:
+                'Fact: PCOS affects people of all body sizes. Weight can affect symptoms but is not the cause.',
+          ),
+          PcosLine(
+            boldLead: 'Myth: weight loss cures PCOS.',
+            text:
+                'Fact: weight loss can improve ovulation and symptoms for some people, but it is not a cure and not a moral obligation.',
+          ),
+          PcosLine(
+            boldLead: 'Myth: the pill is the only treatment.',
+            text:
+                'Fact: options include lifestyle support, metformin, anti-androgens, cycle regulation, and fertility treatment. The right choice depends on your goals.',
+          ),
+          PcosLine(
+            boldLead: 'Myth: PCOS means you cannot get pregnant.',
+            text:
+                'Fact: many people with PCOS conceive, sometimes with help. Infertility is not inevitable.',
+          ),
+          PcosLine(
+            boldLead: 'Myth: it goes away after menopause.',
+            text:
+                'Fact: periods stop, but metabolic and cardiovascular risks can persist, so monitoring still matters.',
+          ),
+        ],
+      ),
+      const SizedBox(height: 20),
+      _sectionLabel('WHEN TO SEE A DOCTOR'),
+      const SizedBox(height: 12),
+      PcosCard(
+        emoji: '🩺',
+        badgeColor: AppColors.periodRed,
+        title: 'When to Seek Care',
+        subtitle: 'Symptoms that deserve a conversation',
+        initiallyExpanded: true,
+        lines: const [
+          PcosLine(
+            boldLead: 'Periods missing for 3 months or more',
+            text:
+                'when you are not pregnant, or cycles that are consistently very irregular, very heavy, or prolonged.',
+          ),
+          PcosLine(
+            boldLead: 'Rapid or severe skin and hair changes',
+            text:
+                'such as severe acne, excess facial or body hair, or scalp hair thinning.',
+          ),
+          PcosLine(
+            boldLead: 'Difficulty conceiving',
+            text:
+                'after 12 months of trying (6 months if you are over 35), or sooner if your cycles are very irregular.',
+          ),
+          PcosLine(
+            boldLead: 'Signs of high blood sugar',
+            text:
+                'such as excessive thirst, frequent urination, unexplained fatigue, or recurrent infections.',
+          ),
+          PcosLine(
+            boldLead: 'Low mood or disordered eating',
+            text:
+                'PCOS can affect mental health and body image. Asking for help is part of good care.',
+          ),
+        ],
+        tags: const [
+          PcosTag('Irregular cycles', AppColors.periodRed),
+          PcosTag('Fertility', AppColors.primary),
+          PcosTag('Metabolic health', AppColors.moodYellow),
+        ],
+      ),
+      const SizedBox(height: 20),
+      _sectionLabel('QUESTIONS TO ASK'),
+      const SizedBox(height: 12),
+      PcosCard(
+        emoji: '🗣️',
+        badgeColor: AppColors.ovulationTeal,
+        title: 'Questions for Your Clinician',
+        subtitle: 'Make the appointment count',
+        initiallyExpanded: true,
+        lines: const [
+          PcosLine(
+            text:
+                'Do I meet the Rotterdam criteria? Which tests do I need, and when should they be done in my cycle?',
+          ),
+          PcosLine(
+            text:
+                'Should I be screened for diabetes, high cholesterol, high blood pressure, and sleep apnoea?',
+          ),
+          PcosLine(
+            text:
+                'What are my options for cycle regulation, acne, and excess hair, and which are safe for me?',
+          ),
+          PcosLine(
+            text:
+                'If my periods are infrequent, how will we protect my endometrial lining?',
+          ),
+          PcosLine(
+            text:
+                'What lifestyle changes are realistic for my life, and what support is available?',
+          ),
+          PcosLine(
+            text:
+                'If I want to conceive, what are my options and when should I ask for a fertility referral?',
           ),
         ],
       ),
@@ -968,10 +1197,24 @@ class _PcosScreenState extends State<PcosScreen> {
   }
 
   Widget _resultCard(PcosResult result) {
-    final isPositive =
-        result.prediction.toLowerCase().contains('detected') &&
-        !result.prediction.toLowerCase().contains('no pcos');
-    final color = isPositive ? AppColors.accent : AppColors.ovulationTeal;
+    final pct = (result.pcosProbability * 100).clamp(0, 100);
+    final isHigher = pct >= 60;
+    final isUncertain = pct >= 30 && pct < 60;
+    final color = isHigher
+        ? AppColors.periodRed
+        : isUncertain
+        ? AppColors.moodYellow
+        : AppColors.ovulationTeal;
+    final bandTitle = isHigher
+        ? 'Higher likelihood'
+        : isUncertain
+        ? 'Uncertain — needs clinical review'
+        : 'Lower likelihood';
+    final bandBody = isHigher
+        ? 'Several of your answers are associated with PCOS. This is not a diagnosis. Arrange a clinical review to confirm the pattern and rule out other conditions.'
+        : isUncertain
+        ? 'Some of your answers are consistent with PCOS, but the result is not conclusive. A clinician can check the Rotterdam criteria, hormone tests, and an ultrasound.'
+        : 'Your answers do not strongly suggest PCOS, but symptoms can overlap with other conditions. Keep tracking and see a clinician if symptoms persist or worsen.';
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -983,30 +1226,146 @@ class _PcosScreenState extends State<PcosScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            result.prediction,
-            style: AppTextStyles.sans(
-              size: 15,
-              weight: FontWeight.w700,
-              color: color,
-            ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Text(
+                  bandTitle,
+                  style: AppTextStyles.sans(
+                    size: 15,
+                    weight: FontWeight.w700,
+                    color: color,
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  '${pct.toStringAsFixed(1)}%',
+                  style: AppTextStyles.sans(
+                    size: 13,
+                    weight: FontWeight.w700,
+                    color: color,
+                  ),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 6),
           Text(
-            'Estimated PCOS likelihood: ${(result.pcosProbability * 100).clamp(0, 100).toStringAsFixed(1)}%',
+            'Estimated PCOS likelihood: ${pct.toStringAsFixed(1)}%',
             style: AppTextStyles.sans(
-              size: 13,
+              size: 12,
               weight: FontWeight.w600,
               color: AppColors.textPrimary,
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 6),
           Text(
-            'This is just a screening test, not a medical diagnosis. Please contact a doctor for confirmation.',
+            bandBody,
+            style: AppTextStyles.sans(
+              size: 12,
+              color: AppColors.textSecondary,
+            ).copyWith(height: 1.45),
+          ),
+          const SizedBox(height: 14),
+          Divider(color: AppColors.cardBorder, height: 1),
+          const SizedBox(height: 14),
+          Text(
+            'WHAT THIS ESTIMATE USES',
+            style: AppTextStyles.sans(
+              size: 10.5,
+              weight: FontWeight.w700,
+              color: AppColors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 6),
+          _resultBullet(
+            'Your age, BMI, cycle regularity, prolactin, vitamin D, progesterone, fasting glucose, and blood pressure.',
+          ),
+          _resultBullet(
+            'Ovarian follicle counts and sizes, endometrial thickness, and your skin, hair, and lifestyle answers.',
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'WHAT CAN AFFECT ACCURACY',
+            style: AppTextStyles.sans(
+              size: 10.5,
+              weight: FontWeight.w700,
+              color: AppColors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 6),
+          _resultBullet(
+            'Missing, estimated, or differently measured lab and ultrasound results.',
+          ),
+          _resultBullet(
+            'Age and population differences, and conditions that can look like PCOS (thyroid disease, high prolactin, congenital adrenal hyperplasia).',
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'NEXT STEPS',
+            style: AppTextStyles.sans(
+              size: 10.5,
+              weight: FontWeight.w700,
+              color: AppColors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 6),
+          _resultBullet(
+            'Book an appointment and bring this result. Ask whether you meet the Rotterdam criteria and which tests you need.',
+          ),
+          _resultBullet(
+            'Discuss cycle regulation, metabolic screening, fertility goals, and mental health support.',
+          ),
+          _resultBullet(
+            'Do not start or stop medication based on this result alone.',
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'This is a screening aid, not a diagnosis. Only a qualified clinician can diagnose PCOS after reviewing your history, examination, and tests.',
             style: AppTextStyles.sans(
               size: 11,
               color: AppColors.textSecondary,
             ).copyWith(fontStyle: FontStyle.italic, height: 1.4),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Model: ${result.modelUsed}'
+            '${result.modelAccuracy == null ? '' : ' · development accuracy ${(result.modelAccuracy! * 100).toStringAsFixed(1)}%'}',
+            style: AppTextStyles.sans(
+              size: 10,
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _resultBullet(String text) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('• ', style: TextStyle(fontSize: 12)),
+          Expanded(
+            child: Text(
+              text,
+              style: AppTextStyles.sans(
+                size: 11.5,
+                color: AppColors.textSecondary,
+              ).copyWith(height: 1.45),
+            ),
           ),
         ],
       ),
@@ -1361,15 +1720,17 @@ class _PcosCardState extends State<PcosCard> {
       spans.add(TextSpan(text: '${line.number}. ', style: boldStyle));
     }
     if (line.boldLead != null) {
-      spans.add(TextSpan(text: line.boldLead, style: boldStyle));
+      spans.add(TextSpan(text: tr(line.boldLead!), style: boldStyle));
       spans.add(
         TextSpan(
-          text: line.number != null ? ' — ${line.text}' : ': ${line.text}',
+          text: line.number != null
+              ? ' — ${tr(line.text)}'
+              : ': ${tr(line.text)}',
           style: baseStyle,
         ),
       );
     } else {
-      spans.add(TextSpan(text: line.text, style: baseStyle));
+      spans.add(TextSpan(text: tr(line.text), style: baseStyle));
     }
 
     return Padding(

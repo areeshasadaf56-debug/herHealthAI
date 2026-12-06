@@ -1,4 +1,4 @@
-package com.example.wellness_saheli
+package com.areesha.wellnesssaheli
 
 import io.flutter.embedding.android.FlutterActivity
 

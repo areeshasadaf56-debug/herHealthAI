@@ -95,7 +95,7 @@ class _SignInScreenState extends State<SignInScreen> {
                   width: 78,
                   height: 78,
                   filterQuality: FilterQuality.medium,
-                  semanticLabel: 'Wellness Saheli logo',
+                  semanticLabel: tr('Wellness Saheli logo'),
                 ),
               ),
               const SizedBox(height: 20),
@@ -104,7 +104,7 @@ class _SignInScreenState extends State<SignInScreen> {
                   text: TextSpan(
                     children: [
                       TextSpan(
-                        text: 'Wellness ',
+                        text: tr('Wellness '),
                         style: AppTextStyles.serif(
                           size: 24,
                           weight: FontWeight.w600,
@@ -112,7 +112,7 @@ class _SignInScreenState extends State<SignInScreen> {
                         ).copyWith(fontStyle: FontStyle.italic),
                       ),
                       TextSpan(
-                        text: 'Saheli',
+                        text: tr('Saheli'),
                         style: AppTextStyles.serif(
                           size: 24,
                           weight: FontWeight.w600,
