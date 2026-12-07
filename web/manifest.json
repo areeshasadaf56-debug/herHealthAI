@@ -1,11 +1,11 @@
 {
-    "name": "wellness_saheli",
-    "short_name": "wellness_saheli",
+    "name": "Wellness Saheli",
+    "short_name": "Saheli",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#8B5FBF",
-    "theme_color": "#8B5FBF",
-    "description": "A new Flutter project.",
+    "background_color": "#FDF3F7",
+    "theme_color": "#912260",
+    "description": "Private cycle tracking, PCOS screening, and an AI health companion.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

@@ -51,12 +51,12 @@ flowchart TB
     subgraph AICompanion
         UC21[Quick Check-in — select concerns]
         UC22[Receive tab suggestion PCOS/Protection/Mood]
-        UC23[Converse with AI Companion]
+        UC23[Converse with AI Companion - planned]
     end
 
     subgraph Privacy
-        UC24[Toggle AI Memory / Diary Access]
-        UC25[Clear AI Memory / Delete Diary]
+        UC24[Toggle AI Memory / Diary Access - planned]
+        UC25[Clear AI Memory / Delete Diary - planned]
     end
 
     User --> UC1
@@ -90,7 +90,7 @@ flowchart TB
     UC1 -.uses.-> AUTHAPI[(Auth Backend)]
     UC2 -.uses.-> AUTHAPI
     UC3 -.uses.-> AUTHAPI
-     UC23 -.uses.-> AIAPI[(AI/LLM Backend)]
+    UC23 -.uses.-> AIAPI[(AI/LLM Backend - planned)]
 ```
 
 ---
@@ -454,18 +454,18 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     actor User
-    participant SignInScreen as "Sign-in UI"
+    participant SignInScreen as "Sign-in UI (unreviewed)"
     participant CycleProvider
-    participant AuthBackend as "FastAPI backend"
+    participant AuthBackend as "Auth Backend (PythonAnywhere)"
     participant SharedPreferences
 
     User->>SignInScreen: Enter email, password, submit
     SignInScreen->>CycleProvider: signIn(email, password)
     CycleProvider->>AuthBackend: POST /signin {email, password}
     alt success
-        AuthBackend-->>CycleProvider: 200 {name, user_id, token, expires_at}
-        CycleProvider->>CycleProvider: login(name, userId, token)
-        CycleProvider->>SharedPreferences: set session fields
+        AuthBackend-->>CycleProvider: 200 {name}
+        CycleProvider->>CycleProvider: login(name)
+        CycleProvider->>SharedPreferences: setBool(isLoggedIn, true), setString(userName, name)
         CycleProvider-->>SignInScreen: null (no error)
         SignInScreen-->>User: Navigate to HomeShell
     else failure

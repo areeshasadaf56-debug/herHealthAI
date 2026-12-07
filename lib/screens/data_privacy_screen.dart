@@ -1,7 +1,13 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:provider/provider.dart';
+import '../l10n/app_text.dart';
 import '../theme/app_theme.dart';
+import '../config/disclosures.dart';
 import '../models/health_profile.dart';
+import '../providers/cycle_provider.dart';
+import '../services/auth_session.dart';
 import '../services/health_profile_service.dart';
+import 'sign_in_screen.dart';
 
 class DataPrivacyScreen extends StatefulWidget {
   const DataPrivacyScreen({super.key});
@@ -15,6 +21,17 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
   HealthProfile? _profile;
   bool _loading = true;
 
+  /// Whether a usable session exists. Only a signed-in account has data
+  /// on the server (anonymous, device-only usage never uploads), so the
+  /// server-deletion section is shown only in that case.
+  bool _signedIn = false;
+
+  /// True while the server deletion request is in flight.
+  bool _deletingServerData = false;
+
+  /// True while the full account-deletion request is in flight.
+  bool _deletingAccount = false;
+
   @override
   void initState() {
     super.initState();
@@ -22,11 +39,14 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
   }
 
   Future<void> _load() async {
+    await AuthSession.ensureLoaded();
+    final signedIn = AuthSession.isValid;
     final profile = await _service.loadProfile();
     if (!mounted) return;
     setState(() {
       _profile = profile;
       _loading = false;
+      _signedIn = signedIn;
     });
   }
 
@@ -92,6 +112,106 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
     ).showSnackBar(const SnackBar(content: Text('All diary entries deleted')));
   }
 
+  /// Deletes the account's server-side profile copy, then clears the
+  /// on-device data and signs the user out.
+  ///
+  /// The local wipe is part of the success path on purpose: with the
+  /// server copy gone, any remaining local data would be re-uploaded by
+  /// the next background sync. Failure keeps everything (server and
+  /// local) exactly as it was and just reports why.
+  Future<void> _deleteServerData() async {
+    // Capture everything needed across the awaits BEFORE the first one,
+    // so no deactivated-widget access happens after the dialog closes
+    // (same pattern as the Settings logout flow).
+    final provider = context.read<CycleProvider>();
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+
+    final confirmed = await _showConfirmDialog(
+      title: 'Delete my data from the server?',
+      body:
+          'This permanently deletes the server copy of your health '
+          'profile — including your diary entries, AI conversation '
+          'history, PCOS and eligibility check results, and the profile '
+          'details you\'ve entered. The app\'s local data is removed too, '
+          'and you\'ll be signed out. Your account itself stays '
+          'registered. This can\'t be undone.',
+      confirmLabel: 'Delete my data',
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _deletingServerData = true);
+    try {
+      final error = await _service.deleteServerProfile();
+      if (!mounted) return;
+      if (error != null) {
+        setState(() => _deletingServerData = false);
+        messenger.showSnackBar(SnackBar(content: Text(error)));
+        return;
+      }
+      // Server copy is gone: clear the on-device data and session too,
+      // so nothing local can be synced back up afterwards.
+      await provider.logout(removeData: true);
+      if (!mounted) return;
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Your data has been deleted from the server and this device',
+          ),
+        ),
+      );
+      navigator.pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const SignInScreen()),
+        (route) => false,
+      );
+    } finally {
+      if (mounted) setState(() => _deletingServerData = false);
+    }
+  }
+
+  /// Permanently deletes the account itself, not just its data. Google
+  /// Play's data-deletion policy requires this whenever an app offers
+  /// account creation.
+  Future<void> _deleteAccount() async {
+    final provider = context.read<CycleProvider>();
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+
+    final confirmed = await _showConfirmDialog(
+      title: 'Delete my account?',
+      body:
+          'This permanently deletes your account and everything stored on '
+          'the Wellness Saheli server: your profile, diary entries, AI '
+          'conversation history, PCOS and eligibility check results, and '
+          'your login details. Your data on this device is removed too and '
+          'you\'ll be signed out. This can\'t be undone.',
+      confirmLabel: 'Delete my account',
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _deletingAccount = true);
+    try {
+      final error = await _service.deleteAccount();
+      if (!mounted) return;
+      if (error != null) {
+        setState(() => _deletingAccount = false);
+        messenger.showSnackBar(SnackBar(content: Text(error)));
+        return;
+      }
+      await provider.logout(removeData: true);
+      if (!mounted) return;
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Your account and all its data have been deleted'),
+        ),
+      );
+      navigator.pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const SignInScreen()),
+        (route) => false,
+      );
+    } finally {
+      if (mounted) setState(() => _deletingAccount = false);
+    }
+  }
+
   Future<bool?> _showConfirmDialog({
     required String title,
     required String body,
@@ -122,7 +242,7 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
             child: Text(
               confirmLabel,
               style: const TextStyle(
-                color: Color(0xFFE57373),
+                color: AppColors.danger,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -152,7 +272,7 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: AppColors.ovulationTeal.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(20),
                   border: Border.all(
                     color: AppColors.ovulationTeal.withValues(alpha: 0.3),
                   ),
@@ -163,7 +283,12 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        'Your period, symptom, and mood logs live only on this device. A couple of optional health tools in the app do send the specific values you enter to our server — see below for exactly what and when.',
+                        'Your daily period, symptom, and mood logs stay on '
+                        'this device. Some other data — like your profile '
+                        'and AI conversations — syncs to the Wellness '
+                        'Saheli server when you\'re signed in, and check-in '
+                        'messages are processed by $kAiProviderName. '
+                        'Exactly what goes where is described below.',
                         style: AppTextStyles.sans(
                           size: 12,
                           color: AppColors.textPrimary,
@@ -175,32 +300,95 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
               ),
               const SizedBox(height: 24),
               _section(
-                'What We Store',
-                'Period start and end dates, cycle length settings, symptoms you log, moods you log, and reminder preferences. All of this is saved locally in the app\'s own storage on your phone — the same way notes or offline apps keep data on your device.',
+                'What Stays on This Device',
+                'Your daily logs — period dates, symptoms, moods, and '
+                    'reminder preferences — are saved only in the app\'s own '
+                    'storage on your phone, the same way notes or offline '
+                    'apps keep data on your device. They are not uploaded '
+                    'anywhere.',
               ),
               _section(
-                'What Is Sent to Our Server',
-                'Two tools in this app — the PCOS screening check and the contraceptive eligibility checker — need a server to calculate your result. When you use them, only the specific values you enter on that screen (like the health details you type into the PCOS form, or the conditions you select in My Plan) are sent for that one calculation. We don\'t attach your name, cycle history, or any other data to these requests, and results aren\'t stored on the server afterward.',
+                'What Syncs to the Server',
+                'When you\'re signed in, the app keeps a private copy of '
+                    'your health profile on the Wellness Saheli server so '
+                    'your data follows you across devices. That copy '
+                    'includes: the profile details you enter (name, age, '
+                    'demographics), lifestyle and contraception history, '
+                    'cycle settings, your PCOS check results, your '
+                    'eligibility check results, mental-health check answers, '
+                    'your diary entries, and your AI conversation history. '
+                    'The PCOS screening check and the contraceptive '
+                    'eligibility checker also send the specific values you '
+                    'enter on those screens to calculate a result — and that '
+                    'result is saved in your profile history.',
+              ),
+              _section(
+                'AI Check-Ins',
+                'When you message Saheli AI, your message is sent to the '
+                    'Wellness Saheli server and processed by $kAiProviderName. '
+                    'If "AI remembers past conversations" is on, earlier '
+                    'check-in messages are included as context; if "AI can '
+                    'read my diary" is on, your recent diary entries are '
+                    'included too. Everything you exchange stays in your AI '
+                    'conversation history — part of the synced profile '
+                    'described above — until you delete it with "Clear AI '
+                    'memory", the per-message delete in the AI check-in, or '
+                    '"Delete my data from the server".',
               ),
               _section(
                 'Account & Login',
-                'Creating an account lets you use the app and keeps your name in sync across screens. Your login details are currently stored on your device only, not on a server.',
+                'Creating an account stores your name, email, and login '
+                    'credentials on the Wellness Saheli server, so you can '
+                    'sign in again later. Signing up requires verifying your '
+                    'email with a 6-digit code. Your sign-in session itself '
+                    'is kept on this device, and signing out invalidates it.',
               ),
               _section(
                 'What We Don\'t Do',
-                'We don\'t run analytics that identify you personally, and we don\'t sell or share your health data with advertisers.',
+                // OWNER: these are business-policy promises an owner must
+                // stand behind; the code review can only verify that the
+                // app and backend make no analytics/ad calls.
+                'We don\'t run advertising or third-party analytics in '
+                    'the app, and we don\'t sell or share your health data '
+                    'with advertisers.',
               ),
               _section(
                 'Why We Ask for This Data',
-                'Cycle dates, symptoms, and mood logs are used only to power the predictions and insights inside the app — like your current cycle day, upcoming period estimate, and fertility window. None of it leaves your device to do this.',
+                'Cycle dates, symptoms, and moods you log power the '
+                    'predictions and insights inside the app — your current '
+                    'cycle day, upcoming period estimate, and fertility '
+                    'window — and those are computed on this device. What '
+                    'else can read that data is described above (the AI '
+                    'check-in, only when you turn its toggles on).',
               ),
               _section(
                 'Your Control',
-                'You can edit or delete your cycle data at any time from Settings → Cycle Data. Uninstalling the app removes all locally stored data along with it, since nothing is backed up to an external server by default.',
+                'You can edit or delete your cycle data any time from '
+                    'Settings → Cycle Data, and delete individual entries '
+                    'from the Health Diary timeline. Here you can clear the '
+                    'AI memory and delete diary entries. If you\'re signed '
+                    'in, "Delete my data from the server" below erases the '
+                    'server copy of your profile and clears this device\'s '
+                    'data too. Uninstalling the app removes what\'s stored '
+                    'on this device.',
               ),
               _section(
                 'If You Share Your Device',
                 'Because data is stored locally, anyone with access to your unlocked phone could open the app and see your logs. If that\'s a concern, consider using your phone\'s built-in app lock or biometric lock features for extra privacy.',
+              ),
+              if (_signedIn) ...[
+                const SizedBox(height: 24),
+                _serverDataSection(),
+              ],
+              const SizedBox(height: 12),
+              Center(
+                child: Text(
+                  'Privacy summary last updated $kPolicyLastUpdated',
+                  style: AppTextStyles.sans(
+                    size: 11,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
               ),
               const SizedBox(height: 16),
             ],
@@ -220,7 +408,7 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
             height: 36,
             decoration: BoxDecoration(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(14),
               border: Border.all(color: AppColors.cardBorder),
             ),
             child: const Icon(
@@ -236,6 +424,96 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
     );
   }
 
+  /// Danger zone: erase the account's server-side profile copy. Only
+  /// shown when a session exists -- anonymous, device-only usage never
+  /// uploads anything, so there'd be nothing on the server to delete.
+  Widget _serverDataSection() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.danger.withValues(alpha: 0.35)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Your Data on the Server',
+            style: AppTextStyles.sans(size: 14, weight: FontWeight.w700),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Your account syncs a private copy of your health profile to '
+            'the Wellness Saheli server — what that includes is described '
+            'above. You can erase that server copy at any time. Deleting '
+            'it also removes this app\'s locally stored data and signs '
+            'you out. Your account itself stays registered. To delete the '
+            'account and all its data, choose "Delete my account '
+            'permanently" below.',
+            style: AppTextStyles.sans(
+              size: 12,
+              color: AppColors.textSecondary,
+            ).copyWith(height: 1.5),
+          ),
+          const SizedBox(height: 14),
+          GestureDetector(
+            onTap: _deletingServerData ? null : _deleteServerData,
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              decoration: BoxDecoration(
+                color: _deletingServerData
+                    ? AppColors.danger.withValues(alpha: 0.5)
+                    : AppColors.danger,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Center(
+                child: _deletingServerData
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : Text(
+                        'Delete my data from the server',
+                        style: AppTextStyles.sans(
+                          size: 13,
+                          weight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
+                      ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Center(
+            child: TextButton(
+              onPressed: _deletingAccount ? null : _deleteAccount,
+              child: _deletingAccount
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Text(
+                      'Delete my account permanently',
+                      style: AppTextStyles.sans(
+                        size: 12,
+                        weight: FontWeight.w600,
+                        color: AppColors.danger,
+                      ),
+                    ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   // ---------------- AI & Diary privacy controls ----------------
 
   Widget _aiPrivacySection() {
@@ -244,7 +522,7 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.cardBorder),
       ),
       child: Column(
@@ -256,7 +534,9 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
           ),
           const SizedBox(height: 4),
           Text(
-            'Control what Saheli AI is allowed to remember and read about you.',
+            'Control what Saheli AI is allowed to remember and read about '
+            'you. Check-in messages are sent to the Wellness Saheli '
+            'server and processed by $kAiProviderName.',
             style: AppTextStyles.sans(
               size: 12,
               color: AppColors.textSecondary,
@@ -268,7 +548,7 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
             title: 'AI can read my diary',
             subtitle:
                 'When on, Saheli AI may reference your diary entries during '
-                'check-ins to give more relevant guidance. Off by default.',
+                'check-ins to give more relevant guidance.',
             value: settings.aiCanAccessDiary,
             onChanged: _setAiCanAccessDiary,
           ),
@@ -293,7 +573,7 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
                     side: BorderSide(color: AppColors.cardBorder),
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(14),
                     ),
                   ),
                   child: Text(
@@ -310,11 +590,11 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
                 child: OutlinedButton(
                   onPressed: _confirmAndDeleteDiaryEntries,
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFFE57373),
-                    side: const BorderSide(color: Color(0xFFE57373)),
+                    foregroundColor: AppColors.danger,
+                    side: const BorderSide(color: AppColors.danger),
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(14),
                     ),
                   ),
                   child: Text(
@@ -365,11 +645,7 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
           ),
         ),
         const SizedBox(width: 8),
-        Switch(
-          value: value,
-          activeThumbColor: AppColors.primary,
-          onChanged: onChanged,
-        ),
+        Switch(value: value, onChanged: onChanged),
       ],
     );
   }

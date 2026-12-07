@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../l10n/app_text.dart';
 import '../theme/app_theme.dart';
 import '../models/health_profile.dart';
 import '../services/health_profile_service.dart';
@@ -91,7 +92,7 @@ Future<void> showWellnessCheckInDialog(
                   maxLines: 3,
                   style: AppTextStyles.sans(size: 13),
                   decoration: InputDecoration(
-                    hintText: 'Anything on your mind? (optional)',
+                    hintText: tr('Anything on your mind? (optional)'),
                     hintStyle: AppTextStyles.sans(
                       size: 12,
                       color: AppColors.textSecondary,

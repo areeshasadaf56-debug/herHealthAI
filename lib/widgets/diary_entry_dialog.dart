@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../l10n/app_text.dart';
 import '../theme/app_theme.dart';
 import '../models/health_profile.dart';
 import '../services/health_profile_service.dart';
@@ -63,7 +64,7 @@ Future<void> showDiaryEntryDialog(
                     maxLines: 5,
                     style: AppTextStyles.sans(size: 13),
                     decoration: InputDecoration(
-                      hintText: "What's on your mind today?",
+                      hintText: tr("What's on your mind today?"),
                       hintStyle: AppTextStyles.sans(
                         size: 12,
                         color: AppColors.textSecondary,
@@ -80,7 +81,7 @@ Future<void> showDiaryEntryDialog(
                   Text(
                     'MOOD (OPTIONAL)',
                     style: AppTextStyles.sans(
-                      size: 10,
+                      size: 11,
                       weight: FontWeight.w600,
                       color: AppColors.textSecondary,
                     ),
@@ -120,7 +121,7 @@ Future<void> showDiaryEntryDialog(
                   Text(
                     'SYMPTOMS (OPTIONAL)',
                     style: AppTextStyles.sans(
-                      size: 10,
+                      size: 11,
                       weight: FontWeight.w600,
                       color: AppColors.textSecondary,
                     ),

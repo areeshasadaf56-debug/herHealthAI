@@ -1,7 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../l10n/app_text.dart';
 import 'package:provider/provider.dart';
 import '../providers/cycle_provider.dart';
 import '../theme/app_theme.dart';
+import '../utils/app_dates.dart';
 
 class CycleDataScreen extends StatefulWidget {
   const CycleDataScreen({super.key});
@@ -13,7 +15,9 @@ class CycleDataScreen extends StatefulWidget {
 class _CycleDataScreenState extends State<CycleDataScreen> {
   late int _cycleLength;
   late int _periodDuration;
-  late DateTime _lastPeriodStart;
+  // Task 3.2: null while the user hasn't set a period start yet -- the
+  // row shows "Not set" and the picker opens on today.
+  DateTime? _lastPeriodStart;
 
   @override
   void initState() {
@@ -24,28 +28,13 @@ class _CycleDataScreenState extends State<CycleDataScreen> {
     _lastPeriodStart = cycle.cycleData.lastPeriodStart;
   }
 
-  String _formatDate(DateTime date) {
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-    return '${months[date.month - 1]} ${date.day}, ${date.year}';
-  }
+  String _formatDate(DateTime date) => formatShortDate(date);
 
   Future<void> _pickLastPeriodStart() async {
     final picked = await showDatePicker(
       context: context,
-      initialDate: _lastPeriodStart,
+      // Task 3.2: nothing recorded yet -> open the picker on today.
+      initialDate: _lastPeriodStart ?? DateTime.now(),
       firstDate: DateTime.now().subtract(const Duration(days: 365)),
       lastDate: DateTime.now(),
       builder: (context, child) {
@@ -86,7 +75,7 @@ class _CycleDataScreenState extends State<CycleDataScreen> {
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(18),
                     border: Border.all(color: AppColors.cardBorder),
                   ),
                   child: Row(
@@ -103,10 +92,15 @@ class _CycleDataScreenState extends State<CycleDataScreen> {
                         ),
                       ),
                       Text(
-                        _formatDate(_lastPeriodStart),
+                        _lastPeriodStart == null
+                            ? 'Not set'
+                            : _formatDate(_lastPeriodStart!),
                         style: AppTextStyles.sans(
                           size: 13,
-                          color: AppColors.primary,
+                          // Task 3.2: unset state reads as muted text.
+                          color: _lastPeriodStart == null
+                              ? AppColors.textSecondary
+                              : AppColors.primary,
                         ),
                       ),
                       const SizedBox(width: 6),
@@ -152,7 +146,7 @@ class _CycleDataScreenState extends State<CycleDataScreen> {
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   color: AppColors.ovulationTeal.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(18),
                   border: Border.all(
                     color: AppColors.ovulationTeal.withValues(alpha: 0.3),
                   ),
@@ -191,7 +185,7 @@ class _CycleDataScreenState extends State<CycleDataScreen> {
             height: 36,
             decoration: BoxDecoration(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(14),
               border: Border.all(color: AppColors.cardBorder),
             ),
             child: const Icon(
@@ -230,7 +224,7 @@ class _CycleDataScreenState extends State<CycleDataScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(color: AppColors.cardBorder),
       ),
       child: Row(
@@ -280,7 +274,7 @@ class _CycleDataScreenState extends State<CycleDataScreen> {
           color: enabled
               ? AppColors.primary.withValues(alpha: 0.15)
               : AppColors.cardBorder.withValues(alpha: 0.3),
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(12),
         ),
         child: Icon(
           icon,

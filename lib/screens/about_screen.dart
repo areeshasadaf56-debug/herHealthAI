@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../l10n/app_text.dart';
 import '../theme/app_theme.dart';
 
 class AboutScreen extends StatelessWidget {
@@ -16,16 +17,12 @@ class AboutScreen extends StatelessWidget {
             children: <Widget>[
               _backHeader(context, 'About'),
               const SizedBox(height: 20),
-              Container(
-                width: 64,
-                height: 64,
-                decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: const Center(
-                  child: Text('🌸', style: TextStyle(fontSize: 28)),
-                ),
+              Image.asset(
+                'assets/brand/mark.png',
+                width: 72,
+                height: 72,
+                filterQuality: FilterQuality.medium,
+                semanticLabel: tr('Wellness Saheli logo'),
               ),
               const SizedBox(height: 14),
               Text('Wellness Saheli', style: AppTextStyles.serif(size: 20)),
@@ -80,7 +77,7 @@ class AboutScreen extends StatelessWidget {
             height: 36,
             decoration: BoxDecoration(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(14),
               border: Border.all(color: AppColors.cardBorder),
             ),
             child: const Icon(

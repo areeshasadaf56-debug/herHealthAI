@@ -1,0 +1,128 @@
+﻿<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Wellness Saheli â€” install on your phone</title>
+    <style>
+      :root {
+        --rose: #912260;
+        --blush: #fdf3f7;
+        --teal: #5dcfa0;
+        --ink: #3b2130;
+        --muted: #7d6373;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        padding: 32px 20px 48px;
+        font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+        color: var(--ink);
+        background: linear-gradient(160deg, #fff8fb 0%, var(--blush) 45%, #f4dbe6 100%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+      }
+      .mark {
+        width: 104px;
+        height: 104px;
+        border-radius: 28px;
+        background: #fff;
+        padding: 10px;
+        box-shadow: 0 10px 30px rgba(145, 34, 96, 0.18);
+      }
+      .mark img { width: 100%; height: 100%; display: block; }
+      h1 { margin: 18px 0 4px; font-size: 24px; color: var(--rose); }
+      .sub { margin: 0 0 28px; color: var(--muted); font-size: 15px; }
+      .card {
+        width: 100%;
+        max-width: 420px;
+        background: #fff;
+        border: 1px solid #f0dae4;
+        border-radius: 22px;
+        padding: 22px;
+        box-shadow: 0 8px 24px rgba(145, 34, 96, 0.08);
+        text-align: left;
+      }
+      .card + .card { margin-top: 16px; }
+      .tag {
+        display: inline-block;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--teal);
+        margin-bottom: 6px;
+      }
+      h2 { margin: 0 0 8px; font-size: 17px; }
+      p { margin: 0 0 16px; font-size: 14px; line-height: 1.55; color: var(--muted); }
+      .btn {
+        display: block;
+        width: 100%;
+        padding: 15px 18px;
+        border-radius: 16px;
+        background: var(--rose);
+        color: #fff;
+        font-size: 15px;
+        font-weight: 700;
+        text-decoration: none;
+        text-align: center;
+      }
+      .btn.secondary {
+        background: #fff;
+        color: var(--rose);
+        border: 1.5px solid var(--rose);
+      }
+      .meta { margin: 10px 0 0; font-size: 12px; color: var(--muted); }
+      footer { margin-top: 26px; font-size: 12px; color: var(--muted); }
+    </style>
+  </head>
+  <body>
+    <div class="mark"><img src="icons/Icon-192.png" alt="Wellness Saheli" /></div>
+    <h1>Wellness Saheli</h1>
+    <p class="sub">Install it on your phone in about a minute.</p>
+
+    <section class="card">
+      <span class="tag">Android</span>
+      <h2>Install the app</h2>
+      <p>
+        Tap the button, then open the downloaded file. If Android warns about
+        installing unknown apps, choose
+        <strong>Settings â†’ Allow from this source</strong>.
+      </p>
+      <a class="btn" href="app-release.apk" download>Download Wellness Saheli</a>
+      <p class="meta" id="size">APK Â· checking sizeâ€¦</p>
+    </section>
+
+    <section class="card">
+      <span class="tag">iPhone &amp; any phone</span>
+      <h2>Use it in the browser</h2>
+      <p>
+        No install needed. Open the web version, then add it to your home
+        screen so it opens full-screen like an app.
+      </p>
+      <a class="btn secondary" href="./">Open web version</a>
+      <p class="meta">
+        In Safari: Share â†’ Add to Home Screen.<br />
+        In Chrome: â‹® â†’ Add to Home screen.
+      </p>
+    </section>
+
+    <footer>Your phone must be on the same Wi-Fi as this computer.</footer>
+
+    <script>
+      fetch("app-release.apk", { method: "HEAD" })
+        .then((r) => {
+          const bytes = Number(r.headers.get("content-length") || 0);
+          if (bytes) {
+            document.getElementById("size").textContent =
+              "APK Â· " + (bytes / (1024 * 1024)).toFixed(1) + " MB Â· Android 5.0+";
+          }
+        })
+        .catch(() => {});
+    </script>
+  </body>
+</html>
+

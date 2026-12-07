@@ -1,8 +1,12 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../l10n/app_text.dart';
 import '../theme/app_theme.dart';
+import '../utils/app_dates.dart';
 import '../services/eligibility_api_service.dart';
+import '../services/api_error.dart';
 import '../services/health_profile_service.dart';
 import '../models/health_profile.dart';
+import '../widgets/app_animations.dart';
 
 Widget emojiText(String emoji, {double size = 14}) {
   return Text(
@@ -509,8 +513,50 @@ const List<EcMethod> _ecMethods = [
       EcConditionRow('Rape', '1'),
     ],
   ),
-  EcMethod(abbreviation: 'LNG', fullName: 'Levonorgestrel'),
-  EcMethod(abbreviation: 'UPA', fullName: 'Ulipristal acetate'),
+  EcMethod(
+    abbreviation: 'LNG',
+    fullName: 'Levonorgestrel',
+    rows: [
+      EcConditionRow('Pregnancy', 'NA'),
+      EcConditionRow('Breastfeeding', '1'),
+      EcConditionRow('Past ectopic pregnancy', '1'),
+      EcConditionRow('Obesity* (BMI ≥30 kg/m2)', '1'),
+      EcConditionRow(
+        'History of severe cardiovascular disease (ischaemic heart disease, cerebrovascular attack, or other thromboembolic conditions)',
+        '2',
+      ),
+      EcConditionRow('Migraine', '2'),
+      EcConditionRow('Severe liver disease (including jaundice)', '2'),
+      EcConditionRow(
+        'CYP3A4 inducers (e.g. rifampicin, phenytoin, phenobarbital, carbamazepine, efavirenz, fosphenytoin, nevirapine, oxcarbazepine, primidone, rifabutin, St John\'s wort/ hypericum perforatum)',
+        '1',
+      ),
+      EcConditionRow('Repeated emergency contraceptive pill use', '1'),
+      EcConditionRow('Rape', '1'),
+    ],
+  ),
+  EcMethod(
+    abbreviation: 'UPA',
+    fullName: 'Ulipristal acetate',
+    rows: [
+      EcConditionRow('Pregnancy', 'NA'),
+      EcConditionRow('Breastfeeding', '2'),
+      EcConditionRow('Past ectopic pregnancy', '1'),
+      EcConditionRow('Obesity* (BMI ≥30 kg/m2)', '1'),
+      EcConditionRow(
+        'History of severe cardiovascular disease (ischaemic heart disease, cerebrovascular attack, or other thromboembolic conditions)',
+        '2',
+      ),
+      EcConditionRow('Migraine', '2'),
+      EcConditionRow('Severe liver disease (including jaundice)', '2'),
+      EcConditionRow(
+        'CYP3A4 inducers (e.g. rifampicin, phenytoin, phenobarbital, carbamazepine, efavirenz, fosphenytoin, nevirapine, oxcarbazepine, primidone, rifabutin, St John\'s wort/ hypericum perforatum)',
+        '1',
+      ),
+      EcConditionRow('Repeated emergency contraceptive pill use', '1'),
+      EcConditionRow('Rape', '1'),
+    ],
+  ),
   EcMethod(
     abbreviation: 'Cu-IUD',
     fullName: 'Copper intrauterine device',
@@ -766,7 +812,7 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
       'id': 'client_controlled',
       'label': 'Client controlled',
       'icon': Icons.pan_tool_outlined,
-      'color': AppColors.sage,
+      'color': const Color(0xFF8A9A5B),
       'description':
           'Methods you can start or stop yourself, without needing a provider visit for insertion or removal.',
       'methods': [
@@ -779,7 +825,7 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
       'id': 'long_lasting',
       'label': 'Long lasting',
       'icon': Icons.calendar_month_outlined,
-      'color': AppColors.clay,
+      'color': const Color(0xFFB08968),
       'description':
           'Methods that protect for months or years at a time, with nothing to remember day-to-day.',
       'methods': [
@@ -840,19 +886,26 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
     });
     try {
       final results = await _api.checkEligibility(validIds);
+      if (!mounted) return;
       setState(() {
         _eligibilityResults = results;
         // A fresh check produced new results -- clear the "saved" state
         // from any previous check so the save button is live again.
         _eligibilitySaved = false;
       });
-    } catch (e) {
+    } catch (e, st) {
+      debugPrint('eligibility error: $e\n$st');
+      if (!mounted) return;
       setState(() {
-        _eligibilityError =
-            'Could not check eligibility right now. Please try again in a moment.';
+        _eligibilityError = ApiError.friendly(
+          e,
+          orElse:
+              'Could not check eligibility right now. '
+              'Please try again in a moment.',
+        );
       });
     } finally {
-      setState(() => _checkingEligibility = false);
+      if (mounted) setState(() => _checkingEligibility = false);
     }
   }
 
@@ -878,11 +931,15 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
     try {
       await HealthProfileService().appendEligibilityCheck(
         conditions: _selectedConditionLabels(),
+        // Only save methods that actually received a rating -- a
+        // "not yet assessed" (null category) result has nothing
+        // meaningful to record in the diary.
         results: _eligibilityResults!
+            .where((r) => r.category != null)
             .map(
               (r) => EligibilityResultEntry(
                 methodLabel: r.methodLabel,
-                category: r.category,
+                category: r.category!,
               ),
             )
             .toList(),
@@ -953,7 +1010,7 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
     }
   }
 
-  Color _categoryColor(int category) {
+  Color _categoryColor(int? category) {
     switch (category) {
       case 1:
         return AppColors.ovulationTeal;
@@ -964,11 +1021,14 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
       case 4:
         return AppColors.periodRed;
       default:
-        return AppColors.textSecondary;
+        // null (or anything unrecognized) means "not yet assessed" --
+        // the server sends this when the WHO MEC matrix has no rating
+        // for this method + condition combination.
+        return AppColors.primary;
     }
   }
 
-  String _categoryShortLabel(int category) {
+  String _categoryShortLabel(int? category) {
     switch (category) {
       case 1:
         return 'Safe to use';
@@ -979,7 +1039,7 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
       case 4:
         return 'Not recommended';
       default:
-        return '';
+        return 'Check with your clinician';
     }
   }
 
@@ -1038,7 +1098,7 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
     },
     {
       'emoji': '⚓',
-      'badgeColor': AppColors.textSecondary,
+      'badgeColor': AppColors.primaryLight,
       'name': 'Levonorgestrel IUD',
       'effectiveness': '>99% effective',
       'detail':
@@ -1051,7 +1111,7 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
     },
     {
       'emoji': '🔵',
-      'badgeColor': AppColors.textSecondary,
+      'badgeColor': AppColors.primaryLight,
       'name': 'Copper intrauterine device',
       'effectiveness': '>99% effective',
       'detail':
@@ -1103,7 +1163,7 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
     },
     {
       'emoji': '🔧',
-      'badgeColor': AppColors.textSecondary,
+      'badgeColor': AppColors.primaryLight,
       'name': 'Male sterilization (vasectomy)',
       'effectiveness': '>99% effective',
       'detail':
@@ -1112,6 +1172,97 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
         {'label': 'Permanent', 'color': AppColors.periodRed},
         {'label': 'Simple procedure', 'color': AppColors.ovulationTeal},
         {'label': 'Delayed effectiveness', 'color': AppColors.moodYellow},
+      ],
+    },
+    {
+      'emoji': '🛡️',
+      'badgeColor': AppColors.ovulationTeal,
+      'name': 'Male condoms (external)',
+      'effectiveness': '82–98% effective',
+      'detail':
+          'A thin sheath worn over the penis during sex. Condoms are the only method on this list that also protects against most sexually transmitted infections, including HIV, gonorrhoea, chlamydia, and trichomoniasis, as well as pregnancy. With perfect use, about 98% effective; with typical use, roughly 82–87%, mostly because of breakage, slipping, or not using one every time. Use a new condom for every act of sex, check the expiry date, pinch the tip to leave space for semen, and roll it on before any contact. Use only water- or silicone-based lubricant with latex condoms — oil-based products can weaken latex. Never reuse a condom. If one breaks or slips, emergency contraception is an option. Condoms can be used alone or alongside a hormonal or long-acting method for extra protection.',
+      'tags': [
+        {'label': 'STI protection', 'color': AppColors.ovulationTeal},
+        {'label': 'No hormones', 'color': AppColors.ovulationTeal},
+        {'label': 'Use every time', 'color': AppColors.moodYellow},
+      ],
+    },
+    {
+      'emoji': '🩲',
+      'badgeColor': AppColors.primary,
+      'name': 'Female condoms (internal)',
+      'effectiveness': '79–95% effective',
+      'detail':
+          'A soft, loose-fitting pouch made of polyurethane or nitrile that is inserted into the vagina before sex, with a ring at each end to hold it in place. It can be inserted up to several hours beforehand and is safe for people with a latex allergy. Like male condoms, it is a barrier method that also reduces the risk of many STIs. With perfect use it is about 95% effective; typical use is closer to 79%, often because of incorrect insertion or the condom moving during sex. Practice inserting it before you need it, add lubricant if it feels dry, and make sure the outer ring stays outside the body. Do not use a male condom at the same time — the friction can make one or both slip or break. Use a new one for every act of sex and follow the packet instructions for removal.',
+      'tags': [
+        {'label': 'STI protection', 'color': AppColors.ovulationTeal},
+        {'label': 'Latex-free', 'color': AppColors.primary},
+        {'label': 'Practice needed', 'color': AppColors.moodYellow},
+      ],
+    },
+    {
+      'emoji': '🌙',
+      'badgeColor': AppColors.primaryLight,
+      'name': 'Diaphragm & cervical cap',
+      'effectiveness': '71–96% effective',
+      'detail':
+          'Reusable silicone dome-shaped devices that cover the cervix and are used with spermicide. A diaphragm is larger and held in place by the vaginal walls; a cervical cap is smaller and fits snugly over the cervix. Both need to be fitted by a healthcare provider, and the fit can change after pregnancy, significant weight change, or pelvic surgery. With perfect use they are about 92–96% effective; typical use is closer to 71–88%, largely because they can be dislodged or not used consistently. Insert before sex and leave in place for at least 6–8 hours afterwards (follow the manufacturer\'s guidance, and do not leave a diaphragm in for more than about 24 hours). Clean and store as instructed, and replace them as recommended. They offer no STI protection, and using them with oil-based products can damage the material.',
+      'tags': [
+        {'label': 'Reusable', 'color': AppColors.ovulationTeal},
+        {'label': 'Needs fitting', 'color': AppColors.primary},
+        {'label': 'No STI protection', 'color': AppColors.periodRed},
+      ],
+    },
+    {
+      'emoji': '🧴',
+      'badgeColor': AppColors.moodYellow,
+      'name': 'Spermicides & sponge',
+      'effectiveness': '72–88% effective',
+      'detail':
+          'Spermicides are gels, creams, foams, films, or suppositories that damage or immobilise sperm; they can be used alone or with a barrier method. The contraceptive sponge is a soft foam device containing spermicide, inserted before sex and left in place for at least 6 hours afterwards. Typical-use effectiveness is modest — roughly 72–82% for spermicide alone and 76–88% for the sponge — and it is lower for people who have given birth vaginally. Spermicides do not protect against STIs, and frequent use can irritate the vagina and may increase the risk of HIV transmission, so they are not the best choice for people at higher STI risk. The sponge should not be used during or soon after a miscarriage, abortion, or childbirth. Follow the packet instructions carefully, and do not leave a sponge in longer than recommended.',
+      'tags': [
+        {'label': 'No hormones', 'color': AppColors.ovulationTeal},
+        {'label': 'Less effective alone', 'color': AppColors.moodYellow},
+        {'label': 'No STI protection', 'color': AppColors.periodRed},
+      ],
+    },
+    {
+      'emoji': '🌡️',
+      'badgeColor': AppColors.moodYellow,
+      'name': 'Fertility awareness methods',
+      'effectiveness': '76–99% effective',
+      'detail':
+          'Fertility awareness methods (also called natural family planning) involve tracking cycle signs to identify the fertile window — usually by recording basal body temperature, cervical mucus changes, calendar calculations, LH test strips, or a combination of these. On fertile days, a couple abstains from sex or uses a condom. With perfect, consistent use and proper training, effectiveness can reach about 95–99%; typical use is lower, around 76–88%, because cycles can change with stress, illness, travel, breastfeeding, or perimenopause. These methods require regular cycles, daily record-keeping, and cooperation from a partner. They do not protect against STIs. They are not a reliable option if your cycles are very irregular, if you are postpartum, or if you are approaching menopause. A trained instructor can help you learn the method correctly.',
+      'tags': [
+        {'label': 'No hormones', 'color': AppColors.ovulationTeal},
+        {'label': 'Daily tracking', 'color': AppColors.moodYellow},
+        {'label': 'No STI protection', 'color': AppColors.periodRed},
+      ],
+    },
+    {
+      'emoji': '⏸️',
+      'badgeColor': AppColors.symptomOrange,
+      'name': 'Withdrawal (pulling out)',
+      'effectiveness': '78–96% effective',
+      'detail':
+          'The penis is removed from the vagina before ejaculation, so semen is not released inside. With perfect use it is about 96% effective; typical use is closer to 78%, because pre-ejaculate can contain sperm, timing can be difficult, and some people cannot reliably withdraw in time. It requires no devices, hormones, or prescriptions, but it relies heavily on self-control and communication. It does not protect against STIs. It is better than no method at all, but it is generally considered a less reliable choice on its own — many people use it as a backup alongside another method. If pregnancy prevention is important and you are not using anything else, a more effective method is worth discussing with a provider.',
+      'tags': [
+        {'label': 'No devices', 'color': AppColors.ovulationTeal},
+        {'label': 'Relies on control', 'color': AppColors.moodYellow},
+        {'label': 'No STI protection', 'color': AppColors.periodRed},
+      ],
+    },
+    {
+      'emoji': '⏱️',
+      'badgeColor': AppColors.periodRed,
+      'name': 'Emergency contraception',
+      'effectiveness': '75–99% effective',
+      'detail':
+          'Emergency contraception is used after unprotected sex or a contraceptive failure (a missed pill, a broken condom, or a slipped diaphragm) to reduce the chance of pregnancy. It is not a regular method. Options include levonorgestrel pills (best taken as soon as possible, generally within 72 hours), ulipristal acetate (within 120 hours), and the copper IUD (inserted within 5 days, and the most effective option). The sooner it is taken or inserted, the better it works. Emergency contraception does not end an existing pregnancy and does not protect against STIs. It can cause temporary nausea, headache, or a change in bleeding. If you need it repeatedly, it is worth talking to a provider about a method that suits your daily life, because ongoing methods are far more effective.',
+      'tags': [
+        {'label': 'Time-sensitive', 'color': AppColors.periodRed},
+        {'label': 'Not a regular method', 'color': AppColors.periodRed},
+        {'label': 'Copper IUD is strongest', 'color': AppColors.primary},
       ],
     },
   ];
@@ -1153,7 +1304,7 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
     },
     {
       'emoji': '🔵',
-      'badgeColor': AppColors.textSecondary,
+      'badgeColor': AppColors.primaryLight,
       'name': 'IUCD',
       'effectiveness': '>99% effective',
       'detail':
@@ -1192,25 +1343,7 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
     },
   ];
 
-  String _formattedDate() {
-    const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    const months = [
-      'January',
-      'February',
-      'March',
-      'April',
-      'May',
-      'June',
-      'July',
-      'August',
-      'September',
-      'October',
-      'November',
-      'December',
-    ];
-    final now = DateTime.now();
-    return '${weekdays[now.weekday - 1]}, ${months[now.month - 1]} ${now.day}';
-  }
+  String _formattedDate() => formatFullMonthDateStamp(DateTime.now());
 
   @override
   Widget build(BuildContext context) {
@@ -1225,9 +1358,15 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
             _buildTabs(),
             const SizedBox(height: 20),
             if (_activeTab == 0)
-              ..._buildContraceptionTab()
+              AppSwitcher(
+                tabKey: _activeTab,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: _buildContraceptionTab(),
+                ),
+              )
             else
-              _buildMyPlanTab(),
+              AppSwitcher(tabKey: _activeTab, child: _buildMyPlanTab()),
             const SizedBox(height: 16),
           ],
         ),
@@ -1243,7 +1382,7 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
           text: TextSpan(
             children: [
               TextSpan(
-                text: 'Wellness ',
+                text: tr('Wellness '),
                 style: AppTextStyles.serif(
                   size: 22,
                   weight: FontWeight.w600,
@@ -1251,7 +1390,7 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
                 ).copyWith(fontStyle: FontStyle.italic),
               ),
               TextSpan(
-                text: 'Saheli',
+                text: tr('Saheli'),
                 style: AppTextStyles.serif(
                   size: 22,
                   weight: FontWeight.w600,
@@ -1285,12 +1424,16 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
     final isActive = _activeTab == index;
     return GestureDetector(
       onTap: () => setState(() => _activeTab = index),
-      child: Container(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOut,
         height: 46,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: isActive ? activeColor.withValues(alpha: 0.15) : AppColors.surface,
-          borderRadius: BorderRadius.circular(12),
+          color: isActive
+              ? activeColor.withValues(alpha: 0.15)
+              : AppColors.surface,
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(
             color: isActive
                 ? activeColor.withValues(alpha: 0.6)
@@ -1323,7 +1466,7 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
       _heroCard(),
       const SizedBox(height: 24),
       Text(
-        'CONTRACEPTION METHODS',
+        'MOST-USED METHODS',
         style: AppTextStyles.sans(
           size: 11,
           weight: FontWeight.w600,
@@ -1348,7 +1491,105 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
           onSave: () => _logMethodToDiary(m['name'] as String),
         ),
       ),
+      const SizedBox(height: 24),
+      Text(
+        'ALL METHODS',
+        style: AppTextStyles.sans(
+          size: 11,
+          weight: FontWeight.w600,
+          color: AppColors.textSecondary,
+        ),
+      ),
+      const SizedBox(height: 12),
+      ..._methods.map(
+        (m) => MethodCard(
+          emoji: m['emoji'] as String,
+          badgeColor: m['badgeColor'] as Color,
+          title: m['name'] as String,
+          subtitle: m['effectiveness'] as String,
+          detail: m['detail'] as String,
+          tags: m['tags'] as List<Map<String, dynamic>>,
+          isSaving: _savingMethod,
+          isSaved: _savedMethodName == m['name'],
+          onSave: () => _logMethodToDiary(m['name'] as String),
+        ),
+      ),
+      const SizedBox(height: 24),
+      _guideCard(
+        '🧭',
+        'How to choose a method',
+        '1. Effectiveness — how well it prevents pregnancy with typical use.\n'
+            '2. STI protection — only condoms (male and female) reduce STI risk. Use a condom alongside another method if that matters to you.\n'
+            '3. Routine — daily, weekly, monthly, or nothing to remember.\n'
+            '4. Side effects — bleeding changes, mood, skin, weight, cramps.\n'
+            '5. Privacy — whether a partner can see or notice it.\n'
+            '6. Permanence — reversible or permanent.\n'
+            '7. Medical eligibility — conditions, medicines, smoking, migraines, blood clots. Use the Eligibility tool and ask a provider.\n\n'
+            'Dual protection (a condom plus a highly effective method) gives the best protection against both pregnancy and STIs.',
+      ),
+      const SizedBox(height: 12),
+      _guideCard(
+        '💬',
+        'Myths & facts',
+        '• The pill causes infertility — false. Fertility usually returns after stopping.\n'
+            '• You need a break from hormonal methods — false. Breaks are not medically necessary for most people.\n'
+            '• IUDs cause infertility or infection — false. Serious infection at insertion is uncommon.\n'
+            '• Withdrawal is reliable — typical-use failure is about 22%.\n'
+            '• Breastfeeding is a sure method — only strict LAM (under 6 months, exclusive breastfeeding, no periods) reaches about 98%.\n'
+            '• Emergency contraception causes abortion — false. It mainly delays or stops ovulation and does not end an established pregnancy.\n'
+            '• Hormones always cause weight gain — weight change varies and is often modest. Discuss concerns with a provider.',
+      ),
+      const SizedBox(height: 12),
+      _guideCard(
+        '🩺',
+        'When to get help',
+        '• Severe pelvic pain, fever, or unusual discharge after IUD insertion or a procedure.\n'
+            '• You think you might be pregnant or have missed a period.\n'
+            '• Heavy bleeding, dizziness, or fainting.\n'
+            '• You need emergency contraception.\n'
+            '• You have a condition that may affect method choice: blood clots, migraine with aura, high blood pressure, breast cancer, liver disease, or smoking over age 35.',
+      ),
     ];
+  }
+
+  Widget _guideCard(String emoji, String title, String body) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.cardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(emoji, style: const TextStyle(fontSize: 18)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  title,
+                  style: AppTextStyles.sans(
+                    size: 14,
+                    weight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            body,
+            style: AppTextStyles.sans(
+              size: 12,
+              color: AppColors.textSecondary,
+            ).copyWith(height: 1.55),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildMyPlanTab() {
@@ -1454,7 +1695,7 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(20),
           border: Border.all(color: AppColors.cardBorder),
         ),
         child: Row(
@@ -1464,7 +1705,7 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
               height: 44,
               decoration: BoxDecoration(
                 color: AppColors.periodRed.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(18),
               ),
               child: Icon(icon, color: AppColors.periodRed, size: 22),
             ),
@@ -1594,12 +1835,14 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
             child: ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
-                disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.4),
+                disabledBackgroundColor: AppColors.primary.withValues(
+                  alpha: 0.4,
+                ),
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 elevation: 0,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(18),
                 ),
               ),
               onPressed: _checkingEligibility ? null : _checkEligibility,
@@ -1629,8 +1872,10 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
                 color: AppColors.periodRed.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: AppColors.periodRed.withValues(alpha: 0.3)),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: AppColors.periodRed.withValues(alpha: 0.3),
+                ),
               ),
               child: Text(
                 _eligibilityError!,
@@ -1691,7 +1936,7 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
                   ),
                   padding: const EdgeInsets.symmetric(vertical: 13),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(18),
                   ),
                 ),
               ),
@@ -1707,7 +1952,7 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
         color: AppColors.background,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(color: AppColors.cardBorder),
       ),
       child: Row(
@@ -1728,7 +1973,7 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
         padding: const EdgeInsets.symmetric(vertical: 10),
         decoration: BoxDecoration(
           color: active ? AppColors.surface : Colors.transparent,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(14),
           boxShadow: active
               ? [
                   BoxShadow(
@@ -1758,7 +2003,7 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.cardBorder),
       ),
       child: Column(
@@ -1837,7 +2082,7 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.cardBorder),
       ),
       child: Column(
@@ -1932,7 +2177,7 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
                 Text(
                   'METHODS THAT FIT',
                   style: AppTextStyles.sans(
-                    size: 10,
+                    size: 11,
                     weight: FontWeight.w600,
                     color: color,
                   ),
@@ -1950,7 +2195,9 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
                       decoration: BoxDecoration(
                         color: color.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: color.withValues(alpha: 0.35)),
+                        border: Border.all(
+                          color: color.withValues(alpha: 0.35),
+                        ),
                       ),
                       child: Text(
                         m,
@@ -1984,7 +2231,10 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
         }
         if (snapshot.hasError) {
           return Text(
-            'Could not load conditions: ${snapshot.error}',
+            ApiError.friendly(
+              snapshot.error,
+              orElse: 'Could not load conditions. Please try again shortly.',
+            ),
             style: AppTextStyles.sans(size: 12, color: AppColors.periodRed),
           );
         }
@@ -1996,7 +2246,7 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(20),
               border: Border.all(color: AppColors.cardBorder),
             ),
             child: Text(
@@ -2043,7 +2293,7 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
         return Container(
           decoration: BoxDecoration(
             color: AppColors.surface,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(20),
             border: Border.all(color: AppColors.cardBorder),
           ),
           child: Column(
@@ -2219,27 +2469,6 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
                             ).copyWith(height: 1.35),
                           ),
                         ),
-                        if (!isSupported) ...[
-                          const SizedBox(width: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.textSecondary.withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              'Coming soon',
-                              style: AppTextStyles.sans(
-                                size: 9,
-                                weight: FontWeight.w600,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          ),
-                        ],
                       ],
                     ),
                   ),
@@ -2263,31 +2492,12 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
     final isSupported = _apiConditionIds.contains(c.id);
     return CheckboxListTile(
       value: selected,
-      activeColor: AppColors.primary,
       controlAffinity: ListTileControlAffinity.leading,
       title: Opacity(
         opacity: isSupported ? 1.0 : 0.4,
         child: Row(
           children: [
             Flexible(child: Text(c.label, style: AppTextStyles.sans(size: 13))),
-            if (!isSupported) ...[
-              const SizedBox(width: 6),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  color: AppColors.textSecondary.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  'Coming soon',
-                  style: AppTextStyles.sans(
-                    size: 9,
-                    weight: FontWeight.w600,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ),
-            ],
           ],
         ),
       ),
@@ -2312,46 +2522,77 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.cardBorder),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: r.category == null
+              ? AppColors.primaryLight.withValues(alpha: 0.45)
+              : AppColors.cardBorder,
+        ),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.18),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Center(
-              child: Text(
-                '${r.category}',
-                style: AppTextStyles.sans(
-                  size: 16,
-                  weight: FontWeight.w700,
-                  color: color,
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Center(
+                  child: r.category == null
+                      ? Icon(
+                          Icons.medical_services_outlined,
+                          size: 20,
+                          color: color,
+                        )
+                      : Text(
+                          r.category.toString(),
+                          style: AppTextStyles.sans(
+                            size: 16,
+                            weight: FontWeight.w700,
+                            color: color,
+                          ),
+                        ),
                 ),
               ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  r.methodLabel,
-                  style: AppTextStyles.sans(size: 14, weight: FontWeight.w600),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      r.methodLabel,
+                      style: AppTextStyles.sans(
+                        size: 14,
+                        weight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      _categoryShortLabel(r.category),
+                      style: AppTextStyles.sans(size: 11, color: color),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  _categoryShortLabel(r.category),
-                  style: AppTextStyles.sans(size: 11, color: color),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
+          // The server sends a note explaining why a method has no
+          // rating yet (category == null) -- surface it so it doesn't
+          // look like a silent failure.
+          if (r.category == null && r.note != null) ...[
+            const SizedBox(height: 10),
+            Text(
+              r.note!,
+              style: AppTextStyles.sans(
+                size: 11.5,
+                color: AppColors.textSecondary,
+              ).copyWith(height: 1.4),
+            ),
+          ],
         ],
       ),
     );
@@ -2361,7 +2602,7 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.cardBorder),
       ),
       child: Column(
@@ -2447,7 +2688,7 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.cardBorder),
       ),
       child: Column(
@@ -2505,7 +2746,7 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
                 child: Text(
                   label,
                   style: AppTextStyles.sans(
-                    size: 10,
+                    size: 11,
                     weight: FontWeight.w600,
                     color: color,
                   ),
@@ -2554,7 +2795,7 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
                 padding: const EdgeInsets.symmetric(vertical: 13),
                 elevation: 0,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(18),
                 ),
               ),
             ),
@@ -2639,7 +2880,7 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
         ),
         decoration: BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(18),
           border: Border(left: BorderSide(color: AppColors.primary, width: 3)),
           boxShadow: [
             BoxShadow(
@@ -2698,7 +2939,7 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
       margin: const EdgeInsets.only(bottom: 14),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(18),
         border: Border(left: BorderSide(color: AppColors.primary, width: 3)),
         boxShadow: [
           BoxShadow(
@@ -2836,7 +3077,7 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
       margin: const EdgeInsets.only(bottom: 14),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(18),
         border: Border(left: BorderSide(color: AppColors.primary, width: 3)),
         boxShadow: [
           BoxShadow(
@@ -2947,7 +3188,7 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.cardBorder),
       ),
       child: Column(
@@ -2976,7 +3217,7 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
                       child: Text(
                         '${row.$1}',
                         style: AppTextStyles.sans(
-                          size: 10,
+                          size: 11,
                           weight: FontWeight.w700,
                           color: row.$2,
                         ),
@@ -3001,7 +3242,7 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
           Text(
             'Based on established medical eligibility criteria for contraceptive use. This tool is educational and does not replace advice from a healthcare provider.',
             style: AppTextStyles.sans(
-              size: 10,
+              size: 11,
               color: AppColors.textSecondary,
             ).copyWith(fontStyle: FontStyle.italic, height: 1.4),
           ),
@@ -3032,7 +3273,7 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
         Text(
           'Numbers indicate % of women experiencing an unintended pregnancy during the first year of typical use of the method. Source: Trussell J., 2011.',
           style: AppTextStyles.sans(
-            size: 10,
+            size: 11,
             color: AppColors.textSecondary,
           ).copyWith(fontStyle: FontStyle.italic, height: 1.4),
         ),
@@ -3046,7 +3287,7 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.cardBorder),
       ),
       child: Column(
@@ -3124,7 +3365,7 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
                         ),
                         decoration: BoxDecoration(
                           color: tier.color.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(14),
                           border: Border.all(
                             color: tier.color.withValues(alpha: 0.35),
                           ),
@@ -3205,7 +3446,7 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: AppColors.surface,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(20),
             border: Border.all(color: AppColors.cardBorder),
           ),
           child: Column(
@@ -3242,7 +3483,7 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: AppColors.surface,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(20),
             border: Border.all(color: AppColors.cardBorder),
           ),
           child: Column(
@@ -3311,8 +3552,10 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
       padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.ovulationTeal.withValues(alpha: 0.3)),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: AppColors.ovulationTeal.withValues(alpha: 0.3),
+        ),
       ),
       child: Column(
         children: [
@@ -3377,7 +3620,7 @@ class MethodCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.cardBorder),
       ),
       child: Column(
@@ -3391,7 +3634,7 @@ class MethodCard extends StatelessWidget {
                 height: 40,
                 decoration: BoxDecoration(
                   color: badgeColor.withValues(alpha: 0.18),
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(14),
                 ),
                 child: Center(child: emojiText(emoji, size: 18)),
               ),
@@ -3445,7 +3688,7 @@ class MethodCard extends StatelessWidget {
                 child: Text(
                   label,
                   style: AppTextStyles.sans(
-                    size: 10,
+                    size: 11,
                     weight: FontWeight.w600,
                     color: color,
                   ),
@@ -3490,7 +3733,7 @@ class MethodCard extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(vertical: 11),
                   elevation: 0,
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(14),
                   ),
                 ),
               ),

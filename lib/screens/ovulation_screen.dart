@@ -1,38 +1,45 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import '../l10n/app_text.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../providers/cycle_provider.dart';
+import '../utils/app_dates.dart';
+import 'cycle_data_screen.dart';
 
 class OvulationScreen extends StatelessWidget {
   const OvulationScreen({super.key});
 
-  String _formattedDate() {
-    const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-    final now = DateTime.now();
-    return '${weekdays[now.weekday - 1]}, ${months[now.month - 1]} ${now.day}';
-  }
+  String _formattedDate() => formatShortDateStamp(DateTime.now());
 
   @override
   Widget build(BuildContext context) {
     final cycle = context.watch<CycleProvider>();
     final day = cycle.currentCycleDay;
+
+    // Task 3.2: with no recorded period start there is no cycle math
+    // to show -- prompt for the date instead of inventing day numbers.
+    if (day == null) {
+      return SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildHeader(cycle),
+              const SizedBox(height: 60),
+              _unsetPeriodPrompt(context),
+            ],
+          ),
+        ),
+      );
+    }
+
     final cycleLength = cycle.cycleLength;
-    final ovulationDay = (cycleLength / 2).floor();
+    // Task 3.1: the model owns the ovulation-day formula now (this
+    // screen used to keep its own copy that disagreed with getPhase).
+    final ovulationDay = cycle.ovulationDay;
     final periodDuration = cycle.periodDuration;
+    final phase = cycle.currentPhase;
 
     // Fertility level 0.0 - 1.0, peaks around ovulation day
     final distanceFromOvulation = (day - ovulationDay).abs();
@@ -45,7 +52,7 @@ class OvulationScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildHeader(),
+            _buildHeader(cycle),
             const SizedBox(height: 24),
             _sectionLabel('FERTILITY WINDOW'),
             const SizedBox(height: 10),
@@ -60,15 +67,15 @@ class OvulationScreen extends StatelessWidget {
               days: 'Days 1–$periodDuration',
               description:
                   'The uterine lining, built up over the previous cycle, breaks down and sheds through the vagina as your period. Both estrogen and progesterone are at their lowest point of the entire cycle, which is why fatigue, low mood, and low motivation are common in these first few days. Prostaglandins trigger the uterus to contract, causing cramping that can radiate to the lower back and thighs. Bleeding is typically heaviest on days 1–2 and tapers off after. Fertility is essentially at zero right now since no egg is developing yet. Iron-rich foods, warmth on the abdomen, and gentle movement like walking can ease symptoms.',
-              isActive: day <= periodDuration,
+              isActive: phase == 'Menstrual',
               color: AppColors.periodRed,
             ),
             _phaseRow(
               title: 'Follicular',
-              days: 'Days 1–$ovulationDay',
+              days: 'Days 1–${ovulationDay - 1}',
               description:
                   'This phase technically overlaps with menstruation but continues after bleeding stops. The pituitary gland releases FSH (follicle-stimulating hormone), prompting a group of follicles in the ovaries to grow, each containing an immature egg. As they develop, estrogen rises steadily, which is what causes energy, mood, and mental clarity to noticeably improve as this phase progresses. The uterine lining begins rebuilding itself in preparation for a possible pregnancy. Toward the end of this phase, one dominant follicle outpaces the rest and prepares to release its egg, and fertility climbs sharply in the final few days leading into ovulation.',
-              isActive: day > periodDuration && day <= ovulationDay,
+              isActive: phase == 'Follicular',
               color: AppColors.symptomOrange,
             ),
             _phaseRow(
@@ -76,7 +83,7 @@ class OvulationScreen extends StatelessWidget {
               days: 'Day $ovulationDay (avg)',
               description:
                   'A sharp surge in luteinizing hormone (LH), triggered by peak estrogen, causes the dominant follicle to rupture and release its egg into the fallopian tube. The egg itself only survives 12–24 hours, making this technically the single most fertile day of the cycle. However, because sperm can survive in the reproductive tract for 3–5 days, the fertile window effectively spans the 5 days before ovulation through the day itself — about 6 days total. Many people notice physical signs here: clear, stretchy cervical mucus (similar to raw egg white), a slight rise in basal body temperature, mild one-sided pelvic twinges, and a boost in energy, libido, and confidence as estrogen and testosterone both peak.',
-              isActive: day == ovulationDay || day == ovulationDay + 1,
+              isActive: phase == 'Ovulation',
               color: AppColors.ovulationTeal,
             ),
             _phaseRow(
@@ -84,7 +91,7 @@ class OvulationScreen extends StatelessWidget {
               days: 'Days ${ovulationDay + 2}–$cycleLength',
               description:
                   'After the egg is released, the ruptured follicle transforms into a temporary structure called the corpus luteum, which produces progesterone to thicken and stabilize the uterine lining in case a fertilized egg implants. If pregnancy doesn\'t occur, the corpus luteum breaks down around 10–14 days later, causing both estrogen and progesterone to fall sharply — this hormonal drop is what triggers PMS symptoms like bloating, breast tenderness, irritability, food cravings, and low mood in the days before your period. Fertility declines steadily through this phase since ovulation has already happened. Once hormone levels bottom out, the uterine lining sheds and the cycle begins again.',
-              isActive: day > ovulationDay + 1,
+              isActive: phase == 'Luteal',
               color: AppColors.primary,
             ),
             const SizedBox(height: 16),
@@ -105,15 +112,75 @@ class OvulationScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildHeader() {
+  /// Task 3.2: shown while no period start is recorded. Plain guidance
+  /// plus the path to the editor -- no invented predictions.
+  Widget _unsetPeriodPrompt(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'Set period date',
+      child: GestureDetector(
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const CycleDataScreen()),
+          );
+        },
+        child: Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppColors.cardBorder),
+          ),
+          child: Column(
+            children: [
+              const Text('🩸', style: TextStyle(fontSize: 28)),
+              const SizedBox(height: 10),
+              Text(
+                'Set your last period start date to see fertility and '
+                'phase predictions here.',
+                textAlign: TextAlign.center,
+                style: AppTextStyles.sans(
+                  size: 13,
+                  color: AppColors.textPrimary,
+                ).copyWith(height: 1.4),
+              ),
+              const SizedBox(height: 14),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 12,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.primary,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  'Set period date',
+                  style: AppTextStyles.sans(
+                    size: 13,
+                    weight: FontWeight.w600,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeader(CycleProvider cycle) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         RichText(
           text: TextSpan(
             children: [
               TextSpan(
-                text: 'Wellness ',
+                text: tr('Wellness '),
                 style: AppTextStyles.serif(
                   size: 22,
                   weight: FontWeight.w600,
@@ -121,7 +188,7 @@ class OvulationScreen extends StatelessWidget {
                 ).copyWith(fontStyle: FontStyle.italic),
               ),
               TextSpan(
-                text: 'Saheli',
+                text: tr('Saheli'),
                 style: AppTextStyles.serif(
                   size: 22,
                   weight: FontWeight.w600,
@@ -131,9 +198,31 @@ class OvulationScreen extends StatelessWidget {
             ],
           ),
         ),
-        Text(
-          _formattedDate(),
-          style: AppTextStyles.sans(size: 11, color: AppColors.textSecondary),
+        // Task 3.3: when the period is late, say so next to today's
+        // date -- the cycle-day math elsewhere on this screen keeps
+        // wrapping silently.
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Text(
+              _formattedDate(),
+              style: AppTextStyles.sans(
+                size: 11,
+                color: AppColors.textSecondary,
+              ),
+            ),
+            if (cycle.isLate) ...[
+              const SizedBox(height: 2),
+              Text(
+                '${cycle.daysLate} days late',
+                style: AppTextStyles.sans(
+                  size: 11,
+                  weight: FontWeight.w600,
+                  color: AppColors.periodRed,
+                ),
+              ),
+            ],
+          ],
         ),
       ],
     );
@@ -144,7 +233,7 @@ class OvulationScreen extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.cardBorder),
       ),
       child: Column(
@@ -153,7 +242,7 @@ class OvulationScreen extends StatelessWidget {
           Text(
             'CURRENT FERTILITY LEVEL',
             style: AppTextStyles.sans(
-              size: 10,
+              size: 11,
               weight: FontWeight.w600,
               color: AppColors.textSecondary,
             ),
@@ -177,14 +266,14 @@ class OvulationScreen extends StatelessWidget {
               Text(
                 'Low',
                 style: AppTextStyles.sans(
-                  size: 10,
+                  size: 11,
                   color: AppColors.textSecondary,
                 ),
               ),
               Text(
                 'Peak Fertile',
                 style: AppTextStyles.sans(
-                  size: 10,
+                  size: 11,
                   color: AppColors.textSecondary,
                 ),
               ),
@@ -196,26 +285,21 @@ class OvulationScreen extends StatelessWidget {
   }
 
   Widget _buildStatCards(CycleProvider cycle, int ovulationDay) {
-    final day = cycle.currentCycleDay;
+    // Caller (build) returns early while no period date is recorded,
+    // so the day is always set here (task 3.2).
+    final day = cycle.currentCycleDay!;
     final daysToOvulation = ovulationDay - day;
 
-    final ovulationDate = DateTime.now().add(Duration(days: daysToOvulation));
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-    final ovulationDateLabel =
-        '${months[ovulationDate.month - 1]} ${ovulationDate.day}';
+    // Calendar-day arithmetic (task 3.4): adding a raw Duration can
+    // land a day off across a DST transition; the DateTime constructor
+    // normalizes the day overflow instead.
+    final now = DateTime.now();
+    final ovulationDate = DateTime(
+      now.year,
+      now.month,
+      now.day + daysToOvulation,
+    );
+    final ovulationDateLabel = formatMonthDay(ovulationDate);
 
     final fertileWindowDays = daysToOvulation.abs() <= 5
         ? (5 - daysToOvulation.abs() + 1).clamp(1, 6)
@@ -262,7 +346,7 @@ class OvulationScreen extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.cardBorder),
       ),
       child: Column(
@@ -271,7 +355,7 @@ class OvulationScreen extends StatelessWidget {
           Text(
             label,
             style: AppTextStyles.sans(
-              size: 10,
+              size: 11,
               weight: FontWeight.w600,
               color: AppColors.textSecondary,
             ),
@@ -302,7 +386,7 @@ class OvulationScreen extends StatelessWidget {
       ).copyWith(bottom: isActive ? 14 : 14),
       decoration: BoxDecoration(
         color: isActive ? color.withValues(alpha: 0.08) : null,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(18),
         border: isActive
             ? Border.all(color: color.withValues(alpha: 0.5), width: 1)
             : const Border(
@@ -354,12 +438,12 @@ class OvulationScreen extends StatelessWidget {
                         ),
                         decoration: BoxDecoration(
                           color: color.withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(14),
                         ),
                         child: Text(
                           'CURRENT PHASE',
                           style: AppTextStyles.sans(
-                            size: 8,
+                            size: 11,
                             weight: FontWeight.w700,
                             color: color,
                           ),

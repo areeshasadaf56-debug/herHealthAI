@@ -1,8 +1,21 @@
-﻿venv/
-__pycache__/
-*.pyc
-*.db
+# Flutter / Dart
+.dart_tool/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+pubspec_overrides.yaml
+
+# IDE
+.idea/
+*.iml
+
+# Secrets - never commit these
+*.jks
+*.keystore
+key.properties
 .env
 
-*.jks
-upload-keystore.jks
+# Android
+android/.gradle/
+android/local.properties

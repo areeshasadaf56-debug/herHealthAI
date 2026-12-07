@@ -1,6 +1,6 @@
 # 🌸 Wellness Saheli
 
-> **Your personal women's health companion** — cycle tracking, PCOS detection, contraception guidance, and an AI check-in, all in one privacy-first app.
+> **Your personal women's health companion** — cycle tracking, PCOS detection, contraception guidance, endometriosis information, and an AI check-in, all in one privacy-first app.
 
 
 
@@ -16,7 +16,7 @@
 - [Getting Started](#getting-started)
   - [Prerequisites](#prerequisites)
   - [Frontend Setup (Flutter)](#frontend-setup-flutter)
-  - [Backend Setup (FastAPI)](#backend-setup-fastapi)
+  - [Backend Setup (Python)](#backend-setup-python)
   - [Environment Variables](#environment-variables)
 - [API Reference](#api-reference)
 - [Architecture](#architecture)
@@ -70,8 +70,18 @@ The app is designed with South Asian users in mind, offering culturally sensitiv
 ### 🔒 Privacy Controls
 - Toggle AI memory on/off
 - Toggle diary access for AI on/off
-- Local cache and authenticated FastAPI profile storage
-- AI requests send only the message/history/context included by the client to the configured provider; the provider and its data handling must be reviewed before production use
+- All health data is stored locally on your device; optional background sync sends it only to your own backend, and a "delete my data from the server" button in Data & Privacy removes the server copy
+- Chat messages sent to the AI companion are processed outside the app by an external AI service — the Data & Privacy screen states exactly what is shared and with whom
+
+### 👤 Account & Data
+- Email sign-up with a 6-digit email verification code before first sign-in
+- Forgot-password flow that requires the emailed 6-digit code
+- Consent checkbox at sign-up and a one-time AI disclosure dialog on first sign-in
+- Whole-profile deletion from the Data & Privacy screen (server copy removed; account deletion is a tracked backend gap)
+
+### 🎗️ Endometriosis
+- Information tab: what endometriosis is, common symptoms, and treatment overview
+- Detection tab: a 10-question self-check scored on-device, saved to your health profile like any other entry
 
 ---
 
@@ -81,13 +91,13 @@ The app is designed with South Asian users in mind, offering culturally sensitiv
 |---|---|
 | Mobile Frontend | Flutter (Dart) |
 | State Management | Provider |
-| Fonts | Google Fonts (Playfair Display + DM Sans) |
+| Fonts | Fredoka (headings) + Nunito (body) — bundled locally, loaded via `google_fonts` |
 | HTTP Client | `package:http` |
 | Local Storage | SharedPreferences |
-| Backend | Python / FastAPI with Uvicorn |
-| ML Model | Scikit-learn calibrated Gaussian NaiveBayes |
-| Auth | FastAPI bearer sessions with bcrypt password hashing |
-| Hosting | Railway/Render deployment target; local development supported |
+| Backend | Python (Flask / FastAPI) |
+| ML Model | Scikit-learn (PCOS prediction) |
+| Auth | Custom Python backend (PythonAnywhere) |
+| Hosting | PythonAnywhere |
 
 ---
 
@@ -96,41 +106,45 @@ The app is designed with South Asian users in mind, offering culturally sensitiv
 ```
 wellness_saheli/                  ← Flutter frontend
 ├── lib/
-│   ├── main.dart                 ← App entry point
+│   ├── main.dart                 ← App entry point + provider wiring
 │   ├── config/
-│   │   └── api_config.dart       ← Base URL and API constants
+│   │   ├── api_config.dart       ← Base URL and API constants
+│   │   └── disclosures.dart      ← AI/privacy disclosure text
+│   ├── l10n/                     ← Language provider, global EN/UR pill,
+│   │   │                           translated Text wrapper + phrase table
 │   ├── models/
-│   │   ├── health_profile.dart   ← All data models (single source of truth)
+│   │   ├── health_profile.dart   ← All profile models (JSON + copyWith)
 │   │   └── ai_response.dart      ← AI response model
 │   ├── providers/
-│   │   └── cycle_provider.dart   ← Cycle state + auth logic
+│   │   └── cycle_provider.dart   ← Cycle state + local persistence
 │   ├── services/
-│   │   ├── health_profile_service.dart  ← Load/save health profile
+│   │   ├── health_profile_service.dart  ← Load/save/sync health profile
+│   │   ├── auth_session.dart            ← Session + token handling
 │   │   ├── ai_service.dart              ← AI chat API calls
+│   │   ├── safety_filter.dart           ← Crisis/safety keyword filter
 │   │   ├── pcos_api_service.dart        ← PCOS prediction API calls
-│   │   └── eligibility_api_service.dart ← MEC eligibility API calls
-│   ├── screens/
-│   │   ├── splash_screen.dart
-│   │   ├── home_screen.dart
-│   │   ├── ai_checkin_screen.dart
-│   │   ├── pcos_screen.dart
-│   │   ├── protection_screen.dart
-│   │   ├── ovulation_screen.dart
-│   │   ├── health_diary_screen.dart
-│   │   └── settings_screen.dart
-│   └── theme/
-│       └── app_theme.dart        ← Colors, text styles, theme
-
-pcos_ml_project/                 ← sibling FastAPI backend project
-├── app_backend/
-│   ├── main.py                   ← FastAPI application and routes
-│   ├── auth.py                   ← accounts, sessions, password reset
-│   ├── database.py               ← SQLite persistence
-│   ├── chat.py                   ← Groq chat and attachment handling
-│   └── eligibility_data.py       ← WHO MEC reference data
-├── app_deployment/                ← serialized model and metadata
-├── requirements.txt
-└── .env                           ← local environment settings; never commit secrets
+│   │   ├── eligibility_api_service.dart ← MEC eligibility API calls
+│   │   ├── chat_nav_hints.dart          ← "Take me to…" chat navigation
+│   │   ├── chat_profile_updates.dart    ← Allow-listed AI profile writes
+│   │   ├── secure_store.dart            ← flutter_secure_storage wrapper
+│   │   └── support_resources.dart       ← Help resources shown in-app
+│   ├── screens/                  ← One file per screen: home_shell (6-tab
+│   │                               shell), home, cycle/ovulation/protection,
+│   │                               pcos, endo, learn, ai_checkin, diary,
+│   │                               profile_edit, settings, data_privacy,
+│   │                               cycle_data, about, terms, sign_in/up,
+│   │                               verify_email, forgot_password, splash
+│   ├── theme/
+│   │   └── app_theme.dart        ← Colors, text styles, theme
+│   ├── utils/
+│   │   └── app_dates.dart        ← Date formatting/parsing helpers
+│   └── widgets/                  ← Shared UI: ToolPage, cards, calendar,
+│                                   diary dialog, sync badge, animations
+├── test/                         ← Widget + model + service tests
+├── docs/                         ← Review record, open questions, backend
+│                                   TODO, nav proposal, guides
+└── lib/server/requirement.txt    ← Legacy server requirements note (the
+                                    Python backend lives outside this repo)
 ```
 
 ---
@@ -143,7 +157,7 @@ pcos_ml_project/                 ← sibling FastAPI backend project
 - Dart ≥ 3.0.0
 - Python ≥ 3.9
 - An Android emulator / iOS simulator, or a physical device
-- (Optional) A Railway or Render account for deploying the FastAPI backend
+- (Optional) A [PythonAnywhere](https://www.pythonanywhere.com/) account for hosting the backend
 
 ---
 
@@ -162,48 +176,65 @@ pcos_ml_project/                 ← sibling FastAPI backend project
 
 3. **Configure the API base URL**
 
-   The app reads one build-time value for the FastAPI service:
-   ```bash
-   flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000
+   Open `lib/config/api_config.dart` and set your backend URL:
+   ```dart
+   class ApiConfig {
+     static const String baseUrl = 'https://your-backend.pythonanywhere.com';
+   }
    ```
-   For a physical Android device, use a reachable host or the deployment URL. For production, pass the HTTPS Railway/Render URL through `--dart-define=API_BASE_URL=...`.
 
 4. **Run the app**
    ```bash
    flutter run
    ```
 
+5. **App icon (only if you change the branding)**
+
+   The launcher icons for every platform and the in-app logo are generated
+   from one script, so they never drift apart:
+   ```bash
+   python tool/generate_app_icon.py
+   ```
+   This rewrites `assets/app_icon/app_icon.png` (master), the Android
+   mipmaps, iOS/macOS icon sets, the web favicon and maskable icons, the
+   Windows `.ico`, and the transparent `assets/brand/mark.png` used by the
+   sign-in and About screens. It needs `Pillow` and `numpy`.
+
 ---
 
-### Backend Setup (FastAPI)
+### Backend Setup (Python)
 
-The backend is maintained in the sibling `pcos_ml_project` directory.
-
-1. **Create a virtual environment**
+1. **Clone the backend repository**
    ```bash
-   cd ../pcos_ml_project
+   git clone https://github.com/areeshasadaf56-debug/wellness-saheli-server.git
+   cd wellness-saheli-server
+   ```
+
+2. **Create a virtual environment**
+   ```bash
    python -m venv venv
    source venv/bin/activate       # macOS/Linux
    venv\Scripts\activate          # Windows
    ```
 
-2. **Install dependencies**
+3. **Install dependencies**
    ```bash
    pip install -r requirements.txt
    ```
 
-3. **Create local configuration**
-   ```bash
-   copy .env.example .env          # Windows
-   cp .env.example .env            # macOS/Linux
-   ```
-   Set `GROQ_API_KEY` for live AI chat and the `SMTP_*` values for password-reset email delivery. Keep `RESET_DEBUG_MODE=false` outside local development.
+4. **Set up environment variables**
 
-4. **Run the server locally**
-   ```bash
-   uvicorn app_backend.main:app --reload --host 0.0.0.0 --port 8000
+   Create a `.env` file in the root:
+   ```env
+   OPENAI_API_KEY=your_openai_key_here
+   SECRET_KEY=your_secret_key_here
    ```
-   The API is available at `http://localhost:8000`; Flutter Android emulators use `http://10.0.2.2:8000` by default.
+
+5. **Run the server locally**
+   ```bash
+   python app.py
+   ```
+   The server will start at `http://localhost:5000`.
 
 ---
 
@@ -211,14 +242,8 @@ The backend is maintained in the sibling `pcos_ml_project` directory.
 
 | Variable | Description | Required |
 |---|---|---|
-| `APP_ENV` | Runtime mode; use `production` on a deployed service | Production |
-| `CORS_ORIGINS` | Comma-separated explicit frontend origins | Production |
-| `FORCE_HTTPS` | Redirect HTTP requests to HTTPS | Production |
-| `GROQ_API_KEY` | Groq key for live AI chat; omitted keys use a safe fallback | Optional for local operation |
-| `SMTP_HOST`, `SMTP_PORT` | SMTP server for reset-code delivery | Required for email reset |
-| `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | SMTP credentials and sender | Required for email reset |
-| `RESET_DEBUG_MODE` | Exposes development-only reset codes; never enable in production | Development only |
-| `DATABASE_PATH` | Optional SQLite path override | Optional |
+| `OPENAI_API_KEY` | OpenAI API key for the AI companion | ✅ |
+| `SECRET_KEY` | Flask secret key for session signing | ✅ |
 
 ---
 
@@ -229,10 +254,8 @@ The backend is maintained in the sibling `pcos_ml_project` directory.
 | Method | Endpoint | Description |
 |---|---|---|
 | `POST` | `/signup` | Register a new user |
-| `POST` | `/signin` | Sign in and receive a bearer session |
-| `POST` | `/logout` | Revoke the current session |
-| `POST` | `/reset_password/request` | Request a generic password-reset response |
-| `POST` | `/reset_password/confirm` | Confirm an 8-digit reset code and revoke sessions |
+| `POST` | `/signin` | Sign in, returns `{ name }` |
+| `POST` | `/reset-password` | Request password reset |
 
 **Sign In Request:**
 ```json
@@ -243,12 +266,7 @@ The backend is maintained in the sibling `pcos_ml_project` directory.
 ```
 **Sign In Response (200):**
 ```json
-{
-  "name": "Areesha",
-  "user_id": 1,
-  "token": "<opaque-bearer-token>",
-  "expires_at": "2026-10-25T12:00:00+00:00"
-}
+{ "name": "Areesha" }
 ```
 
 ---
@@ -257,25 +275,24 @@ The backend is maintained in the sibling `pcos_ml_project` directory.
 
 | Method | Endpoint | Description |
 |---|---|---|
-| `POST` | `/predict` | Run the 22-field PCOS risk screening model |
+| `POST` | `/predict-pcos` | Run PCOS risk prediction |
 
-**Request (abbreviated for readability; all 22 model fields are required):**
+**Request:**
 ```json
 {
-  "age_yrs": 25,
+  "age": 25,
   "weight_kg": 65,
   "height_cm": 162,
   "cycle_regularity": "Irregular",
-  "regular_exercise": "No"
+  "regular_exercise": false
 }
 ```
-
 **Response:**
 ```json
 {
   "prediction": "PCOS Detected",
   "pcos_probability": 0.73,
-  "model_used": "NaiveBayes"
+  "model_used": "RandomForest_v2"
 }
 ```
 
@@ -356,8 +373,8 @@ Flutter Widget (Screen)
     ├── Service Layer
     │     ├── HealthProfileService — local profile persistence
     │     ├── AiService           — POST /chat
-    │     ├── PcosApiService      — POST /predict
-    │     └── EligibilityApiService — POST /eligibility
+    │     ├── PcosApiService      — POST /predict-pcos
+    │     └── EligibilityService  — POST /eligibility
     │
     └── Python Backend
           ├── Auth endpoints
