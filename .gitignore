@@ -19,3 +19,4 @@ key.properties
 # Android
 android/.gradle/
 android/local.properties
+*.log
