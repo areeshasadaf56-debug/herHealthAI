@@ -8,7 +8,8 @@ jobs:
 
       # The runner's default Java (25) breaks the Gradle/Kotlin build
       # ("What went wrong: 25.0.5.1"). The project targets Java 17.
-      - uses: actions/setup-java@v4
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
@@ -22,6 +23,18 @@ jobs:
         with:
           flutter-version: '3.41.7'
           channel: 'stable'
+
+      # Flutter launches Gradle itself and picks its own JDK. Tell it
+      # explicitly to use the Java 17 installed above, so the runner's
+      # Java 25 can never be used. The printed lines make it obvious in
+      # the log which Java is really in use.
+      - name: Force Flutter and Gradle to use Java 17
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME"
+          java -version
+          flutter config --jdk-dir "$JAVA_HOME"
+          flutter doctor -v | grep -i "java" || true
+
       - run: flutter pub get
 
       # Loud failure BEFORE any build step: without these secrets the
