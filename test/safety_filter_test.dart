@@ -81,4 +81,28 @@ void main() {
       );
     });
   });
+
+  group('containsDistressSignal (diary support card)', () {
+    test('catches heavy self-directed distress', () {
+      expect(
+        containsDistressSignal('i hate myself and everyone around me'),
+        isTrue,
+      );
+      expect(containsDistressSignal('I feel so worthless lately'), isTrue);
+      expect(containsDistressSignal("I can\u2019t go on like this"), isTrue);
+      expect(containsDistressSignal("I'm a burden to my family"), isTrue);
+    });
+
+    test('includes every crisis phrase too', () {
+      expect(containsDistressSignal('I want to kill myself'), isTrue);
+    });
+
+    test('everyday language stays unflagged', () {
+      expect(containsDistressSignal(''), isFalse);
+      expect(containsDistressSignal('I hate mornings'), isFalse);
+      expect(containsDistressSignal('this headache is killing me'), isFalse);
+      expect(containsDistressSignal('I had a stressful day'), isFalse);
+      expect(containsDistressSignal('a hopeful start to the week'), isFalse);
+    });
+  });
 }

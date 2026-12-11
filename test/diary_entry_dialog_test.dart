@@ -27,6 +27,7 @@ void main() {
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
     await AuthSession.clear();
+    HealthProfileService().resetQueueForTest();
     HealthProfileService().discardCachedProfile();
     HealthProfileService.overrideHttpClient(_OkClient());
   });
@@ -52,6 +53,19 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// The save runs real async work (prefs, profile queue), so give it
+  /// real time, pumping between slices, until the dialog has closed and
+  /// any follow-up (snackbar, support card) has rendered.
+  Future<void> settleSave(WidgetTester tester) async {
+    for (var i = 0; i < 20; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+  }
+
   TextButton saveButton(WidgetTester tester) => tester.widget<TextButton>(
     find.byKey(const ValueKey('diary-save-button')),
   );
@@ -73,10 +87,7 @@ void main() {
     expect(saveButton(tester).onPressed, isNotNull);
 
     await tester.tap(find.byKey(const ValueKey('diary-save-button')));
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 200)),
-    );
-    await tester.pumpAndSettle();
+    await settleSave(tester);
 
     expect(savedCalls, 1);
     expect(find.text('Saved to your diary'), findsOneWidget);
@@ -102,5 +113,42 @@ void main() {
     await tester.enterText(find.byType(TextField), '   ');
     await tester.pump();
     expect(saveButton(tester).onPressed, isNull);
+  });
+
+  testWidgets('a heavy entry shows the support card after saving', (
+    tester,
+  ) async {
+    var savedCalls = 0;
+    await openDialog(tester, () => savedCalls++);
+
+    await tester.enterText(
+      find.byType(TextField),
+      'i hate myself and everyone around me',
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('diary-save-button')));
+    await settleSave(tester);
+
+    // Saved first, then the card -- it never blocks the save.
+    expect(savedCalls, 1);
+    final dialog = find.byKey(const ValueKey('diary-support-dialog'));
+    expect(dialog, findsOneWidget);
+    expect(find.textContaining('Umang'), findsOneWidget);
+    expect(find.textContaining('0311 7786264'), findsOneWidget);
+
+    await tester.tap(find.text('Thank you'));
+    await tester.pumpAndSettle();
+    expect(dialog, findsNothing);
+  });
+
+  testWidgets('an ordinary entry shows no support card', (tester) async {
+    await openDialog(tester, () {});
+
+    await tester.enterText(find.byType(TextField), 'Cramps were bad today');
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('diary-save-button')));
+    await settleSave(tester);
+
+    expect(find.byKey(const ValueKey('diary-support-dialog')), findsNothing);
   });
 }

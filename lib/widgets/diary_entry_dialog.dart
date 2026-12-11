@@ -3,6 +3,8 @@ import '../l10n/app_text.dart';
 import '../theme/app_theme.dart';
 import '../models/health_profile.dart';
 import '../services/health_profile_service.dart';
+import '../services/safety_filter.dart';
+import 'support_resources_dialog.dart';
 
 const List<String> _moodOptions = [
   '😊 Happy',
@@ -236,5 +238,11 @@ Future<void> showDiaryEntryDialog(
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(const SnackBar(content: Text('Saved to your diary')));
+  }
+
+  // A heavy entry gets a gentle, dismissible support card. The entry is
+  // already saved; this only offers resources.
+  if (containsDistressSignal(text) && context.mounted) {
+    await showSupportResourcesDialog(context);
   }
 }
