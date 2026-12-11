@@ -79,21 +79,30 @@ flutter:
   #   - images/a_dot_burr.jpeg
   #   - images/a_dot_ham.jpeg
 
-  # google_fonts base faces bundled locally (Fredoka + Nunito). The loader
+  # google_fonts faces bundled locally (Playfair Display for headings,
+  # Montserrat for body/UI, Noto Naskh Arabic for Urdu). The loader
   # matches the EXACT variant filename it was asked for (e.g. it looks for
-  # "Fredoka-SemiBold.ttf" when a SemiBold style is used), so each variant
-  # the UI renders must exist under assets/fonts with that precise name.
-  # Bundling them means the app renders its type immediately on first
-  # launch -- even offline -- instead of waiting on a fonts.gstatic.com
-  # download, and tests never need the network for fonts.
+  # "PlayfairDisplay-SemiBold.ttf" when a SemiBold style is used), so each
+  # variant the UI renders must exist under assets/fonts with that precise
+  # name. Static instances were cut from the Google Fonts variable files
+  # (SIL Open Font License, see assets/fonts/licenses/). Bundling them means
+  # the app renders its type immediately, even offline, and tests never
+  # need the network for fonts.
   assets:
     - assets/brand/mark.png
-    - assets/fonts/Fredoka-Regular.ttf
-    - assets/fonts/Fredoka-SemiBold.ttf
-    - assets/fonts/Nunito-Regular.ttf
-    - assets/fonts/Nunito-Medium.ttf
-    - assets/fonts/Nunito-SemiBold.ttf
-    - assets/fonts/Nunito-Bold.ttf
+    - assets/fonts/Montserrat-Bold.ttf
+    - assets/fonts/Montserrat-Medium.ttf
+    - assets/fonts/Montserrat-Regular.ttf
+    - assets/fonts/Montserrat-SemiBold.ttf
+    - assets/fonts/NotoNaskhArabic-Bold.ttf
+    - assets/fonts/NotoNaskhArabic-Regular.ttf
+    - assets/fonts/NotoNaskhArabic-SemiBold.ttf
+    - assets/fonts/PlayfairDisplay-Bold.ttf
+    - assets/fonts/PlayfairDisplay-Medium.ttf
+    - assets/fonts/PlayfairDisplay-MediumItalic.ttf
+    - assets/fonts/PlayfairDisplay-Regular.ttf
+    - assets/fonts/PlayfairDisplay-SemiBold.ttf
+    - assets/fonts/PlayfairDisplay-SemiBoldItalic.ttf
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

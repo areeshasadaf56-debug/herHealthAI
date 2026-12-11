@@ -1,102 +1,221 @@
+// CupertinoPageTransitionsBuilder moved out of material.dart in newer
+// Flutter releases; importing cupertino keeps the app compiling on both.
+// ignore: unnecessary_import
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'botanical.dart';
+
+/// Wellness Saheli design tokens -- "Luxury Editorial" palette.
+///
+/// Warm ivory pages, lilac and dusty-lavender accents, deep plum and
+/// charcoal-purple hero sections, and a touch of muted gold.
+///
+/// The older token names (rose100..rose700, primary, accent, blush ...)
+/// are kept on purpose and now point at the new palette, so every screen
+/// that already uses them picks up the redesign without being rewired.
 class AppColors {
-  // ---- Brand palette (light to deep) ----
-  static const Color rose100 = Color(0xFFEB9BB5);
-  static const Color rose200 = Color(0xFFDC81A2);
-  static const Color rose300 = Color(0xFFCD6A92);
-  static const Color rose400 = Color(0xFFBE5583);
-  static const Color rose500 = Color(0xFFAF4276);
-  static const Color rose600 = Color(0xFFA0316A);
-  static const Color rose700 = Color(0xFF912260);
+  // ---- Core palette ----
+  static const Color ivory = Color(0xFFFAF6F2);
+  static const Color ivoryDeep = Color(0xFFF3ECF0); // lilac-tinted ivory
+  static const Color paper = Color(0xFFFFFDFB); // cards
+  static const Color lilac = Color(0xFFE8DEF0);
+  static const Color lavenderDusty = Color(0xFFB9A3D3);
+  static const Color lavenderDeep = Color(0xFF8E72AE);
+  static const Color plum = Color(0xFF5B2C5F);
+  static const Color plumDeep = Color(0xFF45224B);
+  static const Color charcoalPlum = Color(0xFF261C2C);
+
+  /// THE accent token. The muted gold used for small touches only: thin
+  /// outlines on dark hero sections, the lotus mark, active-tab marks,
+  /// small icons and rules. Never large fills. Change this one value to
+  /// re-accent the whole app.
+  static const Color highlight = Color(0xFFC4A46A);
+  static const Color gold = highlight;
+
+  // ---- Brand ramp (light to deep). Legacy names, new lilac-to-plum ramp.
+  static const Color rose100 = Color(0xFFD9CBE8);
+  static const Color rose200 = Color(0xFFC4AFDB);
+  static const Color rose300 = Color(0xFFA98DC6);
+  static const Color rose400 = Color(0xFF8E6FAF);
+  static const Color rose500 = Color(0xFF765495);
+  static const Color rose600 = Color(0xFF683F7C);
+  static const Color rose700 = plum;
 
   // ---- Core roles ----
-  static const Color background = Color(0xFFFDF3F7); // soft pink tint
-  static const Color surface = Color(0xFFFFFFFF);
-  static const Color primary = rose700;
+  static const Color background = ivory;
+  static const Color surface = paper;
+  static const Color primary = plum;
   static const Color primaryLight = rose400;
-  static const Color accent = rose200;
-  static const Color textPrimary = Color(0xFF3B1028); // deep plum
-  static const Color textSecondary = Color(0xFF7D4A65);
-  static const Color cardBorder = Color(0xFFF1D3DF);
-  static const Color danger = Color(0xFFE57373);
+  static const Color accent = lavenderDusty;
+  static const Color textPrimary = Color(0xFF2D2233);
+  static const Color textSecondary = Color(0xFF6F6377);
+  static const Color cardBorder = Color(0xFFE9DFEC);
+  static const Color danger = Color(0xFFD25C5C);
 
   // ---- Soft tints ----
-  static const Color lavender = Color(0xFFF6DCE6);
-  static const Color blush = Color(0xFFFBE6EE);
-  static const Color ink = Color(0xFF3B1028);
+  static const Color lavender = Color(0xFFEFE7F5);
+  static const Color blush = Color(0xFFF5EFF7);
+  static const Color ink = textPrimary;
 
-  // ---- Semantic colours (kept distinct on purpose) ----
-  static const Color periodRed = Color(0xFFE05C6E);
-  static const Color moodYellow = Color(0xFFE8B84B);
-  static const Color symptomOrange = Color(0xFFE8935A);
-  static const Color ovulationTeal = Color(0xFF5DCFA0);
+  // ---- Semantic colours (kept distinct on purpose, muted for ivory) ----
+  static const Color periodRed = Color(0xFFC65D74);
+  static const Color moodYellow = Color(0xFFD6A84F);
+  static const Color symptomOrange = Color(0xFFD58A61);
+  static const Color ovulationTeal = Color(0xFF5FA992);
 
+  /// Dark plum to charcoal-purple: the "dramatic" hero sections.
   static const LinearGradient heroGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [rose700, rose400],
+    colors: [plumDeep, charcoalPlum],
+  );
+
+  /// The soft wash behind every page: ivory fading into a lilac tint.
+  static const LinearGradient pageGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [ivory, ivoryDeep],
   );
 }
 
-/// Soft, pink-tinted shadows for a gentle "floating card" look.
+/// Barely-there plum shadows for a gentle "floating paper" look.
 /// Usage: BoxDecoration(boxShadow: AppShadows.soft)
 class AppShadows {
   static final List<BoxShadow> soft = [
     BoxShadow(
-      color: AppColors.primary.withValues(alpha: 0.08),
-      blurRadius: 18,
-      offset: const Offset(0, 6),
+      color: AppColors.plum.withValues(alpha: 0.06),
+      blurRadius: 24,
+      offset: const Offset(0, 8),
+    ),
+  ];
+
+  /// Deeper shadow for dark hero cards.
+  static final List<BoxShadow> hero = [
+    BoxShadow(
+      color: AppColors.charcoalPlum.withValues(alpha: 0.22),
+      blurRadius: 28,
+      offset: const Offset(0, 12),
     ),
   ];
 }
 
+/// Breakpoints shared by every responsive layout.
+class AppBreakpoints {
+  /// Below this: phones (bottom navigation, one column).
+  static const double medium = 600;
+
+  /// At or above this: desktop / web (side navigation, wide grids).
+  static const double expanded = 1024;
+
+  /// Widest readable content column on large screens.
+  static const double maxContentWidth = 1200;
+
+  static bool isCompact(BuildContext context) =>
+      MediaQuery.sizeOf(context).width < medium;
+  static bool isExpanded(BuildContext context) =>
+      MediaQuery.sizeOf(context).width >= expanded;
+}
+
 class AppTextStyles {
-  /// Headings: Fredoka, a rounded and friendly face.
+  /// Headings: Playfair Display, a high-contrast editorial serif.
   static TextStyle serif({
     double size = 20,
     FontWeight weight = FontWeight.w600,
     Color color = AppColors.textPrimary,
-  }) => GoogleFonts.fredoka(fontSize: size, fontWeight: weight, color: color);
+  }) => GoogleFonts.playfairDisplay(
+    fontSize: size,
+    fontWeight: weight,
+    color: color,
+    height: 1.2,
+  );
 
   static TextStyle serifItalic({
     double size = 20,
     FontWeight weight = FontWeight.w600,
     Color color = AppColors.textPrimary,
-  }) => GoogleFonts.fredoka(
+  }) => GoogleFonts.playfairDisplay(
     fontSize: size,
-    fontWeight: weight,
+    fontWeight: weight.value >= FontWeight.w600.value
+        ? FontWeight.w600
+        : FontWeight.w500,
     fontStyle: FontStyle.italic,
     color: color,
+    height: 1.2,
   );
 
+  /// Big editorial hero headline (greetings, cycle day).
+  static TextStyle display({
+    double size = 34,
+    Color color = AppColors.textPrimary,
+  }) => GoogleFonts.playfairDisplay(
+    fontSize: size,
+    fontWeight: FontWeight.w500,
+    color: color,
+    height: 1.1,
+  );
+
+  /// Small uppercase, letter-spaced section label ("eyebrow").
   static TextStyle label({
     double size = 11,
     Color color = AppColors.textPrimary,
-  }) => GoogleFonts.nunito(
-    fontSize: size,
-    fontWeight: FontWeight.w700,
-    letterSpacing: 1.2,
+  }) => GoogleFonts.montserrat(
+    fontSize: size * 0.95,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 1.6,
     color: color,
   );
 
-  /// Body text: Nunito, soft and easy to read.
+  /// Body and UI text: Montserrat, clean and geometric. Sized a touch
+  /// smaller than the requested size because Montserrat runs wider than
+  /// the previous face, which keeps existing layouts from overflowing.
   static TextStyle sans({
     double size = 14,
     FontWeight weight = FontWeight.normal,
     Color color = AppColors.textPrimary,
-  }) => GoogleFonts.nunito(fontSize: size, fontWeight: weight, color: color);
+  }) => GoogleFonts.montserrat(
+    fontSize: size * 0.95,
+    fontWeight: weight,
+    color: color,
+  );
+}
+
+/// Wraps every page in the ivory wash + botanical illustrations, then
+/// hands off to the normal iOS-style slide. Because it sits inside the
+/// transition, each page slides in as one opaque sheet with its florals.
+class _BotanicalPageTransitionsBuilder extends PageTransitionsBuilder {
+  const _BotanicalPageTransitionsBuilder();
+
+  static const _inner = CupertinoPageTransitionsBuilder();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    return _inner.buildTransitions<T>(
+      route,
+      context,
+      animation,
+      secondaryAnimation,
+      BotanicalBackground(child: child),
+    );
+  }
 }
 
 ThemeData buildAppTheme() {
   final scheme = ColorScheme.light(
     primary: AppColors.primary,
     onPrimary: Colors.white,
-    secondary: AppColors.accent,
-    onSecondary: Colors.white,
-    primaryContainer: AppColors.blush,
-    onPrimaryContainer: AppColors.primary,
+    secondary: AppColors.lavenderDusty,
+    onSecondary: AppColors.textPrimary,
+    tertiary: AppColors.highlight,
+    primaryContainer: AppColors.lilac,
+    onPrimaryContainer: AppColors.plum,
     surface: AppColors.surface,
     onSurface: AppColors.textPrimary,
     error: AppColors.danger,
@@ -104,49 +223,58 @@ ThemeData buildAppTheme() {
     surfaceTint: Colors.transparent,
   );
 
+  const transitions = _BotanicalPageTransitionsBuilder();
+
   final base = ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
-    scaffoldBackgroundColor: AppColors.background,
+    // Pages are transparent: the ivory wash and florals are painted once
+    // per route by _BotanicalPageTransitionsBuilder, behind the Scaffold.
+    scaffoldBackgroundColor: Colors.transparent,
     primaryColor: AppColors.primary,
-    // Smooth, platform-independent page transitions for EVERY
-    // Navigator.push in the app (slide-with-parallax, like iOS) instead
-    // of an instant cut / platform-default jump.
     pageTransitionsTheme: const PageTransitionsTheme(
       builders: {
-        TargetPlatform.android: CupertinoPageTransitionsBuilder(),
-        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
-        TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
-        TargetPlatform.windows: CupertinoPageTransitionsBuilder(),
-        TargetPlatform.linux: CupertinoPageTransitionsBuilder(),
-        TargetPlatform.fuchsia: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.android: transitions,
+        TargetPlatform.iOS: transitions,
+        TargetPlatform.macOS: transitions,
+        TargetPlatform.windows: transitions,
+        TargetPlatform.linux: transitions,
+        TargetPlatform.fuchsia: transitions,
       },
     ),
   );
 
-  final body = GoogleFonts.nunitoTextTheme(base.textTheme).apply(
+  final body = GoogleFonts.montserratTextTheme(base.textTheme).apply(
     bodyColor: AppColors.textPrimary,
     displayColor: AppColors.textPrimary,
   );
   final textTheme = body.copyWith(
-    headlineLarge: GoogleFonts.fredoka(textStyle: body.headlineLarge),
-    headlineMedium: GoogleFonts.fredoka(textStyle: body.headlineMedium),
-    headlineSmall: GoogleFonts.fredoka(textStyle: body.headlineSmall),
-    titleLarge: GoogleFonts.fredoka(textStyle: body.titleLarge),
+    displayLarge: GoogleFonts.playfairDisplay(textStyle: body.displayLarge),
+    displayMedium: GoogleFonts.playfairDisplay(textStyle: body.displayMedium),
+    displaySmall: GoogleFonts.playfairDisplay(textStyle: body.displaySmall),
+    headlineLarge: GoogleFonts.playfairDisplay(textStyle: body.headlineLarge),
+    headlineMedium: GoogleFonts.playfairDisplay(textStyle: body.headlineMedium),
+    headlineSmall: GoogleFonts.playfairDisplay(textStyle: body.headlineSmall),
+    titleLarge: GoogleFonts.playfairDisplay(textStyle: body.titleLarge),
   );
 
   const stadium = StadiumBorder();
+  final buttonText = GoogleFonts.montserrat(
+    fontSize: 14,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 0.3,
+  );
 
   return base.copyWith(
     textTheme: textTheme,
 
     appBarTheme: AppBarTheme(
-      backgroundColor: AppColors.background,
+      backgroundColor: Colors.transparent,
       foregroundColor: AppColors.textPrimary,
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: true,
-      titleTextStyle: GoogleFonts.fredoka(
+      titleTextStyle: GoogleFonts.playfairDisplay(
         fontSize: 20,
         fontWeight: FontWeight.w600,
         color: AppColors.textPrimary,
@@ -170,11 +298,8 @@ ThemeData buildAppTheme() {
         foregroundColor: Colors.white,
         elevation: 0,
         shape: stadium,
-        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
-        textStyle: GoogleFonts.nunito(
-          fontSize: 14,
-          fontWeight: FontWeight.w700,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 15),
+        textStyle: buttonText,
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(
@@ -182,63 +307,56 @@ ThemeData buildAppTheme() {
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
         shape: stadium,
-        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
-        textStyle: GoogleFonts.nunito(
-          fontSize: 14,
-          fontWeight: FontWeight.w700,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 15),
+        textStyle: buttonText,
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: AppColors.primary,
-        side: BorderSide(color: AppColors.primary.withValues(alpha: 0.5)),
+        side: BorderSide(color: AppColors.primary.withValues(alpha: 0.45)),
         shape: stadium,
-        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
-        textStyle: GoogleFonts.nunito(
-          fontSize: 14,
-          fontWeight: FontWeight.w700,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 15),
+        textStyle: buttonText,
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: AppColors.primary,
         shape: stadium,
-        textStyle: GoogleFonts.nunito(
-          fontSize: 14,
-          fontWeight: FontWeight.w700,
-        ),
+        textStyle: buttonText,
       ),
     ),
 
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: AppColors.surface,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-      hintStyle: GoogleFonts.nunito(
-        color: AppColors.textSecondary.withValues(alpha: 0.7),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+      hintStyle: GoogleFonts.montserrat(
+        fontSize: 13.5,
+        color: AppColors.textSecondary.withValues(alpha: 0.75),
       ),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(18),
         borderSide: BorderSide(color: AppColors.cardBorder),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(18),
         borderSide: BorderSide(color: AppColors.cardBorder),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(20),
-        borderSide: BorderSide(color: AppColors.primary, width: 1.6),
+        borderRadius: BorderRadius.circular(18),
+        borderSide: BorderSide(color: AppColors.lavenderDeep, width: 1.4),
       ),
     ),
 
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
-      backgroundColor: AppColors.primary,
-      contentTextStyle: GoogleFonts.nunito(
+      backgroundColor: AppColors.charcoalPlum,
+      actionTextColor: AppColors.highlight,
+      contentTextStyle: GoogleFonts.montserrat(
         color: Colors.white,
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w500,
       ),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
     ),
@@ -247,8 +365,8 @@ ThemeData buildAppTheme() {
       backgroundColor: AppColors.surface,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-      titleTextStyle: GoogleFonts.fredoka(
-        fontSize: 20,
+      titleTextStyle: GoogleFonts.playfairDisplay(
+        fontSize: 21,
         fontWeight: FontWeight.w600,
         color: AppColors.textPrimary,
       ),
@@ -263,13 +381,13 @@ ThemeData buildAppTheme() {
     ),
 
     chipTheme: ChipThemeData(
-      backgroundColor: AppColors.blush,
+      backgroundColor: AppColors.lilac,
       side: BorderSide.none,
       shape: stadium,
-      labelStyle: GoogleFonts.nunito(
+      labelStyle: GoogleFonts.montserrat(
         fontSize: 12,
-        fontWeight: FontWeight.w700,
-        color: AppColors.primary,
+        fontWeight: FontWeight.w600,
+        color: AppColors.plum,
       ),
     ),
 
@@ -296,15 +414,15 @@ ThemeData buildAppTheme() {
             ? AppColors.primary
             : Colors.transparent,
       ),
-      side: BorderSide(color: AppColors.cardBorder, width: 1.6),
+      side: BorderSide(color: AppColors.rose200, width: 1.6),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
     ),
 
     sliderTheme: SliderThemeData(
       activeTrackColor: AppColors.primary,
-      inactiveTrackColor: AppColors.cardBorder,
+      inactiveTrackColor: AppColors.lilac,
       thumbColor: AppColors.primary,
-      overlayColor: AppColors.primary.withValues(alpha: 0.15),
+      overlayColor: AppColors.primary.withValues(alpha: 0.12),
     ),
 
     progressIndicatorTheme: const ProgressIndicatorThemeData(

@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_theme.dart';
-
 /// A full-screen page for a tool that has no bottom-nav tab.
 ///
 /// Task 8.1 (Phase 7 navigation decision): PCOS and Endometriosis lost
@@ -18,6 +16,6 @@ class ToolPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(backgroundColor: AppColors.background, body: child);
+    return Scaffold(backgroundColor: Colors.transparent, body: child);
   }
 }

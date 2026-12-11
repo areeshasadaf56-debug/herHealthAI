@@ -58,7 +58,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final cycle = context.watch<CycleProvider>();
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),

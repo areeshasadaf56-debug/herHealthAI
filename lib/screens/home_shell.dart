@@ -129,7 +129,7 @@ class _HomeShellState extends State<HomeShell>
     ];
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         // A tab body with no bounded height renders blank -- the nav bar
         // still paints, but the content silently collapses to nothing.

@@ -311,7 +311,7 @@ class _HealthDiaryScreenState extends State<HealthDiaryScreen> {
     final cycle = context.watch<CycleProvider>();
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: _loading
             ? const Center(child: CircularProgressIndicator())

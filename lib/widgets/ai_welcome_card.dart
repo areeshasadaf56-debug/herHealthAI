@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart' hide Text;
 import '../l10n/app_text.dart';
 import '../theme/app_theme.dart';
+import '../theme/botanical.dart';
 
 /// AI Welcome Card
 ///
@@ -90,42 +91,14 @@ class AiWelcomeCard extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           gradient: AppColors.heroGradient,
-          borderRadius: BorderRadius.circular(24),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.primary.withValues(alpha: 0.2),
-              blurRadius: 16,
-              offset: const Offset(0, 8),
-            ),
-          ],
+          borderRadius: BorderRadius.circular(28),
+          boxShadow: AppShadows.hero,
         ),
+        clipBehavior: Clip.antiAlias,
         child: Stack(
           children: [
-            // Decorative background circles
-            Positioned(
-              top: -40,
-              right: -40,
-              child: Container(
-                width: 140,
-                height: 140,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white.withValues(alpha: 0.08),
-                ),
-              ),
-            ),
-            Positioned(
-              bottom: -30,
-              left: -30,
-              child: Container(
-                width: 120,
-                height: 120,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white.withValues(alpha: 0.06),
-                ),
-              ),
-            ),
+            // Soft florals on the trailing side, with gold centres.
+            const Positioned.fill(child: HeroFlorals()),
             // Content
             Padding(
               padding: const EdgeInsets.all(24),
@@ -142,9 +115,8 @@ class AiWelcomeCard extends StatelessWidget {
                           children: [
                             Text(
                               '$greeting, $displayName 👋',
-                              style: AppTextStyles.serif(
-                                size: 18,
-                                weight: FontWeight.w600,
+                              style: AppTextStyles.display(
+                                size: 28,
                                 color: Colors.white,
                               ),
                             ),
@@ -152,9 +124,9 @@ class AiWelcomeCard extends StatelessWidget {
                             Text(
                               'Your personal health companion',
                               style: AppTextStyles.sans(
-                                size: 12,
+                                size: 13,
                                 weight: FontWeight.w500,
-                                color: Colors.white.withValues(alpha: 0.85),
+                                color: AppColors.lilac.withValues(alpha: 0.9),
                               ),
                             ),
                           ],
@@ -166,19 +138,13 @@ class AiWelcomeCard extends StatelessWidget {
                         height: 56,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: Colors.white.withValues(alpha: 0.25),
+                          color: Colors.white.withValues(alpha: 0.08),
                           border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.4),
-                            width: 2,
+                            color: AppColors.highlight.withValues(alpha: 0.7),
+                            width: 1.2,
                           ),
                         ),
-                        child: Center(
-                          child: Icon(
-                            Icons.favorite_rounded,
-                            size: 28,
-                            color: Colors.white,
-                          ),
-                        ),
+                        child: const Center(child: LotusMark(size: 30)),
                       ),
                     ],
                   ),
@@ -187,10 +153,10 @@ class AiWelcomeCard extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.15),
+                      color: Colors.white.withValues(alpha: 0.08),
                       borderRadius: BorderRadius.circular(18),
                       border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.25),
+                        color: Colors.white.withValues(alpha: 0.16),
                       ),
                     ),
                     child: Row(
@@ -221,12 +187,10 @@ class AiWelcomeCard extends StatelessWidget {
                     child: ElevatedButton(
                       onPressed: onTap,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.white,
+                        backgroundColor: AppColors.ivory,
                         foregroundColor: AppColors.primary,
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(18),
-                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: const StadiumBorder(),
                         elevation: 0,
                       ),
                       child: Text(
@@ -248,8 +212,11 @@ class AiWelcomeCard extends StatelessWidget {
                         vertical: 8,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(12),
+                        color: Colors.white.withValues(alpha: 0.06),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: AppColors.highlight.withValues(alpha: 0.55),
+                        ),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -257,7 +224,7 @@ class AiWelcomeCard extends StatelessWidget {
                           Icon(
                             _getPhaseIcon(currentPhase!),
                             size: 14,
-                            color: Colors.white.withValues(alpha: 0.9),
+                            color: AppColors.highlight,
                           ),
                           const SizedBox(width: 6),
                           Text(
