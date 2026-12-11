@@ -3,8 +3,6 @@ import '../l10n/app_text.dart';
 import 'package:provider/provider.dart';
 import '../providers/cycle_provider.dart';
 import '../theme/app_theme.dart';
-import '../services/auth_session.dart';
-import '../services/health_profile_service.dart';
 import 'data_privacy_screen.dart';
 import 'terms_screen.dart';
 import 'verify_email_screen.dart';
@@ -91,31 +89,20 @@ class _SignUpScreenState extends State<SignUpScreen> {
       return;
     }
 
-    // Record the consent acceptance right away when the account
-    // identity is already in hand (signup responses include a user id).
-    // Best-effort: if this write can't complete, the one-time Home
-    // dialog records consent on the account's next visit, so no path
-    // leaves the acceptance unrecorded.
-    await AuthSession.ensureLoaded();
-    final consentUserId = AuthSession.userId;
-    if (consentUserId != null && consentUserId.isNotEmpty) {
-      await HealthProfileService().updateProfile(
-        (p) => p.copyWith(
-          privacySettings: p.privacySettings.copyWith(
-            consentAcceptedAt: DateTime.now(),
-          ),
-        ),
-      );
-    }
-    if (!mounted) return;
-
-    // Account created but NOT signed in: email verification comes first.
-    // The verify screen requests the 6-digit code itself; on success it
-    // lands on Home exactly like a sign-in. The whole stack is replaced
-    // so "back" can't return to a half-created sign-up form.
+    // Account created but NOT signed in: there is no session until the
+    // email is verified. The verify screen requests the 6-digit code
+    // itself; on success it signs the user in, records the consent they
+    // just accepted here (now that the account identity is established),
+    // and lands on Home. The whole stack is replaced so "back" can't
+    // return to a half-created sign-up form.
     Navigator.pushAndRemoveUntil(
       context,
-      MaterialPageRoute(builder: (context) => VerifyEmailScreen(email: email)),
+      MaterialPageRoute(
+        builder: (context) => VerifyEmailScreen(
+          email: cycle.emailNeedingVerification ?? email,
+          recordConsentOnSuccess: true,
+        ),
+      ),
       (route) => false,
     );
   }
