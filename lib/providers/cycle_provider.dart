@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/cycle_data.dart';
+import '../models/cycle_insights.dart';
 import '../models/daily_log.dart';
 import '../config/api_config.dart';
 import '../services/api_error.dart';
@@ -39,6 +40,11 @@ class CycleProvider extends ChangeNotifier {
 
   Map<String, DailyLog> _dailyLogs = {};
 
+  /// Every period start she has logged, oldest first. The daily logs
+  /// only keep the CURRENT start flagged (selectPeriodDate clears the
+  /// old flag), so this list is what predictions learn from.
+  List<DateTime> _periodStarts = [];
+
   DateTime? _selectedPeriodDate;
 
   CycleData get cycleData => _cycleData;
@@ -71,6 +77,27 @@ class CycleProvider extends ChangeNotifier {
   bool get hasPeriodData => _cycleData.hasPeriodData;
 
   bool get remindersEnabled => _remindersEnabled;
+
+  List<DateTime> get periodStarts => List.unmodifiable(_periodStarts);
+
+  /// What the app has learned from her logged cycles (feature: predictions
+  /// that learn). Cheap to compute, so it is derived on every read.
+  CyclePrediction get prediction => CyclePrediction.fromStarts(_periodStarts);
+
+  /// Gentle logging streak for the Home check-in card.
+  LoggingStreak get streak =>
+      LoggingStreak.fromLogs(_dailyLogs, DateTime.now());
+
+  /// Expected next period start, null while no period date is set.
+  /// Once a period is due or late this is today, never a past date.
+  DateTime? get nextPeriodDate {
+    final start = _cycleData.lastPeriodStart;
+    if (start == null) return null;
+    final due = DateTime(start.year, start.month, start.day + cycleLength);
+    final today = DateTime.now();
+    final t = DateTime(today.year, today.month, today.day);
+    return due.isBefore(t) ? t : due;
+  }
 
   bool get isLoggedIn => _isLoggedIn;
   String get userName => _userName;
@@ -125,6 +152,7 @@ class CycleProvider extends ChangeNotifier {
     'dailyLogs',
     'remindersEnabled',
     'userName',
+    'periodStarts',
   ];
 
   static const String _legacyMigratedMarker = 'cycleLegacyMigratedBy';
@@ -217,6 +245,77 @@ class CycleProvider extends ChangeNotifier {
     }
 
     _remindersEnabled = prefs.getBool(_scopedKey('remindersEnabled')) ?? true;
+    _periodStarts = _decodeStarts(prefs.getString(_scopedKey('periodStarts')));
+    _seedPeriodStarts();
+  }
+
+  static List<DateTime> _decodeStarts(String? raw) {
+    if (raw == null) return [];
+    try {
+      final list = (jsonDecode(raw) as List).cast<String>();
+      return list.map(DateTime.parse).toList()..sort();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  /// Older saves have no start history: seed it from what they do have
+  /// (the current start plus any day still flagged as a period day), so
+  /// existing users don't start learning from zero.
+  void _seedPeriodStarts() {
+    if (_periodStarts.isNotEmpty) return;
+    final seeds = <DateTime>{};
+    final start = _cycleData.lastPeriodStart;
+    if (start != null) seeds.add(DateTime(start.year, start.month, start.day));
+    _dailyLogs.forEach((key, log) {
+      if (!log.isPeriodDay) return;
+      final d = DateTime.tryParse(key);
+      if (d != null) seeds.add(d);
+    });
+    _periodStarts = seeds.toList()..sort();
+  }
+
+  Future<void> _savePeriodStarts() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _scopedKey('periodStarts'),
+      jsonEncode(_periodStarts.map(_keyFor).toList()),
+    );
+  }
+
+  /// A start within this many days of an existing one is treated as a
+  /// correction of that period, not a new cycle.
+  static const int _sameCycleWindow = 10;
+
+  void _recordPeriodStart(DateTime day) {
+    _periodStarts.removeWhere(
+      (d) => (d.difference(day).inHours / 24).round().abs() < _sameCycleWindow,
+    );
+    _periodStarts.add(day);
+    _periodStarts.sort();
+    _savePeriodStarts();
+    _applyLearnedLength();
+  }
+
+  void _forgetPeriodStart(DateTime day) {
+    _periodStarts.removeWhere((d) => _isSameDay(d, day));
+    _savePeriodStarts();
+    _applyLearnedLength();
+  }
+
+  /// Once enough cycles are logged, her real average replaces the
+  /// typed-in cycle length, so every screen's math (calendar, phases,
+  /// next period, reminders) improves without any extra step. A manual
+  /// change on the Cycle Data screen still works; the next logged
+  /// period re-learns.
+  void _applyLearnedLength() {
+    final p = prediction;
+    if (!p.isLearned) return;
+    final learned = p.learnedLength!
+        .clamp(_minCycleLength, _maxCycleLength)
+        .toInt();
+    if (learned == _cycleData.cycleLength) return;
+    updateCycleLength(learned);
   }
 
   Future<void> _loadData() async {
@@ -291,6 +390,8 @@ class CycleProvider extends ChangeNotifier {
 
     _remindersEnabled = prefs.getBool(keyFor('remindersEnabled')) ?? true;
     _userName = prefs.getString(keyFor('userName')) ?? '';
+    _periodStarts = _decodeStarts(prefs.getString(keyFor('periodStarts')));
+    _seedPeriodStarts();
 
     _isLoaded = true;
     notifyListeners();
@@ -650,6 +751,7 @@ class CycleProvider extends ChangeNotifier {
       _cycleData = CycleData();
       _selectedPeriodDate = null;
       _dailyLogs = {};
+      _periodStarts = [];
       _remindersEnabled = true;
       _userName = '';
       HealthProfileService().discardCachedProfile();
@@ -716,6 +818,7 @@ class CycleProvider extends ChangeNotifier {
   void updateLastPeriodStart(DateTime date) {
     _cycleData.lastPeriodStart = date;
     _saveCycleData();
+    _recordPeriodStart(DateTime(date.year, date.month, date.day));
     notifyListeners();
   }
 
@@ -769,6 +872,22 @@ class CycleProvider extends ChangeNotifier {
     );
   }
 
+  /// Adds an earlier period start to the history the predictions learn
+  /// from, without moving the current cycle. A date newer than the
+  /// current start becomes the current start.
+  void addPastPeriodStart(DateTime date) {
+    final day = DateTime(date.year, date.month, date.day);
+    final current = _cycleData.lastPeriodStart;
+    if (current == null ||
+        day.isAfter(current) ||
+        (current.difference(day).inHours / 24).round() < _sameCycleWindow) {
+      updateLastPeriodStart(day);
+      return;
+    }
+    _recordPeriodStart(day);
+    notifyListeners();
+  }
+
   void logPeriodStartToday() {
     selectPeriodDate(DateTime.now());
   }
@@ -786,6 +905,7 @@ class CycleProvider extends ChangeNotifier {
     if (_selectedPeriodDate != null &&
         _isSameDay(_selectedPeriodDate!, normalized)) {
       _selectedPeriodDate = null;
+      _forgetPeriodStart(normalized);
     } else {
       _selectedPeriodDate = normalized;
       final newKey = _keyFor(normalized);
@@ -795,6 +915,7 @@ class CycleProvider extends ChangeNotifier {
 
       _cycleData.lastPeriodStart = normalized;
       _saveCycleData();
+      _recordPeriodStart(normalized);
     }
 
     _saveDailyLogs();

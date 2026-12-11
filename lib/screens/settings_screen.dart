@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../providers/cycle_provider.dart';
 import '../services/auth_session.dart';
+import '../services/reminder_service.dart';
 import '../theme/app_theme.dart';
 import 'cycle_data_screen.dart';
 import 'about_screen.dart';
@@ -121,6 +122,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 },
               ),
               _reminderToggleRow(context, cycle),
+              if (cycle.remindersEnabled) const _ReminderOptions(),
 
               const SizedBox(height: 20),
               // Task 2.5: Data & Privacy is an app-wide privacy surface,
@@ -435,8 +437,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        "Saved on this device. Notification delivery isn't "
-                        'set up yet.',
+                        ReminderService.supported
+                            ? 'Gentle nudges, at most one or two a day. Choose '
+                                  'which ones below.'
+                            : 'Reminders work in the Android and iPhone app.',
                         style: AppTextStyles.sans(
                           size: 11,
                           color: AppColors.textSecondary,
@@ -580,6 +584,157 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onPressed: () => Navigator.pop(dialogContext),
             child: const Text('Close'),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The individual reminders under the master switch. Each change saves
+/// and re-plans the scheduled notifications (main.dart listens).
+class _ReminderOptions extends StatelessWidget {
+  const _ReminderOptions();
+
+  @override
+  Widget build(BuildContext context) {
+    if (!ReminderService.supported) return const SizedBox.shrink();
+    final service = ReminderService.instance;
+    return ValueListenableBuilder<ReminderSettings>(
+      valueListenable: service.settings,
+      builder: (context, s, _) {
+        Future<void> pickTime(
+          int hour,
+          int minute,
+          ReminderSettings Function(TimeOfDay t) apply,
+        ) async {
+          final picked = await showTimePicker(
+            context: context,
+            initialTime: TimeOfDay(hour: hour, minute: minute),
+          );
+          if (picked != null) await service.saveSettings(apply(picked));
+        }
+
+        String fmt(int h, int m) =>
+            TimeOfDay(hour: h, minute: m).format(context);
+
+        return Container(
+          margin: const EdgeInsets.only(bottom: 10),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppColors.cardBorder),
+          ),
+          child: Column(
+            children: [
+              _option(
+                title: 'Daily check-in',
+                subtitle: 'Skipped on days you have already logged',
+                value: s.dailyLog,
+                onChanged: (v) => service.saveSettings(s.copyWith(dailyLog: v)),
+                trailingTime: s.dailyLog
+                    ? fmt(s.dailyLogHour, s.dailyLogMinute)
+                    : null,
+                onTimeTap: () => pickTime(
+                  s.dailyLogHour,
+                  s.dailyLogMinute,
+                  (t) => s.copyWith(
+                    dailyLogHour: t.hour,
+                    dailyLogMinute: t.minute,
+                  ),
+                ),
+              ),
+              _option(
+                title: 'Period heads-up',
+                subtitle: '2 days before your predicted period',
+                value: s.periodHeadsUp,
+                onChanged: (v) =>
+                    service.saveSettings(s.copyWith(periodHeadsUp: v)),
+              ),
+              _option(
+                title: 'Fertile window',
+                subtitle: 'The evening before it starts',
+                value: s.fertileHeadsUp,
+                onChanged: (v) =>
+                    service.saveSettings(s.copyWith(fertileHeadsUp: v)),
+              ),
+              _option(
+                title: 'Pill reminder',
+                subtitle: 'Same time every day',
+                value: s.pill,
+                onChanged: (v) => service.saveSettings(s.copyWith(pill: v)),
+                trailingTime: s.pill ? fmt(s.pillHour, s.pillMinute) : null,
+                onTimeTap: () => pickTime(
+                  s.pillHour,
+                  s.pillMinute,
+                  (t) => s.copyWith(pillHour: t.hour, pillMinute: t.minute),
+                ),
+              ),
+              _option(
+                title: 'Discreet notifications',
+                subtitle:
+                    "Hide words like 'period' and 'pill' in notifications",
+                value: s.discreet,
+                onChanged: (v) => service.saveSettings(s.copyWith(discreet: v)),
+                last: true,
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _option({
+    required String title,
+    required String subtitle,
+    required bool value,
+    required ValueChanged<bool> onChanged,
+    String? trailingTime,
+    VoidCallback? onTimeTap,
+    bool last = false,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        border: last
+            ? null
+            : const Border(bottom: BorderSide(color: AppColors.cardBorder)),
+      ),
+      padding: const EdgeInsets.fromLTRB(14, 6, 8, 6),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: AppTextStyles.sans(size: 13, weight: FontWeight.w600),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: AppTextStyles.sans(
+                    size: 11,
+                    color: AppColors.textSecondary,
+                  ).copyWith(height: 1.3),
+                ),
+              ],
+            ),
+          ),
+          if (trailingTime != null)
+            TextButton(
+              onPressed: onTimeTap,
+              style: TextButton.styleFrom(foregroundColor: AppColors.primary),
+              child: Text(
+                trailingTime,
+                style: AppTextStyles.sans(
+                  size: 12,
+                  weight: FontWeight.w600,
+                  color: AppColors.primary,
+                ),
+              ),
+            ),
+          Switch(value: value, onChanged: onChanged),
         ],
       ),
     );

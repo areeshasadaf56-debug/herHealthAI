@@ -14,6 +14,7 @@ import 'pcos_screen.dart';
 import 'endo_screen.dart';
 import '../widgets/ai_welcome_card.dart';
 import '../widgets/ai_suggestion_card.dart';
+import '../widgets/daily_checkin_card.dart';
 import 'cycle_data_screen.dart';
 import 'health_diary_screen.dart';
 import 'learn_screen.dart';
@@ -174,6 +175,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   ? _profile!.diaryEntries.last.mood
                   : null,
             ),
+            const SizedBox(height: 16),
+
+            // ===== DAILY CHECK-IN: one tap for mood, gentle streak =====
+            DailyCheckInCard(
+              onAddSymptoms: () => _showSymptomPicker(context, DateTime.now()),
+            ),
             const SizedBox(height: 24),
 
             // ===== CONTEXTUAL SUGGESTIONS =====
@@ -192,7 +199,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
             // Status cards
             _buildStatusCards(cycle),
-            const SizedBox(height: 24),
+            const SizedBox(height: 12),
+
+            // How sure the next-period prediction is, and how it learns
+            PredictionCard(onLogPeriod: () => _pickPastPeriod(context)),
+            if (cycle.hasPeriodData) const SizedBox(height: 24),
 
             // Today's mood + recent symptoms
             _buildTodaySnapshot(cycle),
@@ -222,6 +233,38 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  /// "Log a past period": adds an earlier start date to the history
+  /// predictions learn from, without moving the current cycle.
+  Future<void> _pickPastPeriod(BuildContext context) async {
+    final cycle = context.read<CycleProvider>();
+    final messenger = ScaffoldMessenger.of(context);
+    final now = DateTime.now();
+    final current = cycle.cycleData.lastPeriodStart ?? now;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate:
+          DateTime(
+            current.year,
+            current.month,
+            current.day - cycle.cycleLength,
+          ).isBefore(DateTime(now.year - 1, now.month, now.day))
+          ? now
+          : DateTime(
+              current.year,
+              current.month,
+              current.day - cycle.cycleLength,
+            ),
+      firstDate: DateTime(now.year - 1, now.month, now.day),
+      lastDate: now,
+      helpText: tr('When did that period start?'),
+    );
+    if (picked == null) return;
+    cycle.addPastPeriodStart(picked);
+    messenger.showSnackBar(
+      SnackBar(content: Text('Period start saved. Predictions updated.')),
     );
   }
 
