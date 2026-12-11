@@ -73,6 +73,18 @@ class HealthProfileService {
     _testClient = client;
   }
 
+  /// Clears the update queue and pending upload, for widget tests
+  /// only. A widget test's futures belong to that test's fake-async
+  /// zone; once the test ends, chaining onto them (the queue tail)
+  /// never completes, so a later test's save would hang.
+  @visibleForTesting
+  void resetQueueForTest() {
+    _queueTail = Future.value();
+    _nextPush = null;
+    _pushDraining = false;
+    _drainFuture = null;
+  }
+
   http.Client _newClient() {
     final test = _testClient;
     if (test != null) return test; // shared stub; the caller must not close it

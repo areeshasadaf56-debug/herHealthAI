@@ -3,6 +3,8 @@ import '../l10n/app_text.dart';
 import '../theme/app_theme.dart';
 import '../models/health_profile.dart';
 import '../services/health_profile_service.dart';
+import '../services/safety_filter.dart';
+import 'support_resources_dialog.dart';
 
 const List<String> _moodOptions = [
   '😊 Happy',
@@ -171,17 +173,30 @@ Future<void> showDiaryEntryDialog(
                 onPressed: () => Navigator.pop(dialogContext, false),
                 child: const Text('Cancel'),
               ),
-              TextButton(
-                onPressed: textController.text.trim().isEmpty
-                    ? null
-                    : () => Navigator.pop(dialogContext, true),
-                child: Text(
-                  'Save',
-                  style: TextStyle(
-                    color: AppColors.primary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+              // Rebuild on every keystroke: StatefulBuilder only rebuilds
+              // on setDialogState (chip taps), so checking the text once
+              // at build time left Save disabled after typing, while its
+              // hard-coded colour still made it look tappable.
+              ValueListenableBuilder<TextEditingValue>(
+                valueListenable: textController,
+                builder: (context, value, _) {
+                  final canSave = value.text.trim().isNotEmpty;
+                  return TextButton(
+                    key: const ValueKey('diary-save-button'),
+                    onPressed: canSave
+                        ? () => Navigator.pop(dialogContext, true)
+                        : null,
+                    child: Text(
+                      'Save',
+                      style: TextStyle(
+                        color: canSave
+                            ? AppColors.primary
+                            : AppColors.textSecondary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  );
+                },
               ),
             ],
           );
@@ -200,10 +215,22 @@ Future<void> showDiaryEntryDialog(
     symptomTags: selectedSymptoms.toList(),
   );
 
-  await HealthProfileService().updateProfile((p) {
-    final updated = List<DiaryEntry>.from(p.diaryEntries)..add(entry);
-    return p.copyWith(diaryEntries: updated);
-  });
+  try {
+    await HealthProfileService().updateProfile((p) {
+      final updated = List<DiaryEntry>.from(p.diaryEntries)..add(entry);
+      return p.copyWith(diaryEntries: updated);
+    });
+  } catch (e) {
+    debugPrint('Diary save failed: $e');
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("Couldn't save your diary entry. Please try again."),
+        ),
+      );
+    }
+    return;
+  }
 
   onSaved();
 
@@ -211,5 +238,11 @@ Future<void> showDiaryEntryDialog(
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(const SnackBar(content: Text('Saved to your diary')));
+  }
+
+  // A heavy entry gets a gentle, dismissible support card. The entry is
+  // already saved; this only offers resources.
+  if (containsDistressSignal(text) && context.mounted) {
+    await showSupportResourcesDialog(context);
   }
 }

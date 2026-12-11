@@ -217,6 +217,18 @@ const Map<String, String> _ur = {
       'اگر اس وقت سب کچھ بہت زیادہ محسوس ہو رہا ہے تو براہِ کرم اپنے علاقے کی کسی بحرانی ہیلپ لائن سے یا کسی قابلِ اعتماد شخص سے رابطہ کرنے پر غور کریں۔',
   'Befrienders Worldwide (befrienders.org) lists crisis lines by country.':
       'Befrienders Worldwide (befrienders.org) ملک کے لحاظ سے بحرانی ہیلپ لائنز کی فہرست دیتا ہے۔',
+  // -- Diary: gentle support card after a heavy entry --
+  'Umang (Pakistan): free, confidential helpline 0311 7786264':
+      'اُمنگ (پاکستان): مفت اور رازدارانہ ہیلپ لائن 0311 7786264',
+  'Find A Helpline lists free support lines in Pakistan.':
+      'Find A Helpline پاکستان میں مفت سپورٹ لائنز کی فہرست دیتا ہے۔',
+  "Thank you for writing this down. It sounds like today has been really heavy, and you don't have to carry it alone.":
+      'یہ لکھنے کا شکریہ۔ لگتا ہے آج کا دن بہت بھاری رہا ہے، اور آپ کو یہ بوجھ اکیلے نہیں اٹھانا۔',
+  'Talking to someone you trust, or to a free helpline, can help.':
+      'کسی قابلِ اعتماد شخص سے یا کسی مفت ہیلپ لائن سے بات کرنا مددگار ہو سکتا ہے۔',
+  "Your entry is saved and stays private. This note is only shown to you.":
+      'آپ کی تحریر محفوظ ہے اور نجی رہے گی۔ یہ پیغام صرف آپ کو دکھایا جا رہا ہے۔',
+  'Thank you': 'شکریہ',
   'PCOS Detection': 'PCOS کی جانچ',
   'Contraception & Protection': 'مانع حمل اور تحفظ',
   'Take me there': 'مجھے وہاں لے چلیں',

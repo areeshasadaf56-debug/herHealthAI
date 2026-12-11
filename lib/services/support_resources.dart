@@ -25,6 +25,17 @@ class SupportResource {
 /// here (verified URL or helpline number only -- never an invented
 /// one).
 const List<SupportResource> kCrisisSupportResources = [
+  // Umang's free, confidential helpline, the line Google Search shows
+  // for Pakistan (Dawn, 2022). Same number the backend's crisis reply
+  // gives.
+  SupportResource(
+    label: 'Umang (Pakistan): free, confidential helpline 0311 7786264',
+    url: 'https://www.umang.com.pk',
+  ),
+  SupportResource(
+    label: 'Find A Helpline lists free support lines in Pakistan.',
+    url: 'https://findahelpline.com/countries/pk',
+  ),
   SupportResource(
     label:
         'Befrienders Worldwide (befrienders.org) lists crisis lines by '

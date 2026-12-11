@@ -48,6 +48,46 @@ bool containsCrisisSignal(String text) {
   return false;
 }
 
+/// Wider set of phrases for heavy, self-directed distress that is not
+/// necessarily a crisis ("I hate myself", "I feel worthless"). Used
+/// only where a false positive is cheap: after a diary entry is saved,
+/// a gentle, dismissible support card appears. It never changes what
+/// is saved or sent anywhere. Same normalized shape as [_crisisPhrases].
+const List<String> _distressPhrases = [
+  'hate myself',
+  'hate my life',
+  'hate my self',
+  'worthless',
+  'hopeless',
+  "can't go on",
+  'cant go on',
+  "can't do this anymore",
+  'cant do this anymore',
+  'give up on life',
+  'nobody cares about me',
+  'no one cares about me',
+  "i'm a burden",
+  'im a burden',
+  'i am a burden',
+  'wish i was dead',
+  'wish i were dead',
+  'wish i was never born',
+  'wish i had never been born',
+];
+
+/// True when [text] has crisis language ([containsCrisisSignal]) or
+/// heavier self-directed distress. Pure function; blank text is false.
+bool containsDistressSignal(String text) {
+  if (containsCrisisSignal(text)) return true;
+  final normalized = _normalize(text);
+  if (normalized.isEmpty) return false;
+  for (final phrase in _distressPhrases) {
+    final pattern = RegExp('\\b${RegExp.escape(phrase)}\\b');
+    if (pattern.hasMatch(normalized)) return true;
+  }
+  return false;
+}
+
 /// True when [text] looks like the backend's fixed crisis reply. The
 /// server returns that text word-for-word for a self-harm disclosure, the
 /// app stores it like any other turn, and it is then resent as context on
