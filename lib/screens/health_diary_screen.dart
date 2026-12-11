@@ -362,15 +362,19 @@ class _HealthDiaryScreenState extends State<HealthDiaryScreen> {
       children: [
         Row(
           children: [
-            GestureDetector(
-              onTap: () => Navigator.pop(context),
-              child: const Icon(
-                Icons.arrow_back_ios_new,
-                size: 18,
-                color: AppColors.textSecondary,
+            // The diary is also a bottom-nav tab now; only show the back
+            // arrow when it was pushed (from Settings or an AI hint).
+            if (Navigator.canPop(context)) ...[
+              GestureDetector(
+                onTap: () => Navigator.pop(context),
+                child: const Icon(
+                  Icons.arrow_back_ios_new,
+                  size: 18,
+                  color: AppColors.textSecondary,
+                ),
               ),
-            ),
-            const SizedBox(width: 12),
+              const SizedBox(width: 12),
+            ],
             RichText(
               text: TextSpan(
                 children: [

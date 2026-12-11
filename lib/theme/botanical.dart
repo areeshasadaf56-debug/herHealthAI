@@ -151,7 +151,6 @@ class BotanicalPainter extends CustomPainter {
       scale: s,
     );
     _flower(canvas, Offset(size.width - 42 * s, 54 * s), 46 * s, 6, 0.2);
-    _flower(canvas, Offset(size.width - 100 * s, 128 * s), 22 * s, 5, 0.8);
   }
 
   /// A lily-like flower: [petals] pointed petals around a gold centre.

@@ -3,6 +3,19 @@
 // map. Kept separate from _ur so the two files never collide.
 
 const Map<String, String> urExtra = {
+  // ---- Redesign phase 2: Home, navigation, Saheli chat ----
+  'Home': 'ہوم',
+  'Quick Actions': 'فوری رسائی',
+  'Take care of yourself today': 'آج اپنا خیال رکھیں',
+  'Your next period is expected in:': 'آپ کی اگلی ماہواری متوقع ہے:',
+  'Add your last period date': 'اپنی آخری ماہواری کی تاریخ شامل کریں',
+  "You're doing great!": 'آپ بہت اچھا کر رہی ہیں!',
+  'Keep going on your wellness journey.': 'اپنی صحت کا سفر جاری رکھیں۔',
+  'How are you today?': 'آج آپ کیسی ہیں؟',
+  'Log your mood or talk to Saheli in a tap.': 'ایک ٹیپ میں اپنا موڈ درج کریں یا سہیلی سے بات کریں۔',
+  'Your AI Health Companion': 'آپ کی AI صحت کی ساتھی',
+  '1 day': '1 دن',
+
   'I\'m': 'میں',
   'Not now': 'اب نہیں',
   'Saved ✓': 'محفوظ شد ✓',

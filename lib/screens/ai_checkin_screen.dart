@@ -7,6 +7,7 @@ import 'package:file_picker/file_picker.dart';
 import '../l10n/app_text.dart';
 import '../l10n/language_provider.dart';
 import '../theme/app_theme.dart';
+import '../theme/botanical.dart';
 import '../models/health_profile.dart';
 import '../providers/cycle_provider.dart';
 import '../services/health_profile_service.dart';
@@ -20,16 +21,17 @@ import 'package:url_launcher/url_launcher.dart';
 import 'health_diary_screen.dart';
 import 'sign_in_screen.dart';
 
-// ---- Claude-inspired look for this screen only (warm paper + terracotta).
-// Deliberately local constants so the rest of the app keeps its rose theme.
-const Color _cBg = Color(0xFFFAF9F5); // warm cream "paper" background
-const Color _cClay = Color(0xFFC96442); // terracotta accent (send, links)
-const Color _cClaySoft = Color(0xFFFBEFE7); // soft clay tint
-const Color _cUserBubble = Color(0xFFF0EEE5); // user turn bubble
-const Color _cText = Color(0xFF20201E); // near-black body text
-const Color _cMuted = Color(0xFF8A8781); // secondary gray
-const Color _cBorder = Color(0xFFE7E3DA); // hairline border
-const Color _cWhite = Color(0xFFFFFFFF);
+// ---- Saheli chat colours, drawn from the app-wide design tokens so the
+// chat matches the rest of the app (redesign phase 2). Kept as local
+// names so the screen's widgets read the same as before.
+const Color _cBg = Colors.transparent; // botanical page backdrop shows
+const Color _cClay = AppColors.plum; // primary accent (send, links)
+const Color _cClaySoft = AppColors.lavender; // soft tint
+const Color _cUserBubble = AppColors.lilac; // user turn bubble
+const Color _cText = AppColors.textPrimary;
+const Color _cMuted = AppColors.textSecondary;
+const Color _cBorder = AppColors.cardBorder;
+const Color _cWhite = AppColors.paper;
 
 class _ChatSession {
   final String sessionId;
@@ -852,6 +854,7 @@ class _AiCheckinScreenState extends State<AiCheckinScreen> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 2),
       child: Wrap(
+        alignment: WrapAlignment.center,
         spacing: 8,
         runSpacing: 8,
         children: [
@@ -865,19 +868,21 @@ class _AiCheckinScreenState extends State<AiCheckinScreen> {
               child: Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 14,
-                  vertical: 9,
+                  vertical: 10,
                 ),
                 decoration: BoxDecoration(
                   color: _cWhite,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: _cBorder),
+                  borderRadius: BorderRadius.circular(22),
+                  border: Border.all(color: AppColors.rose100),
+                  boxShadow: AppShadows.soft,
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text(
-                      '✦',
-                      style: TextStyle(fontSize: 11, color: _cClay),
+                    const Icon(
+                      Icons.spa_outlined,
+                      size: 15,
+                      color: AppColors.lavenderDeep,
                     ),
                     const SizedBox(width: 6),
                     Text(
@@ -895,71 +900,58 @@ class _AiCheckinScreenState extends State<AiCheckinScreen> {
 
   Widget _topBar() {
     return Container(
-      padding: const EdgeInsets.fromLTRB(14, 8, 12, 10),
+      padding: const EdgeInsets.fromLTRB(8, 4, 8, 12),
       decoration: BoxDecoration(
-        color: _cBg,
         border: Border(bottom: BorderSide(color: _cBorder)),
       ),
-      child: Row(
+      child: Column(
         children: [
-          // Claude-style star mark in a soft terracotta disc.
-          Container(
-            width: 30,
-            height: 30,
-            decoration: const BoxDecoration(
-              color: _cClaySoft,
-              shape: BoxShape.circle,
+          Row(
+            children: [
+              IconButton(
+                // AI privacy controls, right where the AI operates: opens
+                // a bottom sheet with the same toggles as Settings >
+                // Data & Privacy (what Saheli may remember / read).
+                tooltip: tr('AI privacy controls'),
+                onPressed: _openPrivacySheet,
+                icon: const Icon(Icons.shield_outlined),
+                color: _cMuted,
+                iconSize: 20,
+              ),
+              IconButton(
+                onPressed: _openHistory,
+                icon: const Icon(Icons.history_rounded),
+                color: _cMuted,
+                iconSize: 20,
+              ),
+              IconButton(
+                onPressed: _startNewChat,
+                icon: const Icon(Icons.add_comment_outlined),
+                color: _cMuted,
+                iconSize: 20,
+              ),
+              const Spacer(),
+              // Trailing clearance so the fixed global language pill
+              // (pinned top-right on every screen) never covers buttons.
+              const SizedBox(width: 94),
+            ],
+          ),
+          // Centred lotus, name and tagline, as in the design.
+          const LotusMark(size: 38),
+          const SizedBox(height: 4),
+          Text(
+            tr('Saheli'),
+            style: AppTextStyles.serif(
+              size: 26,
+              weight: FontWeight.w600,
+              color: AppColors.plum,
             ),
-            child: const Center(
-              child: Text('✦', style: TextStyle(fontSize: 14, color: _cClay)),
-            ),
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  tr('Saheli'),
-                  style: AppTextStyles.serif(
-                    size: 19,
-                    weight: FontWeight.w600,
-                    color: _cText,
-                  ),
-                ),
-                const SizedBox(height: 1),
-                Text(
-                  tr('Your check-in companion'),
-                  style: AppTextStyles.sans(size: 11, color: _cMuted),
-                ),
-              ],
-            ),
+          const SizedBox(height: 2),
+          Text(
+            tr('Your AI Health Companion'),
+            style: AppTextStyles.sans(size: 12, color: _cMuted),
           ),
-          IconButton(
-            // AI privacy controls, right where the AI operates: opens a
-            // bottom sheet with the same toggles as Settings >
-            // Data & Privacy (what Saheli may remember / read).
-            tooltip: tr('AI privacy controls'),
-            onPressed: _openPrivacySheet,
-            icon: const Icon(Icons.shield_outlined),
-            color: _cMuted,
-            iconSize: 20,
-          ),
-          IconButton(
-            onPressed: _openHistory,
-            icon: const Icon(Icons.history_rounded),
-            color: _cMuted,
-            iconSize: 20,
-          ),
-          IconButton(
-            onPressed: _startNewChat,
-            icon: const Icon(Icons.add_comment_outlined),
-            color: _cMuted,
-            iconSize: 20,
-          ),
-          // Trailing clearance so the fixed global language pill (pinned
-          // top-right on every screen) never covers these buttons.
-          const SizedBox(width: 94),
         ],
       ),
     );
@@ -1143,47 +1135,73 @@ class _AiCheckinScreenState extends State<AiCheckinScreen> {
     final stamp =
         '$hour:${entry.timestamp.minute.toString().padLeft(2, '0')} '
         '${entry.timestamp.hour >= 12 ? 'pm' : 'am'}';
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      child: Column(
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 22,
-                height: 22,
-                decoration: const BoxDecoration(
-                  color: _cClay,
-                  shape: BoxShape.circle,
-                ),
-                child: const Center(
-                  child: Text(
-                    '✦',
-                    style: TextStyle(fontSize: 11, color: Color(0x99FFFFFF)),
-                  ),
-                ),
+          // Saheli's lotus avatar
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: AppColors.paper,
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: AppColors.highlight.withValues(alpha: 0.6),
               ),
-              const SizedBox(width: 7),
-              Text(
-                tr('Saheli'),
-                style: AppTextStyles.sans(
-                  size: 11.5,
-                  weight: FontWeight.w700,
-                  color: _cClay,
-                ),
-              ),
-              const SizedBox(width: 7),
-              Text(stamp, style: AppTextStyles.sans(size: 11, color: _cMuted)),
-            ],
+            ),
+            child: const Center(
+              child: LotusMark(size: 20, color: AppColors.plum),
+            ),
           ),
-          const SizedBox(height: 7),
-          Text(
-            entry.message,
-            style: AppTextStyles.sans(
-              size: 14,
-              color: _cText,
-            ).copyWith(height: 1.55),
+          const SizedBox(width: 10),
+          Flexible(
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+              decoration: BoxDecoration(
+                color: AppColors.paper,
+                borderRadius: const BorderRadiusDirectional.only(
+                  topEnd: Radius.circular(18),
+                  bottomStart: Radius.circular(18),
+                  bottomEnd: Radius.circular(18),
+                  topStart: Radius.circular(6),
+                ).resolve(Directionality.of(context)),
+                border: Border.all(color: _cBorder),
+                boxShadow: AppShadows.soft,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        tr('Saheli'),
+                        style: AppTextStyles.sans(
+                          size: 11.5,
+                          weight: FontWeight.w700,
+                          color: AppColors.plum,
+                        ),
+                      ),
+                      const SizedBox(width: 7),
+                      Text(
+                        stamp,
+                        style: AppTextStyles.sans(size: 11, color: _cMuted),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    entry.message,
+                    style: AppTextStyles.sans(
+                      size: 14,
+                      color: _cText,
+                    ).copyWith(height: 1.55),
+                  ),
+                ],
+              ),
+            ),
           ),
         ],
       ),

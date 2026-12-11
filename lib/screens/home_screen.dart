@@ -3,6 +3,7 @@ import '../l10n/app_text.dart';
 import '../config/disclosures.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
+import '../theme/botanical.dart';
 import '../providers/cycle_provider.dart';
 import '../models/health_profile.dart';
 import '../services/auth_session.dart';
@@ -15,7 +16,6 @@ import 'endo_screen.dart';
 import '../widgets/ai_welcome_card.dart';
 import '../widgets/ai_suggestion_card.dart';
 import 'cycle_data_screen.dart';
-import 'health_diary_screen.dart';
 import 'learn_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -139,8 +139,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  String _formattedDate() => formatShortDateStamp(DateTime.now());
-
   /// Navigate to AI Check-in via the shell's tab navigation
   void _openAiCheckin() {
     widget.onNavigateToTab?.call('checkin');
@@ -173,7 +171,17 @@ class _HomeScreenState extends State<HomeScreen> {
                   _profile != null && _profile!.diaryEntries.isNotEmpty
                   ? _profile!.diaryEntries.last.mood
                   : null,
+              daysUntilNextPeriod: cycle.daysUntilNextPeriod,
+              onNextPeriodTap: () => widget.onNavigateToTab?.call(
+                cycle.hasPeriodData ? 'ovulation' : 'cycle_data',
+              ),
             ),
+            const SizedBox(height: 24),
+
+            // ===== QUICK ACTIONS (redesign): every tool one tap away =====
+            _buildQuickActions(),
+            const SizedBox(height: 16),
+            _buildEncouragement(cycle),
             const SizedBox(height: 24),
 
             // ===== CONTEXTUAL SUGGESTIONS =====
@@ -227,56 +235,138 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildHeader(BuildContext context) {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        RichText(
-          text: TextSpan(
-            children: [
-              TextSpan(
-                text: tr('Wellness '),
-                style: AppTextStyles.serif(
-                  size: 22,
-                  weight: FontWeight.w600,
-                  color: AppColors.accent,
-                ).copyWith(fontStyle: FontStyle.italic),
-              ),
-              TextSpan(
-                text: tr('Saheli'),
-                style: AppTextStyles.serif(
-                  size: 22,
-                  weight: FontWeight.w600,
-                  color: AppColors.primary,
-                ),
-              ),
-            ],
+        const LotusMark(size: 30),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            'Wellness Saheli',
+            style: AppTextStyles.serif(
+              size: 22,
+              weight: FontWeight.w600,
+              color: AppColors.plum,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
         ),
-        Row(
+        // Leaves room for the floating EN / Urdu switch.
+        const SizedBox(width: 112),
+      ],
+    );
+  }
+
+  /// The six Quick Actions from the design, each wired to a real screen.
+  Widget _buildQuickActions() {
+    final actions = <(IconData, String, String)>[
+      (Icons.favorite_border_rounded, 'Cycle', 'cycle_data'),
+      (Icons.water_drop_outlined, 'Ovulation', 'ovulation'),
+      (Icons.shield_outlined, 'Protection', 'protection'),
+      (Icons.menu_book_outlined, 'Learn', 'learn'),
+      (Icons.settings_outlined, 'Settings', 'settings'),
+      (Icons.chat_bubble_outline_rounded, 'Check-in', 'checkin'),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Quick Actions',
+          style: AppTextStyles.serif(size: 20, color: AppColors.textPrimary),
+        ),
+        const SizedBox(height: 12),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            // 3 across on phones, 6 across when there's room.
+            final perRow = constraints.maxWidth >= 640 ? 6 : 3;
+            const gap = 12.0;
+            final tileWidth =
+                (constraints.maxWidth - gap * (perRow - 1)) / perRow;
+            return Wrap(
+              spacing: gap,
+              runSpacing: gap,
+              children: [
+                for (final (icon, label, target) in actions)
+                  SizedBox(
+                    width: tileWidth,
+                    child: _QuickActionTile(
+                      key: ValueKey('quick-$target'),
+                      icon: icon,
+                      label: label,
+                      onTap: () => widget.onNavigateToTab?.call(target),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  /// Soft lilac banner under Quick Actions. It reflects whether today is
+  /// logged instead of showing a fixed message.
+  Widget _buildEncouragement(CycleProvider cycle) {
+    final today = cycle.getLogFor(DateTime.now());
+    final loggedToday =
+        today.mood != null || today.symptoms.isNotEmpty || today.isPeriodDay;
+    final title = loggedToday ? "You're doing great!" : 'How are you today?';
+    final body = loggedToday
+        ? 'Keep going on your wellness journey.'
+        : 'Log your mood or talk to Saheli in a tap.';
+    return Material(
+      color: AppColors.lilac,
+      borderRadius: BorderRadius.circular(22),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: _openAiCheckin,
+        child: Stack(
           children: [
-            Text(
-              _formattedDate(),
-              style: AppTextStyles.sans(
-                size: 11,
-                color: AppColors.textSecondary,
-              ),
-            ),
-            const SizedBox(width: 10),
-            GestureDetector(
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const HealthDiaryScreen()),
-                );
-              },
-              child: Icon(
-                Icons.menu_book_outlined,
-                size: 20,
-                color: AppColors.primary,
+            const Positioned.fill(child: _BannerFlorals()),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+              child: Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: AppColors.paper,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: AppColors.highlight.withValues(alpha: 0.6),
+                      ),
+                    ),
+                    child: const Center(child: LotusMark(size: 22)),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: AppTextStyles.serif(
+                            size: 16,
+                            color: AppColors.plum,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          body,
+                          style: AppTextStyles.sans(
+                            size: 12,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
         ),
-      ],
+      ),
     );
   }
 
@@ -1392,5 +1482,79 @@ class _HomeScreenState extends State<HomeScreen> {
       default:
         return 'Track your cycle regularly to get personalized insights about each phase.';
     }
+  }
+}
+
+/// A Quick Actions tile: paper card, lilac icon circle, label.
+class _QuickActionTile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  const _QuickActionTile({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: label,
+      child: Material(
+        color: AppColors.paper,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: AppColors.cardBorder),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: const BoxDecoration(
+                    color: AppColors.lavender,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(icon, size: 21, color: AppColors.plum),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  label,
+                  style: AppTextStyles.sans(
+                    size: 12,
+                    weight: FontWeight.w500,
+                    color: AppColors.textPrimary,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Faint florals on the trailing edge of the encouragement banner.
+class _BannerFlorals extends StatelessWidget {
+  const _BannerFlorals();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Align(
+      alignment: AlignmentDirectional.centerEnd,
+      child: FractionallySizedBox(widthFactor: 0.45, child: HeroFlorals()),
+    );
   }
 }

@@ -17,6 +17,13 @@ class AiWelcomeCard extends StatelessWidget {
   final int? selfReportedStressLevel;
   final String? latestDiaryMood;
 
+  /// Days until the predicted next period; null when no period date is
+  /// set yet (the card then invites her to add one).
+  final int? daysUntilNextPeriod;
+
+  /// Opens the cycle tracker / cycle data from the next-period row.
+  final VoidCallback? onNextPeriodTap;
+
   const AiWelcomeCard({
     super.key,
     required this.userName,
@@ -26,6 +33,8 @@ class AiWelcomeCard extends StatelessWidget {
     this.lastCheckIn,
     this.selfReportedStressLevel,
     this.latestDiaryMood,
+    this.daysUntilNextPeriod,
+    this.onNextPeriodTap,
   });
 
   String _getGreetingByTime() {
@@ -101,11 +110,32 @@ class AiWelcomeCard extends StatelessWidget {
             const Positioned.fill(child: HeroFlorals()),
             // Content
             Padding(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.fromLTRB(22, 22, 22, 20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Header: greeting + Saheli info
+                  // Cycle day + phase as a small gold eyebrow
+                  if (currentPhase != null && currentCycleDay != null) ...[
+                    Row(
+                      children: [
+                        Icon(
+                          _getPhaseIcon(currentPhase!),
+                          size: 13,
+                          color: AppColors.highlight,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          'Day $currentCycleDay • $currentPhase',
+                          style: AppTextStyles.label(
+                            size: 11,
+                            color: AppColors.highlight,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                  // Header: greeting + Saheli mark
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -114,15 +144,22 @@ class AiWelcomeCard extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              '$greeting, $displayName 👋',
+                              '${tr(greeting)},',
                               style: AppTextStyles.display(
-                                size: 28,
+                                size: 27,
                                 color: Colors.white,
                               ),
                             ),
-                            const SizedBox(height: 10),
                             Text(
-                              'Your personal health companion',
+                              '$displayName ♡',
+                              style: AppTextStyles.display(
+                                size: 27,
+                                color: Colors.white,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Take care of yourself today',
                               style: AppTextStyles.sans(
                                 size: 13,
                                 weight: FontWeight.w500,
@@ -132,7 +169,6 @@ class AiWelcomeCard extends StatelessWidget {
                           ],
                         ),
                       ),
-                      // AI icon/avatar
                       Container(
                         width: 56,
                         height: 56,
@@ -148,7 +184,13 @@ class AiWelcomeCard extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 18),
+                  // Next period, from her real cycle data
+                  _NextPeriodRow(
+                    days: daysUntilNextPeriod,
+                    onTap: onNextPeriodTap,
+                  ),
+                  const SizedBox(height: 12),
                   // Conversation starter
                   Container(
                     padding: const EdgeInsets.all(14),
@@ -180,11 +222,11 @@ class AiWelcomeCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 14),
                   // CTA Button
                   SizedBox(
                     width: double.infinity,
-                    child: ElevatedButton(
+                    child: ElevatedButton.icon(
                       onPressed: onTap,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.ivory,
@@ -193,7 +235,8 @@ class AiWelcomeCard extends StatelessWidget {
                         shape: const StadiumBorder(),
                         elevation: 0,
                       ),
-                      child: Text(
+                      icon: const Icon(Icons.auto_awesome, size: 16),
+                      label: Text(
                         'Talk to Saheli',
                         style: AppTextStyles.sans(
                           size: 14,
@@ -203,41 +246,6 @@ class AiWelcomeCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  // Cycle phase indicator (if available)
-                  if (currentPhase != null && currentCycleDay != null)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.06),
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(
-                          color: AppColors.highlight.withValues(alpha: 0.55),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            _getPhaseIcon(currentPhase!),
-                            size: 14,
-                            color: AppColors.highlight,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            'Day $currentCycleDay • $currentPhase',
-                            style: AppTextStyles.sans(
-                              size: 11,
-                              weight: FontWeight.w500,
-                              color: Colors.white.withValues(alpha: 0.85),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
                 ],
               ),
             ),
@@ -260,5 +268,82 @@ class AiWelcomeCard extends StatelessWidget {
       default:
         return Icons.info_outline;
     }
+  }
+}
+
+/// "Your next period is expected in: N days" -- a translucent row inside
+/// the hero, as in the design. Without a period date it invites her to
+/// add one instead of showing a made-up number.
+class _NextPeriodRow extends StatelessWidget {
+  final int? days;
+  final VoidCallback? onTap;
+
+  const _NextPeriodRow({required this.days, this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final hasDays = days != null;
+    return Material(
+      color: Colors.white.withValues(alpha: 0.10),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: AppColors.highlight.withValues(alpha: 0.35)),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+          child: Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: AppColors.lilac.withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.calendar_month_outlined,
+                  size: 19,
+                  color: AppColors.lilac,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      hasDays
+                          ? 'Your next period is expected in:'
+                          : 'Add your last period date',
+                      style: AppTextStyles.sans(
+                        size: 12,
+                        color: AppColors.lilac.withValues(alpha: 0.9),
+                      ),
+                    ),
+                    if (hasDays) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        days == 1 ? '1 day' : '$days days',
+                        style: AppTextStyles.serif(
+                          size: 19,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.chevron_right_rounded,
+                color: Colors.white.withValues(alpha: 0.8),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
