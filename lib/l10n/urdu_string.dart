@@ -168,6 +168,13 @@ const Map<String, String> _ur = {
   'Close': 'بند کریں',
   'Cancel': 'منسوخ کریں',
   'More': 'مزید',
+  'Saheli noticed': 'سہیلی نے دیکھا',
+  "See this week's insights": 'اس ہفتے کی معلومات دیکھیں',
+  'Looking…': 'دیکھ رہی ہوں…',
+  'Try again': 'دوبارہ کوشش کریں',
+  'Make a report for your doctor': 'اپنے ڈاکٹر کے لیے رپورٹ بنائیں',
+  'Sends Saheli a summary of your logs (counts and patterns), never your diary or name.':
+      'سہیلی کو آپ کے اندراجات کا خلاصہ بھیجتا ہے، کبھی آپ کی ڈائری یا نام نہیں۔',
   'App lock': 'ایپ لاک',
   'On': 'آن',
   'Off': 'آف',
