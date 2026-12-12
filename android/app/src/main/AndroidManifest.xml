@@ -8,6 +8,8 @@
          Reminders use inexact alarms, so no exact-alarm permission. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <!-- App lock: unlock with fingerprint or face (local_auth) -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
 
     <!-- The microphone is optional: the app works fully without it. -->
     <uses-feature

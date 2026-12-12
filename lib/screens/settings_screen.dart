@@ -3,10 +3,13 @@ import '../l10n/app_text.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../providers/cycle_provider.dart';
+import '../services/app_lock.dart';
 import '../services/auth_session.dart';
 import '../services/reminder_service.dart';
 import '../theme/app_theme.dart';
 import 'cycle_data_screen.dart';
+import 'cycle_report_screen.dart';
+import 'app_lock_settings_screen.dart';
 import 'about_screen.dart';
 import 'terms_screen.dart';
 import 'data_privacy_screen.dart';
@@ -115,6 +118,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 },
               ),
 
+              _settingsRow(
+                context,
+                Icons.picture_as_pdf_outlined,
+                'Doctor report',
+                'PDF',
+                () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const CycleReportScreen(),
+                    ),
+                  );
+                },
+              ),
+
               const SizedBox(height: 20),
               _sectionHeading('CYCLE'),
               const SizedBox(height: 10),
@@ -153,6 +171,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                   );
                 },
+              ),
+              ListenableBuilder(
+                listenable: AppLock.instance,
+                builder: (context, _) => _settingsRow(
+                  context,
+                  Icons.lock_outline,
+                  'App lock',
+                  AppLock.instance.enabled ? 'On' : 'Off',
+                  () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const AppLockSettingsScreen(),
+                      ),
+                    );
+                  },
+                ),
               ),
 
               const SizedBox(height: 20),
@@ -597,6 +632,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     // The server token invalidation inside logout() is best-effort, but
     // the local session/data wipe completes before we navigate on.
     await provider.logout(removeData: removeData);
+    // With the data gone there's nothing left to lock.
+    if (removeData) await AppLock.instance.disable();
 
     if (context.mounted) {
       navigator.pushAndRemoveUntil(
