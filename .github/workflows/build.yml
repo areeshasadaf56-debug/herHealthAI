@@ -3,6 +3,9 @@ on: workflow_dispatch
 jobs:
   build:
     runs-on: ubuntu-latest
+    # Needed so the last step can publish the APK as a GitHub Release.
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -86,3 +89,16 @@ jobs:
         with:
           name: release-appbundle
           path: build/app/outputs/bundle/release/app-release.aab
+
+      # Artifacts are zipped, expire, and need a GitHub login to download.
+      # A Release gives a permanent, direct .apk link that opens on a phone.
+      - name: Publish APK to a GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk wellness-saheli.apk
+          gh release create "build-${{ github.run_number }}" wellness-saheli.apk \
+            --target "${{ github.sha }}" \
+            --title "Wellness Saheli build ${{ github.run_number }}" \
+            --notes "Signed release APK built from commit ${{ github.sha }}." \
+            --prerelease
