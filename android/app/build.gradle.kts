@@ -73,4 +73,6 @@ flutter {
 dependencies {
     // Required by flutter_local_notifications (scheduled reminders).
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    // Theme.AppCompat for the launch theme (see res/values/styles.xml).
+    implementation("androidx.appcompat:appcompat:1.7.0")
 }

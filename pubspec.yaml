@@ -60,6 +60,8 @@ dependencies:
   # archive version Flutter 3.41 resolves, and fails to compile. Pinned.
   image: ">=4.5.0 <4.6.0"
   printing: ^5.14.3
+  local_auth: ^3.0.2
+  crypto: ^3.0.8
 
  
 dev_dependencies:

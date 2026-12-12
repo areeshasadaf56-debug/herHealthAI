@@ -29,6 +29,8 @@
 	<!-- speech_to_text (AI check-in speak-to-type input): iOS shows a
 	     permission prompt only when these strings are present. Kept
 	     short and factual about app behavior only. -->
+	<key>NSFaceIDUsageDescription</key>
+	<string>Use Face ID to unlock Wellness Saheli when app lock is on.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Needed so you can use speak-to-type in the AI check-in.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
