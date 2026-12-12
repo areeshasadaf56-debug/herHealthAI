@@ -53,6 +53,13 @@ dependencies:
   flutter_local_notifications: ^22.3.3
   timezone: ^0.11.0
   flutter_timezone: ^5.1.1
+  # Doctor report: builds the PDF on the phone and opens the share/print
+  # sheet. No server involved.
+  pdf: ^3.12.0
+  # pdf pulls in `image`; image 4.6+ calls an archive API newer than the
+  # archive version Flutter 3.41 resolves, and fails to compile. Pinned.
+  image: ">=4.5.0 <4.6.0"
+  printing: ^5.14.3
 
  
 dev_dependencies:

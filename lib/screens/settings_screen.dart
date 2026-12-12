@@ -7,6 +7,7 @@ import '../services/auth_session.dart';
 import '../services/reminder_service.dart';
 import '../theme/app_theme.dart';
 import 'cycle_data_screen.dart';
+import 'cycle_report_screen.dart';
 import 'about_screen.dart';
 import 'terms_screen.dart';
 import 'data_privacy_screen.dart';
@@ -110,6 +111,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     context,
                     MaterialPageRoute(
                       builder: (context) => const ProfileEditScreen(),
+                    ),
+                  );
+                },
+              ),
+
+              _settingsRow(
+                context,
+                Icons.picture_as_pdf_outlined,
+                'Doctor report',
+                'PDF',
+                () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const CycleReportScreen(),
                     ),
                   );
                 },
