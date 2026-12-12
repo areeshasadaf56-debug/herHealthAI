@@ -7,6 +7,7 @@ import 'package:file_picker/file_picker.dart';
 import '../l10n/app_text.dart';
 import '../l10n/language_provider.dart';
 import '../theme/app_theme.dart';
+import '../theme/botanical.dart';
 import '../models/health_profile.dart';
 import '../providers/cycle_provider.dart';
 import '../services/health_profile_service.dart';
@@ -20,16 +21,17 @@ import 'package:url_launcher/url_launcher.dart';
 import 'health_diary_screen.dart';
 import 'sign_in_screen.dart';
 
-// ---- Claude-inspired look for this screen only (warm paper + terracotta).
-// Deliberately local constants so the rest of the app keeps its rose theme.
-const Color _cBg = Color(0xFFFAF9F5); // warm cream "paper" background
-const Color _cClay = Color(0xFFC96442); // terracotta accent (send, links)
-const Color _cClaySoft = Color(0xFFFBEFE7); // soft clay tint
-const Color _cUserBubble = Color(0xFFF0EEE5); // user turn bubble
-const Color _cText = Color(0xFF20201E); // near-black body text
-const Color _cMuted = Color(0xFF8A8781); // secondary gray
-const Color _cBorder = Color(0xFFE7E3DA); // hairline border
-const Color _cWhite = Color(0xFFFFFFFF);
+// ---- Saheli chat colours, drawn from the app-wide design tokens so the
+// chat matches the rest of the app (redesign phase 2). Kept as local
+// names so the screen's widgets read the same as before.
+const Color _cBg = Colors.transparent; // botanical page backdrop shows
+const Color _cClay = AppColors.plum; // primary accent (send, links)
+const Color _cClaySoft = AppColors.lavender; // soft tint
+const Color _cUserBubble = AppColors.blushPink; // user turn bubble
+const Color _cText = AppColors.textPrimary;
+const Color _cMuted = AppColors.textSecondary;
+const Color _cBorder = AppColors.cardBorder;
+const Color _cWhite = AppColors.paper;
 
 class _ChatSession {
   final String sessionId;
@@ -560,12 +562,6 @@ class _AiCheckinScreenState extends State<AiCheckinScreen> {
     setState(() => _messages.add(userEntry));
     _scrollToBottom();
 
-    await _profileService.appendConversationEntry(
-      'user',
-      displayText,
-      sessionId: _currentSessionId,
-    );
-
     try {
       final result = await _aiService.sendMessage(
         message: text,
@@ -588,6 +584,14 @@ class _AiCheckinScreenState extends State<AiCheckinScreen> {
         sessionId: _currentSessionId,
       );
 
+      // The user's turn is only saved once it was actually answered. A
+      // failed send used to stay in the saved history AND be restored
+      // to the input box, so Retry left the same message there twice.
+      await _profileService.appendConversationEntry(
+        'user',
+        displayText,
+        sessionId: _currentSessionId,
+      );
       await _profileService.appendConversationEntry(
         'assistant',
         result.reply,
@@ -618,6 +622,9 @@ class _AiCheckinScreenState extends State<AiCheckinScreen> {
       // retyping (task 1.7).
       _inputController.text = text;
       setState(() {
+        // The text is back in the input box, so drop the unanswered
+        // bubble instead of showing it twice after a retry.
+        _messages.remove(userEntry);
         _sending = false;
         _needsSignIn = e is AuthRequiredException;
         _sendFailed = true;
@@ -772,10 +779,16 @@ class _AiCheckinScreenState extends State<AiCheckinScreen> {
                   horizontal: 16,
                   vertical: 12,
                 ),
-                itemCount: _messages.length + (_sending ? 1 : 0),
+                itemCount:
+                    _messages.length +
+                    (_showStarters ? 1 : 0) +
+                    (_sending ? 1 : 0),
                 itemBuilder: (context, index) {
                   if (index < _messages.length) {
                     return _messageBubble(_messages[index]);
+                  }
+                  if (_showStarters && index == _messages.length) {
+                    return _starterChips();
                   }
                   return _typingBubble();
                 },
@@ -830,7 +843,6 @@ class _AiCheckinScreenState extends State<AiCheckinScreen> {
                   ),
                 ),
               ),
-            if (_messages.length <= 1) _starterChips(),
             if (_pendingAttachment != null) _attachmentChip(),
             _inputBar(),
           ],
@@ -839,127 +851,145 @@ class _AiCheckinScreenState extends State<AiCheckinScreen> {
     );
   }
 
-  /// Claude-style starter prompts on a fresh chat -- one tap sends (and
-  /// remembers) a common check-in opener. They vanish after the first
-  /// exchange.
-  static const _starters = [
-    'How have I been feeling this week?',
-    'A quick check-in on my sleep and stress',
-    'I want to journal about today',
+  /// Starter prompts on a fresh chat, stacked under Saheli's hello as in
+  /// the design. One tap sends the prompt; "Ask anything" just opens the
+  /// keyboard. They vanish after the first exchange.
+  bool get _showStarters => _messages.length <= 1 && !_sending;
+
+  static const _starters = <(IconData, String, String?)>[
+    (
+      Icons.spa_outlined,
+      'PCOS guidance',
+      'Can you give me some guidance on PCOS?',
+    ),
+    (
+      Icons.water_drop_outlined,
+      'Period tips',
+      'Do you have any tips for my period?',
+    ),
+    (
+      Icons.self_improvement_outlined,
+      'Self-care advice',
+      'Can you suggest some self-care for today?',
+    ),
+    (Icons.chat_bubble_outline_rounded, 'Ask anything…', null),
   ];
 
   Widget _starterChips() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 2),
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          for (final s in _starters)
-            GestureDetector(
-              onTap: () {
-                if (_sending) return;
-                _inputController.text = s;
-                _sendMessage();
-              },
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 9,
-                ),
-                decoration: BoxDecoration(
+      padding: const EdgeInsets.fromLTRB(8, 10, 8, 6),
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final (icon, label, prompt) in _starters)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Material(
                   color: _cWhite,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: _cBorder),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Text(
-                      '✦',
-                      style: TextStyle(fontSize: 11, color: _cClay),
+                  shape: StadiumBorder(
+                    side: BorderSide(color: AppColors.cardBorder),
+                  ),
+                  elevation: 1,
+                  shadowColor: AppColors.plum.withValues(alpha: 0.12),
+                  child: InkWell(
+                    customBorder: const StadiumBorder(),
+                    onTap: () {
+                      if (_sending) return;
+                      if (prompt == null) {
+                        _inputFocusNode.requestFocus();
+                        return;
+                      }
+                      _inputController.text = tr(prompt);
+                      _sendMessage();
+                    },
+                    child: SizedBox(
+                      width: 190,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 18,
+                          vertical: 12,
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(icon, size: 18, color: AppColors.plum),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                tr(label),
+                                style: AppTextStyles.sans(
+                                  size: 13,
+                                  weight: FontWeight.w500,
+                                  color: _cText,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                    const SizedBox(width: 6),
-                    Text(
-                      tr(s),
-                      style: AppTextStyles.sans(size: 12.5, color: _cText),
-                    ),
-                  ],
+                  ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
   Widget _topBar() {
     return Container(
-      padding: const EdgeInsets.fromLTRB(14, 8, 12, 10),
-      decoration: BoxDecoration(
-        color: _cBg,
-        border: Border(bottom: BorderSide(color: _cBorder)),
-      ),
-      child: Row(
+      padding: const EdgeInsets.fromLTRB(8, 4, 8, 6),
+      child: Column(
         children: [
-          // Claude-style star mark in a soft terracotta disc.
-          Container(
-            width: 30,
-            height: 30,
-            decoration: const BoxDecoration(
-              color: _cClaySoft,
-              shape: BoxShape.circle,
+          Row(
+            children: [
+              IconButton(
+                // AI privacy controls, right where the AI operates: opens
+                // a bottom sheet with the same toggles as Settings >
+                // Data & Privacy (what Saheli may remember / read).
+                tooltip: tr('AI privacy controls'),
+                onPressed: _openPrivacySheet,
+                icon: const Icon(Icons.shield_outlined),
+                color: _cMuted,
+                iconSize: 20,
+              ),
+              IconButton(
+                tooltip: tr('Past chats'),
+                onPressed: _openHistory,
+                icon: const Icon(Icons.history_rounded),
+                color: _cMuted,
+                iconSize: 20,
+              ),
+              IconButton(
+                tooltip: tr('New chat'),
+                onPressed: _startNewChat,
+                icon: const Icon(Icons.add_comment_outlined),
+                color: _cMuted,
+                iconSize: 20,
+              ),
+              const Spacer(),
+              // Trailing clearance so the fixed global language pill
+              // (pinned top-right on every screen) never covers buttons.
+              const SizedBox(width: 94),
+            ],
+          ),
+          // Centred lotus, name and tagline, as in the design.
+          const LotusMark(size: 38),
+          const SizedBox(height: 4),
+          Text(
+            tr('Saheli'),
+            style: AppTextStyles.serif(
+              size: 26,
+              weight: FontWeight.w600,
+              color: AppColors.plum,
             ),
-            child: const Center(
-              child: Text('✦', style: TextStyle(fontSize: 14, color: _cClay)),
-            ),
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  tr('Saheli'),
-                  style: AppTextStyles.serif(
-                    size: 19,
-                    weight: FontWeight.w600,
-                    color: _cText,
-                  ),
-                ),
-                const SizedBox(height: 1),
-                Text(
-                  tr('Your check-in companion'),
-                  style: AppTextStyles.sans(size: 11, color: _cMuted),
-                ),
-              ],
-            ),
+          const SizedBox(height: 2),
+          Text(
+            tr('Your AI Health Companion'),
+            style: AppTextStyles.sans(size: 12, color: _cMuted),
           ),
-          IconButton(
-            // AI privacy controls, right where the AI operates: opens a
-            // bottom sheet with the same toggles as Settings >
-            // Data & Privacy (what Saheli may remember / read).
-            tooltip: tr('AI privacy controls'),
-            onPressed: _openPrivacySheet,
-            icon: const Icon(Icons.shield_outlined),
-            color: _cMuted,
-            iconSize: 20,
-          ),
-          IconButton(
-            onPressed: _openHistory,
-            icon: const Icon(Icons.history_rounded),
-            color: _cMuted,
-            iconSize: 20,
-          ),
-          IconButton(
-            onPressed: _startNewChat,
-            icon: const Icon(Icons.add_comment_outlined),
-            color: _cMuted,
-            iconSize: 20,
-          ),
-          // Trailing clearance so the fixed global language pill (pinned
-          // top-right on every screen) never covers these buttons.
-          const SizedBox(width: 94),
         ],
       ),
     );
@@ -1143,47 +1173,73 @@ class _AiCheckinScreenState extends State<AiCheckinScreen> {
     final stamp =
         '$hour:${entry.timestamp.minute.toString().padLeft(2, '0')} '
         '${entry.timestamp.hour >= 12 ? 'pm' : 'am'}';
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      child: Column(
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 22,
-                height: 22,
-                decoration: const BoxDecoration(
-                  color: _cClay,
-                  shape: BoxShape.circle,
-                ),
-                child: const Center(
-                  child: Text(
-                    '✦',
-                    style: TextStyle(fontSize: 11, color: Color(0x99FFFFFF)),
-                  ),
-                ),
+          // Saheli's lotus avatar
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: AppColors.paper,
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: AppColors.highlight.withValues(alpha: 0.6),
               ),
-              const SizedBox(width: 7),
-              Text(
-                tr('Saheli'),
-                style: AppTextStyles.sans(
-                  size: 11.5,
-                  weight: FontWeight.w700,
-                  color: _cClay,
-                ),
-              ),
-              const SizedBox(width: 7),
-              Text(stamp, style: AppTextStyles.sans(size: 11, color: _cMuted)),
-            ],
+            ),
+            child: const Center(
+              child: LotusMark(size: 20, color: AppColors.plum),
+            ),
           ),
-          const SizedBox(height: 7),
-          Text(
-            entry.message,
-            style: AppTextStyles.sans(
-              size: 14,
-              color: _cText,
-            ).copyWith(height: 1.55),
+          const SizedBox(width: 10),
+          Flexible(
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+              decoration: BoxDecoration(
+                color: AppColors.paper,
+                borderRadius: const BorderRadiusDirectional.only(
+                  topEnd: Radius.circular(18),
+                  bottomStart: Radius.circular(18),
+                  bottomEnd: Radius.circular(18),
+                  topStart: Radius.circular(6),
+                ).resolve(Directionality.of(context)),
+                border: Border.all(color: _cBorder),
+                boxShadow: AppShadows.soft,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        tr('Saheli'),
+                        style: AppTextStyles.sans(
+                          size: 11.5,
+                          weight: FontWeight.w700,
+                          color: AppColors.plum,
+                        ),
+                      ),
+                      const SizedBox(width: 7),
+                      Text(
+                        stamp,
+                        style: AppTextStyles.sans(size: 11, color: _cMuted),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    entry.message,
+                    style: AppTextStyles.sans(
+                      size: 14,
+                      color: _cText,
+                    ).copyWith(height: 1.55),
+                  ),
+                ],
+              ),
+            ),
           ),
         ],
       ),
@@ -1447,9 +1503,12 @@ class _AiCheckinScreenState extends State<AiCheckinScreen> {
                         ? tr('Listening…')
                         : (_language == 'ur'
                               ? 'سہیلی کو پیغام بھیجیں…'
-                              : tr('Message Saheli…')),
+                              : tr('Type your message…')),
                     hintStyle: AppTextStyles.sans(size: 13, color: _cMuted),
                     border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    filled: false,
                     isDense: true,
                     contentPadding: const EdgeInsets.symmetric(vertical: 10),
                   ),
@@ -1478,13 +1537,14 @@ class _AiCheckinScreenState extends State<AiCheckinScreen> {
                   )
                 : IconButton(
                     onPressed: _sendMessage,
-                    icon: const Icon(Icons.arrow_upward_rounded),
+                    tooltip: tr('Send'),
+                    icon: const Icon(Icons.send_rounded),
                     color: Colors.white,
                     iconSize: 18,
                     style: IconButton.styleFrom(
                       backgroundColor: _cClay,
                       shape: const CircleBorder(),
-                      padding: const EdgeInsets.all(8),
+                      padding: const EdgeInsets.all(11),
                     ),
                   ),
           ],

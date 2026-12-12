@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart' hide Text;
 import '../l10n/app_text.dart';
 import '../theme/app_theme.dart';
-import '../utils/app_dates.dart';
+import '../widgets/tool_page.dart';
+import 'endo_screen.dart';
+import 'pcos_screen.dart';
 
 class QAItem {
   final String question;
@@ -441,6 +443,7 @@ class _LearnScreenState extends State<LearnScreen> {
   @override
   void dispose() {
     LearnScreen.pendingTopic.removeListener(_handlePending);
+    _searchController.dispose();
     super.dispose();
   }
 
@@ -456,10 +459,60 @@ class _LearnScreenState extends State<LearnScreen> {
     });
   }
 
-  String _formattedDate() => formatShortDateStamp(DateTime.now());
+  // ---- Filters and search (redesign) ----
+  static const _filters = ['All', 'Cycle', 'PCOS', 'Wellness'];
+  static const _cycleTitles = {
+    'Menstruation',
+    'Hormones',
+    'Fertility Window Guide',
+    'Managing Luteal Phase',
+    'Explore Your Cycle',
+  };
+  static const _pcosTitles = {'Hormones'};
+  static const _periodArt = {
+    'Menstruation',
+    'Self-Care During Period',
+    'Fertility Window Guide',
+  };
+
+  String _filter = 'All';
+  bool _searching = false;
+  final _searchController = TextEditingController();
+
+  bool _inFilter(TopicItem t) {
+    switch (_filter) {
+      case 'Cycle':
+        return _cycleTitles.contains(t.title);
+      case 'PCOS':
+        return _pcosTitles.contains(t.title);
+      case 'Wellness':
+        return !_cycleTitles.contains(t.title);
+      default:
+        return true;
+    }
+  }
+
+  bool _matchesSearch(TopicItem t) {
+    final q = _searchController.text.trim().toLowerCase();
+    if (q.isEmpty) return true;
+    bool has(String x) =>
+        x.toLowerCase().contains(q) || tr(x).toLowerCase().contains(q);
+    return has(t.title) ||
+        has(t.subtitle) ||
+        t.qa.any((qa) => has(qa.question) || has(qa.answer));
+  }
 
   @override
   Widget build(BuildContext context) {
+    // Guides first (they read like articles), then the topic library.
+    final items = [
+      ..._guides,
+      ..._topics,
+    ].where((t) => _inFilter(t) && _matchesSearch(t)).toList();
+    final showConditions =
+        (_filter == 'All' || _filter == 'PCOS') &&
+        _searchController.text.trim().isEmpty;
+
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
@@ -467,110 +520,248 @@ class _LearnScreenState extends State<LearnScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _buildHeader(),
-            const SizedBox(height: 20),
-            _sectionHeading('TOPICS'),
-            const SizedBox(height: 12),
-            _buildTopicGrid(context, _topics),
-            const SizedBox(height: 24),
-            _sectionHeading('CYCLE GUIDES'),
-            const SizedBox(height: 12),
-            _buildTopicGrid(context, _guides),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHeader() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        RichText(
-          text: TextSpan(
-            children: [
-              TextSpan(
-                text: tr('Wellness '),
-                style: AppTextStyles.serif(
-                  size: 22,
-                  weight: FontWeight.w600,
-                  color: AppColors.accent,
-                ).copyWith(fontStyle: FontStyle.italic),
-              ),
-              TextSpan(
-                text: tr('Saheli'),
-                style: AppTextStyles.serif(
-                  size: 22,
-                  weight: FontWeight.w600,
-                  color: AppColors.primary,
+            if (_searching) ...[
+              const SizedBox(height: 8),
+              TextField(
+                key: const ValueKey('learn-search'),
+                controller: _searchController,
+                autofocus: true,
+                onChanged: (_) => setState(() {}),
+                style: AppTextStyles.sans(size: 14),
+                decoration: InputDecoration(
+                  hintText: tr('Search topics'),
+                  prefixIcon: const Icon(Icons.search, size: 20),
                 ),
               ),
             ],
-          ),
+            const SizedBox(height: 14),
+            _buildFilterChips(),
+            const SizedBox(height: 18),
+            if (_filter == 'PCOS' && showConditions) ...[
+              _conditionCard(
+                'PCOS Guide',
+                'Symptoms, care and a PCOS check',
+                'assets/brand/pcos_uterus.png',
+                () => _openCondition(const PcosScreen()),
+              ),
+              _conditionCard(
+                'Endometriosis Guide',
+                'Learn, detect and get support',
+                'assets/brand/endo_ribbon.png',
+                () => _openCondition(const EndoScreen()),
+              ),
+            ],
+            for (final t in items) _articleCard(context, t),
+            if (_filter == 'All' && showConditions) ...[
+              _conditionCard(
+                'PCOS Guide',
+                'Symptoms, care and a PCOS check',
+                'assets/brand/pcos_uterus.png',
+                () => _openCondition(const PcosScreen()),
+              ),
+              _conditionCard(
+                'Endometriosis Guide',
+                'Learn, detect and get support',
+                'assets/brand/endo_ribbon.png',
+                () => _openCondition(const EndoScreen()),
+              ),
+            ],
+            if (items.isEmpty && !showConditions)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 40),
+                child: Center(
+                  child: Text(
+                    'No topics match your search',
+                    style: AppTextStyles.sans(
+                      size: 13,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ),
+              ),
+          ],
         ),
-        Text(
-          _formattedDate(),
-          style: AppTextStyles.sans(size: 11, color: AppColors.textSecondary),
-        ),
-      ],
-    );
-  }
-
-  Widget _sectionHeading(String text) {
-    return Text(
-      text,
-      style: AppTextStyles.sans(
-        size: 11,
-        weight: FontWeight.w600,
-        color: AppColors.textSecondary,
       ),
     );
   }
 
-  Widget _buildTopicGrid(BuildContext context, List<TopicItem> items) {
-    return Wrap(
-      spacing: 12,
-      runSpacing: 12,
-      children: items.map((topic) {
-        return SizedBox(
-          width: (MediaQuery.of(context).size.width - 20 * 2 - 12) / 2,
-          child: _topicCard(context, topic),
-        );
-      }).toList(),
+  void _openCondition(Widget screen) {
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => ToolPage(child: screen)));
+  }
+
+  Widget _buildHeader() {
+    return SizedBox(
+      height: 48,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          if (Navigator.canPop(context))
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: IconButton(
+                tooltip: tr('Back'),
+                icon: const Icon(Icons.arrow_back_ios_new, size: 18),
+                onPressed: () => Navigator.of(context).maybePop(),
+              ),
+            ),
+          Text(
+            'Learn',
+            style: AppTextStyles.serif(size: 22, weight: FontWeight.w600),
+          ),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: Padding(
+              // Clear of the fixed language pill (top-right).
+              padding: const EdgeInsetsDirectional.only(end: 96),
+              child: IconButton(
+                key: const ValueKey('learn-search-toggle'),
+                tooltip: tr(_searching ? 'Close search' : 'Search'),
+                icon: Icon(_searching ? Icons.close : Icons.search),
+                color: AppColors.textPrimary,
+                onPressed: () => setState(() {
+                  _searching = !_searching;
+                  if (!_searching) _searchController.clear();
+                }),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
-  Widget _topicCard(BuildContext context, TopicItem topic) {
-    return GestureDetector(
+  Widget _buildFilterChips() {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (final f in _filters)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 8),
+              child: _FilterPill(
+                key: ValueKey('learn-filter-$f'),
+                label: f,
+                selected: _filter == f,
+                onTap: () => setState(() => _filter = f),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _articleCard(BuildContext context, TopicItem topic) {
+    final art = _periodArt.contains(topic.title)
+        ? 'assets/brand/learn_drop.png'
+        : 'assets/brand/learn_leaf.png';
+    return _cardShell(
       onTap: () => _showTopicSheet(context, topic),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 14),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: AppColors.cardBorder),
+      image: art,
+      title: topic.title,
+      subtitle: topic.subtitle,
+    );
+  }
+
+  Widget _conditionCard(
+    String title,
+    String subtitle,
+    String image,
+    VoidCallback onTap,
+  ) {
+    return _cardShell(
+      onTap: onTap,
+      image: image,
+      title: title,
+      subtitle: subtitle,
+      contain: true,
+    );
+  }
+
+  Widget _cardShell({
+    required VoidCallback onTap,
+    required String image,
+    required String title,
+    required String subtitle,
+    bool contain = false,
+  }) {
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Material(
+        color: AppColors.paper.withValues(alpha: 0.92),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: const BorderSide(color: AppColors.cardBorder),
         ),
-        child: Column(
-          children: [
-            Text(topic.emoji, style: const TextStyle(fontSize: 26)),
-            const SizedBox(height: 10),
-            Text(
-              topic.title,
-              style: AppTextStyles.sans(
-                size: 13,
-                weight: FontWeight.w700,
-                color: topic.color,
-              ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: SizedBox(
+            height: 112,
+            child: Row(
+              children: [
+                Container(
+                  width: 112,
+                  color: AppColors.blushPink,
+                  child: Image.asset(
+                    image,
+                    fit: contain ? BoxFit.contain : BoxFit.cover,
+                    excludeFromSemantics: true,
+                  ),
+                ),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 14, 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.serif(
+                            size: 16.5,
+                            weight: FontWeight.w600,
+                          ).copyWith(height: 1.2),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.sans(
+                            size: 11.5,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Text(
+                              'Read More',
+                              style: AppTextStyles.sans(
+                                size: 12.5,
+                                weight: FontWeight.w500,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Icon(
+                              rtl ? Icons.arrow_back : Icons.arrow_forward,
+                              size: 14,
+                              color: AppColors.textPrimary,
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 4),
-            Text(
-              topic.subtitle,
-              textAlign: TextAlign.center,
-              style: AppTextStyles.sans(
-                size: 11,
-                color: AppColors.textSecondary,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -654,6 +845,51 @@ class _LearnScreenState extends State<LearnScreen> {
           ).copyWith(height: 1.5),
         ),
       ],
+    );
+  }
+}
+
+/// "All / Cycle / PCOS / Wellness" filter pill: plum when selected.
+class _FilterPill extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _FilterPill({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: selected ? AppColors.plum : AppColors.paper,
+        shape: StadiumBorder(
+          side: BorderSide(
+            color: selected ? AppColors.plum : AppColors.cardBorder,
+          ),
+        ),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
+            child: Text(
+              label,
+              style: AppTextStyles.sans(
+                size: 12.5,
+                weight: FontWeight.w500,
+                color: selected ? Colors.white : AppColors.textPrimary,
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

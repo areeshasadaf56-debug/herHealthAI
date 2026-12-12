@@ -15,8 +15,7 @@ const Map<String, String> _ur = {
   'Your check-in companion': 'آپ کی چیک اِن ساتھی',
   'Take me to': 'مجھے لے جائیں',
   'Dismiss': 'بند کریں',
-  'How have I been feeling this week?':
-      'مجھے ہر ہفتے میں کیسا محسوس ہوتا ہے؟',
+  'How have I been feeling this week?': 'مجھے ہر ہفتے میں کیسا محسوس ہوتا ہے؟',
   'A quick check-in on my sleep and stress':
       'نیند اور ذہنی دباؤ پر فوری چیک اِن',
   'I want to journal about today': 'آج کے بارے میں ڈائری لکھنا چاہتی ہوں',
@@ -34,7 +33,8 @@ const Map<String, String> _ur = {
   // -- Endo symptom checker (Detection tab) --
   // ('Symptom Checker' and 'Score' already exist earlier in the map.)
   'See my results': 'میرا نتیجہ دیکھیں',
-  'Answer all 10 questions to see your result': 'نتیجہ دیکھنے کے لیے تمام 10 سوالات کا جواب دیں',
+  'Answer all 10 questions to see your result':
+      'نتیجہ دیکھنے کے لیے تمام 10 سوالات کا جواب دیں',
   'Worth discussing with a doctor': 'ڈاکٹر سے بات کرنے کے قابل',
   'Some signs — keep tracking': 'کچھ علامات — مسلسل نگرانی کریں',
   'Few typical signs right now': 'اِس وقت کوئی خاص علامت نہیں',
@@ -167,6 +167,15 @@ const Map<String, String> _ur = {
   'Are you sure you want to log out?': 'کیا آپ واقعی لاگ آؤٹ کرنا چاہتی ہیں؟',
   'Close': 'بند کریں',
   'Cancel': 'منسوخ کریں',
+  'More': 'مزید',
+  'Past chats': 'پچھلی چیٹس',
+  'Log period start?': 'ماہواری کا آغاز درج کریں؟',
+  'Log period': 'ماہواری درج کریں',
+  'Unmark this day?': 'اس دن کا نشان ہٹائیں؟',
+  'Unmark': 'نشان ہٹائیں',
+  "You can't log a period start in the future.":
+      'آپ مستقبل کی تاریخ پر ماہواری کا آغاز درج نہیں کر سکتیں۔',
+  'First day of your last period': 'آپ کی پچھلی ماہواری کا پہلا دن',
   'Please enter both email and password.':
       'براہِ کرم ای میل اور پاس ورڈ دونوں درج کریں۔',
   'Please enter a valid email address.':
@@ -941,6 +950,7 @@ final List<(RegExp, String Function(Match))> _patterns = [
   ),
   (RegExp(r'^Days (\d+)–(\d+)$'), (m) => 'دن ${m[1]}–${m[2]}'),
   (RegExp(r'^Day (\d+) \(avg\)$'), (m) => 'دن ${m[1]} (اوسط)'),
+  (RegExp(r'^Day (\d+)$'), (m) => 'دن ${m[1]}'),
   (
     RegExp(r'^(\d+(?:\.\d+)?) (kg|cm|hrs|days)$'),
     (m) => '${m[1]} ${_units[m[2]]}',
@@ -1013,8 +1023,7 @@ final List<(RegExp, String Function(Match))> _patterns = [
     (m) => 'کوڈ دوبارہ بھیجیں (${m[1]} سیکنڈ)',
   ),
   (
-    RegExp(r'^Endo check \((.+?)\) — score (\d+)/(\d+): (.+)$',
-        dotAll: true),
+    RegExp(r'^Endo check \((.+?)\) — score (\d+)/(\d+): (.+)$', dotAll: true),
     (m) =>
         'اینڈو چیک (${translate(m[1]!)}) — اسکور ${m[2]}/${m[3]}: '
         '${translate(m[4]!)}',

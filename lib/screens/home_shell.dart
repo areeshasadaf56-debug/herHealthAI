@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart' hide Text;
 import '../l10n/app_text.dart';
 import '../theme/app_theme.dart';
+import '../theme/botanical.dart';
 import '../widgets/tool_page.dart';
 import 'home_screen.dart';
 import 'ovulation_screen.dart';
@@ -10,17 +11,27 @@ import 'endo_screen.dart';
 import 'learn_screen.dart';
 import 'settings_screen.dart';
 import 'ai_checkin_screen.dart';
+import 'health_diary_screen.dart';
+import 'cycle_data_screen.dart';
 
-// The app's main shell after sign-in: a bottom nav bar switching between
-// the 6 primary tabs. Each tab's screen is kept alive in an IndexedStack
-// so switching tabs doesn't rebuild/reset their state.
+// The app's main shell after sign-in. Five primary destinations -- Home,
+// Learn, Saheli (AI chat), Diary and Profile -- each kept alive in an
+// IndexedStack so switching doesn't rebuild/reset their state.
 //
-// Task 8.1 (Phase 7 navigation decision): PCOS and Endometriosis no
-// longer own tabs. They are opened from Home's "health tools" cards (or
-// the More sheet), and nav hints from the AI chat ("Take me to PCOS")
-// route through _navigateToTab, which pushes them as full-screen tools.
+// Phones get a bottom bar; tablets a slim side rail; desktop / web a
+// labelled side navigation with the wordmark (redesign phase 2).
+//
+// Tools without a tab -- Ovulation (Cycle Tracker), Protection, Cycle
+// Data, PCOS, Endometriosis -- are opened from Home (Quick Actions,
+// Health Tools) and from AI chat nav hints ("Take me to PCOS"), which all
+// route through _navigateToTab and are pushed as full-screen pages.
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
+
+  /// Route name the shell is pushed with. Pushed pages are centred in a
+  /// readable column on wide screens; the shell is the one route that
+  /// must stay full width because it draws its own side navigation.
+  static const String routeName = '/home';
 
   @override
   State<HomeShell> createState() => _HomeShellState();
@@ -44,23 +55,32 @@ class _HomeShellState extends State<HomeShell>
     curve: Curves.easeOutCubic,
   );
 
+  @override
+  void dispose() {
+    _switchController.dispose();
+    super.dispose();
+  }
+
   void _changeTab(int index) {
     if (index == _tabIndex) return;
     setState(() => _tabIndex = index);
     _switchController.forward(from: 0);
   }
 
-  /// Navigate to a specific tab by name, or push a tool that no longer
-  /// has its own tab (PCOS, Endo -- task 8.1). The name map stays the
-  /// single router so AI chat hints ("Take me to PCOS") keep working.
+  /// Navigate to a destination by name: switch tabs, or push a tool that
+  /// has no tab. The name map stays the single router so AI chat hints
+  /// and Home's Quick Actions keep working. Old names ('cycle',
+  /// 'checkin', 'settings') still resolve to their new homes.
   void _navigateToTab(String tabName) {
-    final tabMap = {
+    const tabMap = {
+      'home': 0,
       'cycle': 0,
-      'ovulation': 1,
-      'protection': 2,
-      'learn': 3,
+      'learn': 1,
+      'checkin': 2,
+      'saheli': 2,
+      'diary': 3,
       'settings': 4,
-      'checkin': 5,
+      'profile': 4,
     };
 
     switch (tabName) {
@@ -70,49 +90,75 @@ class _HomeShellState extends State<HomeShell>
       case 'endo':
         _openTool(const EndoScreen());
         return;
+      case 'ovulation':
+        _openTool(
+          const OvulationScreen(),
+          title: 'Cycle Tracker',
+          actions: [
+            Builder(
+              builder: (ctx) => IconButton(
+                tooltip: tr('Cycle data'),
+                icon: const Icon(Icons.calendar_month_outlined),
+                onPressed: () => Navigator.of(ctx).push(
+                  MaterialPageRoute(builder: (_) => const CycleDataScreen()),
+                ),
+              ),
+            ),
+            // Clearance for the fixed language pill (top-right).
+            const SizedBox(width: 100),
+          ],
+        );
+        return;
+      case 'protection':
+        _openTool(const ProtectionScreen(), title: 'Protection');
+        return;
+      case 'cycle_data':
+        Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (_) => const CycleDataScreen()));
+        return;
     }
 
     final newIndex = tabMap[tabName] ?? 0;
     _changeTab(newIndex);
   }
 
-  /// Pushes a tab-less tool (PCOS / Endo) as a full-screen route.
-  void _openTool(Widget tool) {
-    Navigator.of(
-      context,
-    ).push(MaterialPageRoute(builder: (_) => ToolPage(child: tool)));
+  /// Pushes a tab-less tool as a full-screen route. Screens that draw no
+  /// back arrow of their own get a [title] bar with one.
+  void _openTool(Widget tool, {String? title, List<Widget>? actions}) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ToolPage(title: title, actions: actions, child: tool),
+      ),
+    );
   }
 
-  final List<_NavItem> _navItems = [
-    const _NavItem(
-      icon: Icons.nightlight_round,
-      label: 'Cycle',
-      shortLabel: 'Cycle',
+  final List<_NavItem> _navItems = const [
+    _NavItem(
+      icon: Icons.home_outlined,
+      activeIcon: Icons.home_rounded,
+      label: 'Home',
     ),
-    const _NavItem(
-      icon: Icons.egg_outlined,
-      label: 'Ovulation',
-      shortLabel: 'Ovu',
-    ),
-    const _NavItem(
-      icon: Icons.shield_outlined,
-      label: 'Protection',
-      shortLabel: 'Prot',
-    ),
-    const _NavItem(
+    _NavItem(
       icon: Icons.menu_book_outlined,
+      activeIcon: Icons.menu_book_rounded,
       label: 'Learn',
-      shortLabel: 'Learn',
     ),
-    const _NavItem(
-      icon: Icons.settings_outlined,
-      label: 'Settings',
-      shortLabel: 'Set',
+    _NavItem(
+      icon: Icons.spa_outlined,
+      activeIcon: Icons.spa_rounded,
+      label: 'Saheli',
+      lotus: true,
     ),
-    const _NavItem(
-      icon: Icons.favorite_rounded,
-      label: 'Check-in',
-      shortLabel: 'Chat',
+    _NavItem(
+      icon: Icons.edit_note_outlined,
+      activeIcon: Icons.edit_note_rounded,
+      label: 'Diary',
+    ),
+    _NavItem(
+      icon: Icons.person_outline_rounded,
+      activeIcon: Icons.person_rounded,
+      label: 'Profile',
     ),
   ];
 
@@ -121,170 +167,348 @@ class _HomeShellState extends State<HomeShell>
     // Build tabs here in build() so _navigateToTab is available
     final tabs = [
       HomeScreen(onNavigateToTab: _navigateToTab),
-      const OvulationScreen(),
-      const ProtectionScreen(),
       const LearnScreen(),
-      const SettingsScreen(),
       AiCheckinScreen(onNavigateToTab: _navigateToTab),
+      const HealthDiaryScreen(),
+      const SettingsScreen(),
     ];
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        // A tab body with no bounded height renders blank -- the nav bar
-        // still paints, but the content silently collapses to nothing.
-        // SafeArea does not always pass a finite height down (web, and
-        // some parent layouts, hand the body unbounded constraints), so
-        // pin the content to the real viewport height here. This is the
-        // blank-screen fix (ported from e87c7fd) on top of the 6-tab
-        // shell; test/shell_nav_test.dart asserts a non-zero height.
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final availableHeight = constraints.hasBoundedHeight
-                ? constraints.maxHeight
-                : MediaQuery.of(context).size.height;
+    final width = MediaQuery.sizeOf(context).width;
+    final sideNav = width >= AppBreakpoints.medium;
+    final extended = width >= AppBreakpoints.expanded;
 
-            // Task 2.3: content cap. On phones (and anything narrower)
-            // the screens keep filling the available width; on
-            // tablets/desktop the readable column is centered at 640px
-            // instead of stretching edge to edge.
-            return Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 640),
-                child: SizedBox(
-                  height: availableHeight,
-                  width: double.infinity,
-                  child: FadeTransition(
-                    opacity: Tween<double>(
-                      begin: 0.55,
-                      end: 1.0,
+    final body = SafeArea(
+      // A tab body with no bounded height renders blank -- the nav bar
+      // still paints, but the content silently collapses to nothing.
+      // SafeArea does not always pass a finite height down (web, and
+      // some parent layouts, hand the body unbounded constraints), so
+      // pin the content to the real viewport height here. This is the
+      // blank-screen fix (ported from e87c7fd); test/shell_nav_test.dart
+      // asserts a non-zero height.
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final availableHeight = constraints.hasBoundedHeight
+              ? constraints.maxHeight
+              : MediaQuery.of(context).size.height;
+
+          // Readable column: phones fill the width; wider screens
+          // centre the content instead of stretching it edge to edge.
+          return Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: extended ? 820 : 680),
+              child: SizedBox(
+                height: availableHeight,
+                width: double.infinity,
+                child: FadeTransition(
+                  opacity: Tween<double>(
+                    begin: 0.55,
+                    end: 1.0,
+                  ).animate(_switchAnimation),
+                  child: SlideTransition(
+                    position: Tween<Offset>(
+                      begin: const Offset(0, 0.012),
+                      end: Offset.zero,
                     ).animate(_switchAnimation),
-                    child: SlideTransition(
-                      position: Tween<Offset>(
-                        begin: const Offset(0, 0.012),
-                        end: Offset.zero,
-                      ).animate(_switchAnimation),
-                      child: IndexedStack(index: _tabIndex, children: tabs),
-                    ),
+                    child: IndexedStack(index: _tabIndex, children: tabs),
                   ),
                 ),
               ),
-            );
-          },
+            ),
+          );
+        },
+      ),
+    );
+
+    if (sideNav) {
+      return Scaffold(
+        backgroundColor: Colors.transparent,
+        body: Row(
+          children: [
+            _SideNav(
+              items: _navItems,
+              selected: _tabIndex,
+              extended: extended,
+              onSelect: _changeTab,
+            ),
+            Expanded(child: body),
+          ],
+        ),
+      );
+    }
+
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: body,
+      bottomNavigationBar: _BottomNav(
+        items: _navItems,
+        selected: _tabIndex,
+        onSelect: _changeTab,
+      ),
+    );
+  }
+}
+
+/// Phone bottom bar: ivory paper, plum active icon with a small gold
+/// petal mark above it.
+class _BottomNav extends StatelessWidget {
+  final List<_NavItem> items;
+  final int selected;
+  final ValueChanged<int> onSelect;
+
+  const _BottomNav({
+    required this.items,
+    required this.selected,
+    required this.onSelect,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.paper,
+        border: Border(top: BorderSide(color: AppColors.cardBorder)),
+        boxShadow: AppShadows.soft,
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(6, 2, 6, 6),
+          child: Row(
+            children: List.generate(items.length, (i) {
+              return Expanded(
+                child: _NavButton(
+                  item: items[i],
+                  active: selected == i,
+                  onTap: () => onSelect(i),
+                ),
+              );
+            }),
+          ),
         ),
       ),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          border: Border(top: BorderSide(color: AppColors.cardBorder)),
+    );
+  }
+}
+
+class _NavButton extends StatelessWidget {
+  final _NavItem item;
+  final bool active;
+  final VoidCallback onTap;
+
+  const _NavButton({
+    required this.item,
+    required this.active,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final color = active ? AppColors.plum : AppColors.textSecondary;
+    // Task 2.4: screen readers get the full tab name and a
+    // button+selected state, not a raw icon glyph.
+    return Semantics(
+      key: ValueKey('nav-${item.label}'),
+      button: true,
+      selected: active,
+      label: item.label,
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _PetalMark(visible: active),
+            const SizedBox(height: 6),
+            AnimatedScale(
+              scale: active ? 1.08 : 1.0,
+              duration: const Duration(milliseconds: 180),
+              curve: Curves.easeOut,
+              child: SizedBox(
+                height: 24,
+                child: item.lotus
+                    ? Center(child: LotusMark(size: 26, color: color))
+                    : Icon(
+                        active ? item.activeIcon : item.icon,
+                        size: 23,
+                        color: color,
+                      ),
+              ),
+            ),
+            const SizedBox(height: 4),
+            // 11sp is the app's readable floor for text (task 2.7).
+            Text(
+              item.label,
+              style: AppTextStyles.sans(
+                size: 11.5,
+                weight: active ? FontWeight.w600 : FontWeight.w500,
+                color: color,
+              ),
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            const SizedBox(height: 4),
+          ],
         ),
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: SafeArea(
-          top: false,
-          // Same 640px cap as the body so the nav row doesn't smear one
-          // item into every corner of a desktop window.
-          //
-          // heightFactor: 1.0 is load-bearing. A bare Center expands to
-          // the biggest allowed size, and Scaffold hands the bottom bar
-          // a full-height bound -- so the bar grew to the whole screen
-          // and squeezed the body to 0px (the blank-screen bug).
-          // Shrink-wrapping the height keeps the bar as tall as its row.
-          child: Center(
-            heightFactor: 1.0,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 640),
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  // Phones (6 tabs in ~360dp) only fit the short labels;
-                  // tablets/desktop have room for the full tab name.
-                  final perItem = constraints.maxWidth / _navItems.length;
-                  final showFullLabel = perItem >= 78;
-                  return Row(
-                    children: List.generate(_navItems.length, (i) {
-                      final item = _navItems[i];
-                      final active = _tabIndex == i;
-                      return Expanded(
-                        // Task 2.4: screen readers get the FULL tab name and
-                        // a button+selected state, not a raw icon glyph.
-                        child: Semantics(
-                          key: ValueKey('nav-${item.shortLabel}'),
-                          button: true,
-                          selected: active,
-                          label: item.label,
-                          child: GestureDetector(
-                            onTap: () => _changeTab(i),
-                            behavior: HitTestBehavior.opaque,
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 3,
-                                vertical: 6,
-                              ),
-                              child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 200),
-                                curve: Curves.easeOut,
-                                // 7px vertical padding + 20px icon + 4px gap +
-                                // 14px label + another 7px = ~66dp tall item,
-                                // comfortably above the 48dp minimum.
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 7,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: active
-                                      ? AppColors.primary.withValues(
-                                          alpha: 0.10,
-                                        )
-                                      : Colors.transparent,
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    AnimatedScale(
-                                      scale: active ? 1.12 : 1.0,
-                                      duration: const Duration(
-                                        milliseconds: 180,
-                                      ),
-                                      curve: Curves.easeOut,
-                                      child: Icon(
-                                        item.icon,
-                                        size: 20,
-                                        color: active
-                                            ? AppColors.primary
-                                            : AppColors.textSecondary,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    // 11sp is the app's readable floor for
-                                    // text (task 2.7); this label was 7.5sp.
-                                    Text(
-                                      showFullLabel
-                                          ? item.label
-                                          : item.shortLabel,
-                                      style: AppTextStyles.sans(
-                                        size: 11,
-                                        weight: active
-                                            ? FontWeight.w600
-                                            : FontWeight.w500,
-                                        color: active
-                                            ? AppColors.primary
-                                            : AppColors.textSecondary,
-                                      ),
-                                      textAlign: TextAlign.center,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ],
-                                ),
-                              ),
+      ),
+    );
+  }
+}
+
+/// The small gold petal that marks the active destination.
+class _PetalMark extends StatelessWidget {
+  final bool visible;
+  const _PetalMark({required this.visible});
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedOpacity(
+      opacity: visible ? 1 : 0,
+      duration: const Duration(milliseconds: 200),
+      child: Container(
+        width: 22,
+        height: 4,
+        decoration: const BoxDecoration(
+          color: AppColors.highlight,
+          borderRadius: BorderRadius.vertical(bottom: Radius.circular(6)),
+        ),
+      ),
+    );
+  }
+}
+
+/// Tablet rail / desktop side navigation.
+class _SideNav extends StatelessWidget {
+  final List<_NavItem> items;
+  final int selected;
+  final bool extended;
+  final ValueChanged<int> onSelect;
+
+  const _SideNav({
+    required this.items,
+    required this.selected,
+    required this.extended,
+    required this.onSelect,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: extended ? 232 : 92,
+      decoration: BoxDecoration(
+        color: AppColors.paper.withValues(alpha: 0.92),
+        border: BorderDirectional(end: BorderSide(color: AppColors.cardBorder)),
+      ),
+      child: SafeArea(
+        child: Column(
+          crossAxisAlignment: extended
+              ? CrossAxisAlignment.start
+              : CrossAxisAlignment.center,
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(extended ? 24 : 0, 28, 16, 28),
+              child: extended
+                  ? Row(
+                      children: [
+                        const LotusMark(size: 30),
+                        const SizedBox(width: 10),
+                        Flexible(
+                          child: Text(
+                            'Wellness Saheli',
+                            style: AppTextStyles.serif(
+                              size: 20,
+                              color: AppColors.plum,
                             ),
                           ),
                         ),
-                      );
-                    }),
-                  );
-                },
+                      ],
+                    )
+                  : const LotusMark(size: 32),
+            ),
+            for (var i = 0; i < items.length; i++)
+              _SideNavButton(
+                item: items[i],
+                active: selected == i,
+                extended: extended,
+                onTap: () => onSelect(i),
               ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SideNavButton extends StatelessWidget {
+  final _NavItem item;
+  final bool active;
+  final bool extended;
+  final VoidCallback onTap;
+
+  const _SideNavButton({
+    required this.item,
+    required this.active,
+    required this.extended,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final color = active ? AppColors.plum : AppColors.textSecondary;
+    final icon = item.lotus
+        ? LotusMark(size: 24, color: color)
+        : Icon(active ? item.activeIcon : item.icon, size: 22, color: color);
+    return Semantics(
+      key: ValueKey('nav-${item.label}'),
+      button: true,
+      selected: active,
+      label: item.label,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+        child: Material(
+          color: active ? AppColors.blushPink : Colors.transparent,
+          shape: StadiumBorder(
+            side: active
+                ? BorderSide(color: AppColors.highlight.withValues(alpha: 0.6))
+                : BorderSide.none,
+          ),
+          child: InkWell(
+            customBorder: const StadiumBorder(),
+            onTap: onTap,
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: extended ? 16 : 0,
+                vertical: extended ? 12 : 10,
+              ),
+              child: extended
+                  ? Row(
+                      children: [
+                        SizedBox(width: 26, child: Center(child: icon)),
+                        const SizedBox(width: 14),
+                        Text(
+                          item.label,
+                          style: AppTextStyles.sans(
+                            size: 14.5,
+                            weight: active ? FontWeight.w600 : FontWeight.w500,
+                            color: color,
+                          ),
+                        ),
+                      ],
+                    )
+                  : Column(
+                      children: [
+                        icon,
+                        const SizedBox(height: 4),
+                        Text(
+                          item.label,
+                          style: AppTextStyles.sans(
+                            size: 11,
+                            weight: active ? FontWeight.w600 : FontWeight.w500,
+                            color: color,
+                          ),
+                        ),
+                      ],
+                    ),
             ),
           ),
         ),
@@ -295,11 +519,13 @@ class _HomeShellState extends State<HomeShell>
 
 class _NavItem {
   final IconData icon;
+  final IconData activeIcon;
   final String label;
-  final String shortLabel;
+  final bool lotus;
   const _NavItem({
     required this.icon,
+    required this.activeIcon,
     required this.label,
-    required this.shortLabel,
+    this.lotus = false,
   });
 }

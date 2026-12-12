@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart' hide Text;
 import '../l10n/app_text.dart';
 import '../theme/app_theme.dart';
-import '../utils/app_dates.dart';
+import '../widgets/editorial.dart';
 import '../services/pcos_api_service.dart';
 import '../services/api_error.dart';
 import '../models/health_profile.dart';
@@ -33,6 +33,7 @@ class PcosScreen extends StatefulWidget {
 }
 
 class _PcosScreenState extends State<PcosScreen> {
+  final GlobalKey _tabsKey = GlobalKey();
   int _activeTab = 0;
 
   // ---- Detection form state ----
@@ -143,7 +144,6 @@ class _PcosScreenState extends State<PcosScreen> {
     super.dispose();
   }
 
-  String _formattedDate() => formatShortDateStamp(DateTime.now());
 
   @override
   Widget build(BuildContext context) {
@@ -154,8 +154,12 @@ class _PcosScreenState extends State<PcosScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _buildHeader(context),
-            const SizedBox(height: 20),
-            _buildTabs(),
+            const SizedBox(height: 12),
+            _heroCard(),
+            const SizedBox(height: 26),
+            _buildCommonSymptoms(context),
+            const SizedBox(height: 26),
+            KeyedSubtree(key: _tabsKey, child: _buildTabs()),
             const SizedBox(height: 20),
             if (_activeTab == 0)
               AppSwitcher(
@@ -181,50 +185,9 @@ class _PcosScreenState extends State<PcosScreen> {
   }
 
   Widget _buildHeader(BuildContext context) {
-    return Row(
-      children: [
-        // Task 8.1: this screen is pushed as a full-screen tool now, so
-        // it carries its own back affordance when it can pop.
-        if (Navigator.canPop(context)) ...[
-          IconButton(
-            tooltip: tr('Back'),
-            padding: EdgeInsets.zero,
-            visualDensity: VisualDensity.compact,
-            color: AppColors.textSecondary,
-            icon: const Icon(Icons.arrow_back_ios_new, size: 18),
-            onPressed: () => Navigator.of(context).pop(),
-          ),
-          const SizedBox(width: 2),
-        ],
-        RichText(
-          text: TextSpan(
-            children: [
-              TextSpan(
-                text: tr('Wellness '),
-                style: AppTextStyles.serif(
-                  size: 22,
-                  weight: FontWeight.w600,
-                  color: AppColors.accent,
-                ).copyWith(fontStyle: FontStyle.italic),
-              ),
-              TextSpan(
-                text: tr('Saheli'),
-                style: AppTextStyles.serif(
-                  size: 22,
-                  weight: FontWeight.w600,
-                  color: AppColors.primary,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const Spacer(),
-        Text(
-          _formattedDate(),
-          style: AppTextStyles.sans(size: 11, color: AppColors.textSecondary),
-        ),
-      ],
-    );
+    // Task 8.1: pushed as a full-screen tool, so the title bar carries
+    // its own back arrow when the route can pop.
+    return const ScreenTitleBar(title: 'PCOS');
   }
 
   Widget _buildTabs() {
@@ -285,8 +248,6 @@ class _PcosScreenState extends State<PcosScreen> {
   // =========================================================
   List<Widget> _buildInformationTab() {
     return [
-      _heroCard(),
-      const SizedBox(height: 24),
       _sectionLabel('WHAT IS PCOS?'),
       const SizedBox(height: 12),
       PcosCard(
@@ -1341,10 +1302,7 @@ class _PcosScreenState extends State<PcosScreen> {
           Text(
             'Model: ${result.modelUsed}'
             '${result.modelAccuracy == null ? '' : ' · development accuracy ${(result.modelAccuracy! * 100).toStringAsFixed(1)}%'}',
-            style: AppTextStyles.sans(
-              size: 10,
-              color: AppColors.textSecondary,
-            ),
+            style: AppTextStyles.sans(size: 10, color: AppColors.textSecondary),
           ),
         ],
       ),
@@ -1519,40 +1477,113 @@ class _PcosScreenState extends State<PcosScreen> {
   }
 
   Widget _heroCard() {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
+    return const IllustratedHero(
+      headline: 'Understand.\nManage. Thrive.',
+      body:
+          'Polycystic Ovary Syndrome (PCOS) is a hormonal condition that '
+          'affects your periods, ovulation and overall health, affecting '
+          'nearly 1 in 10 people with ovaries.',
+      imageAsset: 'assets/brand/pcos_uterus.png',
+    );
+  }
+
+  /// "Common Symptoms" rows from the design. Each opens a short sheet
+  /// with what the symptom means in PCOS, then points to the full guide.
+  static const _commonSymptoms = <(IconData, String, String)>[
+    (
+      Icons.event_busy_outlined,
+      'Irregular periods',
+      'Infrequent, irregular, or prolonged periods. Some people have fewer '
+          'than 8 cycles per year.',
+    ),
+    (
+      Icons.face_retouching_natural_outlined,
+      'Hormonal acne',
+      'Higher androgen levels can cause persistent acne, often along the '
+          'jawline, chin and upper neck.',
+    ),
+    (
+      Icons.auto_fix_high_outlined,
+      'Excess hair growth',
+      'Elevated androgens can cause excess facial or body hair '
+          '(hirsutism), and sometimes thinning hair on the scalp.',
+    ),
+    (
+      Icons.monitor_weight_outlined,
+      'Weight changes',
+      'Weight gain, difficulty losing weight, fatigue and sugar cravings, '
+          'often linked to insulin resistance.',
+    ),
+  ];
+
+  Widget _buildCommonSymptoms(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SectionHeader(title: 'Common Symptoms'),
+        const SizedBox(height: 12),
+        for (final (icon, label, body) in _commonSymptoms)
+          ChevronRow(
+            icon: icon,
+            label: label,
+            onTap: () => _showSymptomSheet(context, label, body),
+          ),
+      ],
+    );
+  }
+
+  void _showSymptomSheet(BuildContext context, String title, String body) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.paper,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      child: Column(
-        children: [
-          Container(
-            width: 56,
-            height: 56,
-            decoration: const BoxDecoration(
-              shape: BoxShape.circle,
-              color: Colors.white,
-            ),
-            child: const Center(
-              child: Text('🎗️', style: TextStyle(fontSize: 24)),
-            ),
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 20, 24, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: AppTextStyles.serif(size: 22)),
+              const SizedBox(height: 10),
+              Text(
+                body,
+                style: AppTextStyles.sans(
+                  size: 14,
+                  color: AppColors.textSecondary,
+                ).copyWith(height: 1.55),
+              ),
+              const SizedBox(height: 18),
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: SoftPillButton(
+                  label: 'Read the full guide',
+                  onPressed: () {
+                    Navigator.of(sheetContext).pop();
+                    setState(() => _activeTab = 0);
+                    _scrollToTabs();
+                  },
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 14),
-          Text('PCOS Guide', style: AppTextStyles.serif(size: 19)),
-          const SizedBox(height: 8),
-          Text(
-            'Polycystic Ovary Syndrome — a hormonal and metabolic condition affecting people with ovaries, affecting nearly 1 in 10.',
-            textAlign: TextAlign.center,
-            style: AppTextStyles.sans(
-              size: 12,
-              color: AppColors.textSecondary,
-            ).copyWith(height: 1.5),
-          ),
-        ],
+        ),
       ),
     );
+  }
+
+  void _scrollToTabs() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ctx = _tabsKey.currentContext;
+      if (ctx == null) return;
+      Scrollable.ensureVisible(
+        ctx,
+        duration: const Duration(milliseconds: 450),
+        curve: Curves.easeOutCubic,
+      );
+    });
   }
 }
 

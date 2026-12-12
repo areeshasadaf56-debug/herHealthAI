@@ -59,15 +59,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final cycle = context.watch<CycleProvider>();
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Settings', style: AppTextStyles.serif(size: 22)),
-              const SizedBox(height: 20),
+              SizedBox(
+                height: 48,
+                child: Center(
+                  child: Text(
+                    'Settings',
+                    style: AppTextStyles.serif(
+                      size: 22,
+                      weight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
               _profileCard(),
 
               const SizedBox(height: 20),
@@ -204,61 +215,101 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  /// Profile header from the design: plum initial avatar, name, and a
+  /// "View Profile" link to the health profile editor. Tapping the name
+  /// still edits it, as before.
   Widget _profileCard() {
-    return GestureDetector(
-      onTap: () => _showEditNameDialog(context),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.cardBorder),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 56,
-              height: 56,
-              decoration: const BoxDecoration(
-                color: AppColors.cardBorder,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.person_outline,
-                color: AppColors.textSecondary,
-                size: 28,
+    final initial = _userName.trim().isEmpty || _userName == 'Your Name'
+        ? '♡'
+        : _userName.trim()[0].toUpperCase();
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.paper.withValues(alpha: 0.92),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: AppColors.cardBorder),
+        boxShadow: AppShadows.soft,
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 60,
+            height: 60,
+            decoration: BoxDecoration(
+              gradient: AppColors.heroGradient,
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: AppColors.highlight.withValues(alpha: 0.7),
               ),
             ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    _userName,
-                    style: AppTextStyles.sans(
-                      size: 15,
-                      weight: FontWeight.w600,
+            alignment: Alignment.center,
+            child: Text(
+              initial,
+              style: AppTextStyles.serif(size: 26, color: Colors.white),
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Semantics(
+                  button: true,
+                  label: tr('Edit Name'),
+                  child: GestureDetector(
+                    onTap: () => _showEditNameDialog(context),
+                    child: Text(
+                      _userName,
+                      style: AppTextStyles.serif(
+                        size: 20,
+                        weight: FontWeight.w600,
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Edit Profile',
-                    style: AppTextStyles.sans(
-                      size: 11,
-                      color: AppColors.textSecondary,
+                ),
+                const SizedBox(height: 4),
+                InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const ProfileEditScreen(),
                     ),
                   ),
-                ],
-              ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'View Profile',
+                          style: AppTextStyles.sans(
+                            size: 12.5,
+                            weight: FontWeight.w500,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        Icon(
+                          rtl ? Icons.arrow_back : Icons.arrow_forward,
+                          size: 14,
+                          color: AppColors.textPrimary,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
-            const Icon(
-              Icons.chevron_right,
-              color: AppColors.textSecondary,
-              size: 20,
-            ),
-          ],
-        ),
+          ),
+          IconButton(
+            tooltip: tr('Edit Name'),
+            onPressed: () => _showEditNameDialog(context),
+            icon: const Icon(Icons.edit_outlined, size: 20),
+            color: AppColors.textSecondary,
+          ),
+        ],
       ),
     );
   }
@@ -338,28 +389,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
         onTap: onTap,
         child: Container(
           margin: const EdgeInsets.only(bottom: 10),
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
           decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(12),
+            color: AppColors.paper.withValues(alpha: 0.92),
+            borderRadius: BorderRadius.circular(16),
             border: Border.all(color: AppColors.cardBorder),
+            boxShadow: AppShadows.soft,
           ),
           child: Row(
             children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: AppColors.blush,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(icon, size: 20, color: AppColors.primary),
-              ),
-              const SizedBox(width: 12),
+              Icon(icon, size: 21, color: AppColors.primary),
+              const SizedBox(width: 16),
               Expanded(
                 child: Text(
                   title,
-                  style: AppTextStyles.sans(size: 14, weight: FontWeight.w600),
+                  style: AppTextStyles.sans(size: 14, weight: FontWeight.w500),
                 ),
               ),
               if (value.isNotEmpty) ...[
@@ -372,10 +416,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 const SizedBox(width: 6),
               ],
-              const Icon(
-                Icons.chevron_right,
-                color: AppColors.textSecondary,
-                size: 20,
+              Icon(
+                Directionality.of(context) == TextDirection.rtl
+                    ? Icons.chevron_left
+                    : Icons.chevron_right,
+                color: AppColors.textPrimary,
+                size: 22,
               ),
             ],
           ),
@@ -394,12 +440,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
+        color: AppColors.paper.withValues(alpha: 0.92),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.cardBorder),
+        boxShadow: AppShadows.soft,
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         onTap: () => context.read<CycleProvider>().toggleReminders(
           !cycle.remindersEnabled,
         ),
@@ -407,23 +454,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
           toggled: cycle.remindersEnabled,
           label: 'Reminders',
           child: Padding(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             child: Row(
               children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: AppColors.blush,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(
-                    Icons.notifications_outlined,
-                    size: 20,
-                    color: AppColors.primary,
-                  ),
+                const Icon(
+                  Icons.notifications_outlined,
+                  size: 21,
+                  color: AppColors.primary,
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 16),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -480,7 +519,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           style: AppTextStyles.sans(
             size: 14,
             weight: FontWeight.w600,
-            color: const Color(0xFFE57373),
+            // Darker red: the old #E57373 on pink failed contrast (2.6:1).
+            color: const Color(0xFFC62828),
           ),
         ),
       ),

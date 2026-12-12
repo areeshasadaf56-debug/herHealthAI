@@ -151,7 +151,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     final emailText = _emailController.text.trim();
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
@@ -170,6 +170,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   ),
                   child: const Icon(
                     Icons.arrow_back,
+                    semanticLabel: 'Back',
                     size: 18,
                     color: AppColors.textPrimary,
                   ),
@@ -283,6 +284,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   hint: 'At least 6 characters',
                   obscureText: _obscurePassword,
                   suffixIcon: IconButton(
+                    tooltip: _obscurePassword
+                        ? 'Show password'
+                        : 'Hide password',
                     icon: Icon(
                       _obscurePassword
                           ? Icons.visibility_off

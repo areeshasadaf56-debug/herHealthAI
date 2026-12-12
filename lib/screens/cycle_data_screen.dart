@@ -31,23 +31,22 @@ class _CycleDataScreenState extends State<CycleDataScreen> {
   String _formatDate(DateTime date) => formatShortDate(date);
 
   Future<void> _pickLastPeriodStart() async {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final first = today.subtract(const Duration(days: 365));
+    // The picker asserts that initialDate sits inside [firstDate,
+    // lastDate]. A stored start can be outside it (an old date, or a
+    // future one saved by an earlier build), so clamp before opening.
+    var initial = _lastPeriodStart ?? today;
+    if (initial.isAfter(today)) initial = today;
+    if (initial.isBefore(first)) initial = first;
     final picked = await showDatePicker(
       context: context,
       // Task 3.2: nothing recorded yet -> open the picker on today.
-      initialDate: _lastPeriodStart ?? DateTime.now(),
-      firstDate: DateTime.now().subtract(const Duration(days: 365)),
-      lastDate: DateTime.now(),
-      builder: (context, child) {
-        return Theme(
-          data: ThemeData.dark().copyWith(
-            colorScheme: ColorScheme.dark(
-              primary: AppColors.primary,
-              surface: AppColors.surface,
-            ),
-          ),
-          child: child!,
-        );
-      },
+      initialDate: initial,
+      firstDate: first,
+      lastDate: today,
+      helpText: 'First day of your last period',
     );
     if (picked != null && mounted) {
       setState(() => _lastPeriodStart = picked);
@@ -58,7 +57,7 @@ class _CycleDataScreenState extends State<CycleDataScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
@@ -190,6 +189,7 @@ class _CycleDataScreenState extends State<CycleDataScreen> {
             ),
             child: const Icon(
               Icons.arrow_back,
+              semanticLabel: 'Back',
               size: 18,
               color: AppColors.textPrimary,
             ),

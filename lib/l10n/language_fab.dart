@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'language_provider.dart';
+import '../theme/app_theme.dart';
 
 /// A fixed "EN | اردو" pill pinned to the top-right of EVERY screen.
 ///
@@ -31,12 +32,14 @@ class LanguageFab extends StatelessWidget {
           height: 30,
           padding: const EdgeInsets.all(2.5),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.97),
+            color: AppColors.paper.withValues(alpha: 0.97),
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFFF1D3DF)),
+            border: Border.all(
+              color: AppColors.highlight.withValues(alpha: 0.45),
+            ),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFF912260).withValues(alpha: 0.18),
+                color: AppColors.plum.withValues(alpha: 0.18),
                 blurRadius: 10,
                 offset: const Offset(0, 3),
               ),
@@ -67,7 +70,7 @@ class LanguageFab extends StatelessWidget {
         curve: Curves.easeOut,
         padding: const EdgeInsets.symmetric(horizontal: 11),
         decoration: BoxDecoration(
-          color: active ? const Color(0xFF912260) : Colors.transparent,
+          color: active ? AppColors.plum : Colors.transparent,
           borderRadius: BorderRadius.circular(15),
         ),
         child: Center(
@@ -76,7 +79,7 @@ class LanguageFab extends StatelessWidget {
             style: TextStyle(
               fontSize: 12.5,
               fontWeight: FontWeight.w700,
-              color: active ? Colors.white : const Color(0xFF7D4A65),
+              color: active ? Colors.white : AppColors.textSecondary,
               height: 1.0,
               textBaseline: TextBaseline.alphabetic,
               fontFamilyFallback: const ['Noto Naskh Arabic', 'sans-serif'],

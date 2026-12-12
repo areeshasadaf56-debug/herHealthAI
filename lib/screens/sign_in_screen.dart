@@ -73,7 +73,10 @@ class _SignInScreenState extends State<SignInScreen> {
 
     Navigator.pushAndRemoveUntil(
       context,
-      MaterialPageRoute(builder: (context) => const HomeShell()),
+      MaterialPageRoute(
+        settings: const RouteSettings(name: HomeShell.routeName),
+        builder: (context) => const HomeShell(),
+      ),
       (route) => false,
     );
   }
@@ -81,7 +84,7 @@ class _SignInScreenState extends State<SignInScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
@@ -155,6 +158,7 @@ class _SignInScreenState extends State<SignInScreen> {
                 hint: 'Enter your password',
                 obscureText: _obscurePassword,
                 suffixIcon: IconButton(
+                  tooltip: _obscurePassword ? 'Show password' : 'Hide password',
                   icon: Icon(
                     _obscurePassword ? Icons.visibility_off : Icons.visibility,
                     size: 18,

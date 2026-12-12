@@ -8,7 +8,7 @@ class AboutScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
@@ -82,6 +82,7 @@ class AboutScreen extends StatelessWidget {
             ),
             child: const Icon(
               Icons.arrow_back,
+              semanticLabel: 'Back',
               size: 18,
               color: AppColors.textPrimary,
             ),

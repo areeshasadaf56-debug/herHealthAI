@@ -1,23 +1,39 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
-import '../theme/app_theme.dart';
+import '../l10n/app_text.dart';
 
 /// A full-screen page for a tool that has no bottom-nav tab.
 ///
-/// Task 8.1 (Phase 7 navigation decision): PCOS and Endometriosis lost
-/// their tabs, so they are pushed as routes instead. Those screens are
-/// written as tab content -- they draw their own branded header and
-/// scroll body rather than a Scaffold -- so this wrapper supplies the
-/// page Scaffold (background + a route the system back gesture can
-/// pop). The screens add their own back arrow in the header when they
-/// can pop.
+/// PCOS, Endometriosis, Ovulation (Cycle Tracker) and Protection are
+/// pushed as routes. Those screens are written as tab content -- they
+/// draw their own header and scroll body rather than a Scaffold -- so
+/// this wrapper supplies the page Scaffold (a route the system back
+/// gesture can pop). PCOS and Endo add their own back arrow in the
+/// header when they can pop; for the others pass [title] to get a slim
+/// app bar with a back arrow and the page title.
 class ToolPage extends StatelessWidget {
   final Widget child;
+  final String? title;
+  final List<Widget>? actions;
 
-  const ToolPage({super.key, required this.child});
+  const ToolPage({super.key, required this.child, this.title, this.actions});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(backgroundColor: AppColors.background, body: child);
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: title == null
+          ? null
+          : AppBar(
+              leading: IconButton(
+                tooltip: tr('Back'),
+                icon: const Icon(Icons.arrow_back_ios_new, size: 18),
+                onPressed: () => Navigator.of(context).maybePop(),
+              ),
+              title: Text(title!),
+              actions: actions,
+            ),
+      body: child,
+    );
   }
 }

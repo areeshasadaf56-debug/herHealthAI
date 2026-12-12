@@ -148,7 +148,10 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
     }
     Navigator.pushAndRemoveUntil(
       context,
-      MaterialPageRoute(builder: (context) => const HomeShell()),
+      MaterialPageRoute(
+        settings: const RouteSettings(name: HomeShell.routeName),
+        builder: (context) => const HomeShell(),
+      ),
       (route) => false,
     );
   }
@@ -174,7 +177,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
@@ -193,6 +196,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                   ),
                   child: const Icon(
                     Icons.arrow_back,
+                    semanticLabel: 'Back',
                     size: 18,
                     color: AppColors.textPrimary,
                   ),
