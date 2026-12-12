@@ -90,6 +90,7 @@ flutter:
   # need the network for fonts.
   assets:
     - assets/brand/mark.png
+    - assets/brand/hero_lady.png
     - assets/fonts/Montserrat-Bold.ttf
     - assets/fonts/Montserrat-Medium.ttf
     - assets/fonts/Montserrat-Regular.ttf
