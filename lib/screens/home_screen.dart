@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart' hide Text;
 import '../l10n/app_text.dart';
+import '../l10n/language_switch.dart';
 import '../config/disclosures.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
@@ -269,8 +270,8 @@ class _HomeScreenState extends State<HomeScreen> {
             overflow: TextOverflow.ellipsis,
           ),
         ),
-        // Leaves room for the floating EN / Urdu switch.
-        const SizedBox(width: 112),
+        const SizedBox(width: 8),
+        const LanguageSwitch(),
       ],
     );
   }
@@ -559,8 +560,14 @@ class _HomeScreenState extends State<HomeScreen> {
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(
-                'You most often felt ${topMood.key.split(' ').skip(1).join(' ').toLowerCase()} '
-                '(${topMood.value} of $loggedDays logged days).',
+                tr('You most often felt {mood} ({n} of {total} logged days).', {
+                  'mood': () {
+                    final word = topMood.key.split(' ').skip(1).join(' ');
+                    return isUrdu ? tr(word) : word.toLowerCase();
+                  }(),
+                  'n': topMood.value,
+                  'total': loggedDays,
+                }),
                 style: AppTextStyles.sans(
                   size: 12.5,
                   color: AppColors.textPrimary,
@@ -569,7 +576,17 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           if (topSymptoms.isNotEmpty)
             Text(
-              'Most reported: ${topSymptoms.take(3).map((e) => '${e.key} (${e.value}x)').join(', ')}.',
+              tr('Most reported: {list}.', {
+                'list': topSymptoms
+                    .take(3)
+                    .map(
+                      (e) => tr('{name} ({n}x)', {
+                        'name': tr(e.key),
+                        'n': e.value,
+                      }),
+                    )
+                    .join(isUrdu ? '، ' : ', '),
+              }),
               style: AppTextStyles.sans(
                 size: 12.5,
                 color: AppColors.textPrimary,

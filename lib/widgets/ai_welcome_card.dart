@@ -271,7 +271,7 @@ class _HeroGreeting extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '${tr(greeting)},',
+                        '${tr(greeting)}${isUrdu ? '،' : ','}',
                         style: AppTextStyles.display(
                           size: 26,
                           color: Colors.white,

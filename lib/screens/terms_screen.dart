@@ -70,9 +70,9 @@ class TermsScreen extends StatelessWidget {
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: AppColors.cardBorder),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.arrow_back,
-              semanticLabel: 'Back',
+              semanticLabel: tr('Back'),
               size: 18,
               color: AppColors.textPrimary,
             ),

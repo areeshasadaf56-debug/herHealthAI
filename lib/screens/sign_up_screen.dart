@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart' hide Text;
 import '../l10n/app_text.dart';
+import '../l10n/language_switch.dart';
 import 'package:provider/provider.dart';
 import '../providers/cycle_provider.dart';
 import '../theme/app_theme.dart';
@@ -130,23 +131,29 @@ class _SignUpScreenState extends State<SignUpScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              GestureDetector(
-                onTap: () => Navigator.pop(context),
-                child: Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppColors.cardBorder),
+              Row(
+                children: [
+                  GestureDetector(
+                    onTap: () => Navigator.pop(context),
+                    child: Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: AppColors.cardBorder),
+                      ),
+                      child: Icon(
+                        Icons.arrow_back,
+                        semanticLabel: tr('Back'),
+                        size: 18,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
                   ),
-                  child: const Icon(
-                    Icons.arrow_back,
-                    semanticLabel: 'Back',
-                    size: 18,
-                    color: AppColors.textPrimary,
-                  ),
-                ),
+                  const Spacer(),
+                  const LanguageSwitch(),
+                ],
               ),
               const SizedBox(height: 24),
               Text('Create Account', style: AppTextStyles.serif(size: 24)),
@@ -187,7 +194,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 hint: 'At least 6 characters',
                 obscureText: _obscurePassword,
                 suffixIcon: IconButton(
-                  tooltip: _obscurePassword ? 'Show password' : 'Hide password',
+                  tooltip: tr(
+                    _obscurePassword ? 'Show password' : 'Hide password',
+                  ),
                   icon: Icon(
                     _obscurePassword ? Icons.visibility_off : Icons.visibility,
                     size: 18,
@@ -374,7 +383,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
         style: AppTextStyles.sans(size: 14),
         cursorColor: AppColors.primary,
         decoration: InputDecoration(
-          hintText: hint,
+          hintText: tr(hint),
           hintStyle: AppTextStyles.sans(
             size: 13,
             color: AppColors.textSecondary,

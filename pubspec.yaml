@@ -110,6 +110,19 @@ flutter:
     - assets/fonts/PlayfairDisplay-SemiBold.ttf
     - assets/fonts/PlayfairDisplay-SemiBoldItalic.ttf
 
+  # The EN / اردو language switch sits on many screens in both languages,
+  # so its two faces are regular bundled families: ready at startup
+  # instead of being loaded by google_fonts the first time they show.
+  fonts:
+    - family: NotoNaskhArabicUI
+      fonts:
+        - asset: assets/fonts/NotoNaskhArabic-SemiBold.ttf
+          weight: 600
+    - family: MontserratUI
+      fonts:
+        - asset: assets/fonts/Montserrat-Bold.ttf
+          weight: 700
+
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images
 

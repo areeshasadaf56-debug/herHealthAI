@@ -22,21 +22,6 @@ class _MonthCalendarState extends State<MonthCalendar> {
   static const double _cellWidth = 44;
   static const double _cellSpacing = 8;
 
-  static const _monthNames = [
-    'January',
-    'February',
-    'March',
-    'April',
-    'May',
-    'June',
-    'July',
-    'August',
-    'September',
-    'October',
-    'November',
-    'December',
-  ];
-
   @override
   void initState() {
     super.initState();
@@ -123,10 +108,14 @@ class _MonthCalendarState extends State<MonthCalendar> {
         title: Text(unmark ? 'Unmark this day?' : 'Log period start?'),
         content: Text(
           unmark
-              ? '${formatFullWeekdayDate(date)} will no longer be marked as '
-                    'a period day.'
-              : 'Mark ${formatFullWeekdayDate(date)} as the first day of '
-                    'your period? Your predictions will update.',
+              ? tr('{date} will no longer be marked as a period day.', {
+                  'date': formatFullWeekdayDate(date),
+                })
+              : tr(
+                  'Mark {date} as the first day of your period? Your '
+                  'predictions will update.',
+                  {'date': formatFullWeekdayDate(date)},
+                ),
         ),
         actions: [
           TextButton(
@@ -148,7 +137,6 @@ class _MonthCalendarState extends State<MonthCalendar> {
     final cycle = context.watch<CycleProvider>();
     final today = DateTime.now();
     final todayNormalized = DateTime(today.year, today.month, today.day);
-    final weekdayLabels = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
 
     final totalDays = _daysBefore + _daysAfter;
 
@@ -157,7 +145,7 @@ class _MonthCalendarState extends State<MonthCalendar> {
       children: [
         // Live month label — updates as you scroll the strip
         Text(
-          '${_monthNames[_labelDate.month - 1]} ${_labelDate.year}',
+          formatMonthYear(_labelDate),
           style: AppTextStyles.sans(
             size: 12,
             weight: FontWeight.w600,
@@ -207,7 +195,7 @@ class _MonthCalendarState extends State<MonthCalendar> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text(
-                        weekdayLabels[date.weekday - 1],
+                        weekdayInitials(date.weekday),
                         style: AppTextStyles.sans(
                           size: 11,
                           color: AppColors.textSecondary,
