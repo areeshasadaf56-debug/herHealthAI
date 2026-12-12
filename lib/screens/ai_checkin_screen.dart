@@ -27,7 +27,7 @@ import 'sign_in_screen.dart';
 const Color _cBg = Colors.transparent; // botanical page backdrop shows
 const Color _cClay = AppColors.plum; // primary accent (send, links)
 const Color _cClaySoft = AppColors.lavender; // soft tint
-const Color _cUserBubble = AppColors.lilac; // user turn bubble
+const Color _cUserBubble = AppColors.blushPink; // user turn bubble
 const Color _cText = AppColors.textPrimary;
 const Color _cMuted = AppColors.textSecondary;
 const Color _cBorder = AppColors.cardBorder;
@@ -774,10 +774,16 @@ class _AiCheckinScreenState extends State<AiCheckinScreen> {
                   horizontal: 16,
                   vertical: 12,
                 ),
-                itemCount: _messages.length + (_sending ? 1 : 0),
+                itemCount:
+                    _messages.length +
+                    (_showStarters ? 1 : 0) +
+                    (_sending ? 1 : 0),
                 itemBuilder: (context, index) {
                   if (index < _messages.length) {
                     return _messageBubble(_messages[index]);
+                  }
+                  if (_showStarters && index == _messages.length) {
+                    return _starterChips();
                   }
                   return _typingBubble();
                 },
@@ -832,7 +838,6 @@ class _AiCheckinScreenState extends State<AiCheckinScreen> {
                   ),
                 ),
               ),
-            if (_messages.length <= 1) _starterChips(),
             if (_pendingAttachment != null) _attachmentChip(),
             _inputBar(),
           ],
@@ -841,69 +846,95 @@ class _AiCheckinScreenState extends State<AiCheckinScreen> {
     );
   }
 
-  /// Claude-style starter prompts on a fresh chat -- one tap sends (and
-  /// remembers) a common check-in opener. They vanish after the first
-  /// exchange.
-  static const _starters = [
-    'How have I been feeling this week?',
-    'A quick check-in on my sleep and stress',
-    'I want to journal about today',
+  /// Starter prompts on a fresh chat, stacked under Saheli's hello as in
+  /// the design. One tap sends the prompt; "Ask anything" just opens the
+  /// keyboard. They vanish after the first exchange.
+  bool get _showStarters => _messages.length <= 1 && !_sending;
+
+  static const _starters = <(IconData, String, String?)>[
+    (
+      Icons.spa_outlined,
+      'PCOS guidance',
+      'Can you give me some guidance on PCOS?',
+    ),
+    (
+      Icons.water_drop_outlined,
+      'Period tips',
+      'Do you have any tips for my period?',
+    ),
+    (
+      Icons.self_improvement_outlined,
+      'Self-care advice',
+      'Can you suggest some self-care for today?',
+    ),
+    (Icons.chat_bubble_outline_rounded, 'Ask anything…', null),
   ];
 
   Widget _starterChips() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 2),
-      child: Wrap(
-        alignment: WrapAlignment.center,
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          for (final s in _starters)
-            GestureDetector(
-              onTap: () {
-                if (_sending) return;
-                _inputController.text = s;
-                _sendMessage();
-              },
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 10,
-                ),
-                decoration: BoxDecoration(
+      padding: const EdgeInsets.fromLTRB(8, 10, 8, 6),
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final (icon, label, prompt) in _starters)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Material(
                   color: _cWhite,
-                  borderRadius: BorderRadius.circular(22),
-                  border: Border.all(color: AppColors.rose100),
-                  boxShadow: AppShadows.soft,
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.spa_outlined,
-                      size: 15,
-                      color: AppColors.lavenderDeep,
+                  shape: StadiumBorder(
+                    side: BorderSide(color: AppColors.cardBorder),
+                  ),
+                  elevation: 1,
+                  shadowColor: AppColors.plum.withValues(alpha: 0.12),
+                  child: InkWell(
+                    customBorder: const StadiumBorder(),
+                    onTap: () {
+                      if (_sending) return;
+                      if (prompt == null) {
+                        _inputFocusNode.requestFocus();
+                        return;
+                      }
+                      _inputController.text = tr(prompt);
+                      _sendMessage();
+                    },
+                    child: SizedBox(
+                      width: 190,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 18,
+                          vertical: 12,
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(icon, size: 18, color: AppColors.plum),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                tr(label),
+                                style: AppTextStyles.sans(
+                                  size: 13,
+                                  weight: FontWeight.w500,
+                                  color: _cText,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                    const SizedBox(width: 6),
-                    Text(
-                      tr(s),
-                      style: AppTextStyles.sans(size: 12.5, color: _cText),
-                    ),
-                  ],
+                  ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
   Widget _topBar() {
     return Container(
-      padding: const EdgeInsets.fromLTRB(8, 4, 8, 12),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: _cBorder)),
-      ),
+      padding: const EdgeInsets.fromLTRB(8, 4, 8, 6),
       child: Column(
         children: [
           Row(
@@ -1465,9 +1496,12 @@ class _AiCheckinScreenState extends State<AiCheckinScreen> {
                         ? tr('Listening…')
                         : (_language == 'ur'
                               ? 'سہیلی کو پیغام بھیجیں…'
-                              : tr('Message Saheli…')),
+                              : tr('Type your message…')),
                     hintStyle: AppTextStyles.sans(size: 13, color: _cMuted),
                     border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    filled: false,
                     isDense: true,
                     contentPadding: const EdgeInsets.symmetric(vertical: 10),
                   ),
@@ -1496,13 +1530,14 @@ class _AiCheckinScreenState extends State<AiCheckinScreen> {
                   )
                 : IconButton(
                     onPressed: _sendMessage,
-                    icon: const Icon(Icons.arrow_upward_rounded),
+                    tooltip: tr('Send'),
+                    icon: const Icon(Icons.send_rounded),
                     color: Colors.white,
                     iconSize: 18,
                     style: IconButton.styleFrom(
                       backgroundColor: _cClay,
                       shape: const CircleBorder(),
-                      padding: const EdgeInsets.all(8),
+                      padding: const EdgeInsets.all(11),
                     ),
                   ),
           ],

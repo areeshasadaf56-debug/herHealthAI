@@ -2,6 +2,7 @@ import 'package:flutter/material.dart' hide Text;
 import '../l10n/app_text.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
+import '../widgets/diary_today_composer.dart';
 import '../models/health_profile.dart';
 import '../services/health_profile_service.dart';
 import '../providers/cycle_provider.dart';
@@ -328,7 +329,9 @@ class _HealthDiaryScreenState extends State<HealthDiaryScreen> {
                     children: [
                       _buildHeader(context),
                       const ProfileSyncBadge(),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 16),
+                      DiaryTodayComposer(profile: _profile!, onSaved: _load),
+                      const SizedBox(height: 28),
                       _buildStatsGrid(_profile!, cycle),
                       const SizedBox(height: 20),
                       _buildTabs(),
@@ -357,69 +360,57 @@ class _HealthDiaryScreenState extends State<HealthDiaryScreen> {
   // ---------------- Header ----------------
 
   Widget _buildHeader(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Row(
-          children: [
-            // The diary is also a bottom-nav tab now; only show the back
-            // arrow when it was pushed (from Settings or an AI hint).
-            if (Navigator.canPop(context)) ...[
-              GestureDetector(
-                onTap: () => Navigator.pop(context),
-                child: const Icon(
+    return SizedBox(
+      height: 48,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          // The diary is also a bottom-nav tab; only show the back arrow
+          // when it was pushed (from Settings or an AI hint).
+          if (Navigator.canPop(context))
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: IconButton(
+                tooltip: tr('Back'),
+                onPressed: () => Navigator.pop(context),
+                icon: const Icon(
                   Icons.arrow_back_ios_new,
                   size: 18,
-                  color: AppColors.textSecondary,
+                  color: AppColors.textPrimary,
                 ),
               ),
-              const SizedBox(width: 12),
-            ],
-            RichText(
-              text: TextSpan(
-                children: [
-                  TextSpan(
-                    text: tr('My '),
-                    style: AppTextStyles.serif(
-                      size: 22,
-                      weight: FontWeight.w600,
-                      color: AppColors.accent,
-                    ).copyWith(fontStyle: FontStyle.italic),
-                  ),
-                  TextSpan(
-                    text: tr('Diary'),
-                    style: AppTextStyles.serif(
-                      size: 22,
-                      weight: FontWeight.w600,
-                      color: AppColors.primary,
-                    ),
-                  ),
-                ],
+            ),
+          Text(
+            'Diary',
+            style: AppTextStyles.serif(size: 22, weight: FontWeight.w600),
+          ),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: Padding(
+              // Keep clear of the fixed language pill pinned top-right.
+              padding: const EdgeInsetsDirectional.only(end: 96),
+              child: IconButton(
+                // Spins while the account is actually being re-checked,
+                // so the button visibly reacts even when data hasn't
+                // changed.
+                tooltip: tr('Refresh'),
+                onPressed: _manualRefresh,
+                icon: _refreshing
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(
+                        Icons.refresh,
+                        size: 20,
+                        color: AppColors.textSecondary,
+                      ),
               ),
             ),
-          ],
-        ),
-        GestureDetector(
-          // Spins while the account is actually being re-checked, so the
-          // button visibly reacts even when data hasn't changed.
-          onTap: _manualRefresh,
-          child: Container(
-            // Keep clear of the fixed language pill pinned top-right.
-            margin: const EdgeInsets.only(right: 96),
-            child: _refreshing
-                ? const SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(
-                    Icons.refresh,
-                    size: 20,
-                    color: AppColors.textSecondary,
-                  ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 

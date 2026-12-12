@@ -17,12 +17,17 @@ import 'botanical.dart';
 /// that already uses them picks up the redesign without being rewired.
 class AppColors {
   // ---- Core palette ----
-  static const Color ivory = Color(0xFFFAF6F2);
-  static const Color ivoryDeep = Color(0xFFF3ECF0); // lilac-tinted ivory
-  static const Color paper = Color(0xFFFFFDFB); // cards
+  static const Color ivory = Color(0xFFFCF5F4); // blush ivory
+  static const Color ivoryDeep = Color(0xFFF8E9EE); // pink-tinted ivory
+  static const Color paper = Color(0xFFFFFBFB); // cards
   static const Color lilac = Color(0xFFE8DEF0);
   static const Color lavenderDusty = Color(0xFFB9A3D3);
   static const Color lavenderDeep = Color(0xFF8E72AE);
+  // Pinks: soften the purple. Blush for washes and tiles, rose pink
+  // and dusty rose for florals, accents and small highlights.
+  static const Color blushPink = Color(0xFFF7E1E8);
+  static const Color rosePink = Color(0xFFE9B7C6);
+  static const Color dustyRose = Color(0xFFCB8BA2);
   static const Color plum = Color(0xFF5B2C5F);
   static const Color plumDeep = Color(0xFF45224B);
   static const Color charcoalPlum = Color(0xFF261C2C);
@@ -48,15 +53,15 @@ class AppColors {
   static const Color surface = paper;
   static const Color primary = plum;
   static const Color primaryLight = rose400;
-  static const Color accent = lavenderDusty;
+  static const Color accent = dustyRose;
   static const Color textPrimary = Color(0xFF2D2233);
   static const Color textSecondary = Color(0xFF6F6377);
-  static const Color cardBorder = Color(0xFFE9DFEC);
+  static const Color cardBorder = Color(0xFFF0DEE5);
   static const Color danger = Color(0xFFD25C5C);
 
   // ---- Soft tints ----
-  static const Color lavender = Color(0xFFEFE7F5);
-  static const Color blush = Color(0xFFF5EFF7);
+  static const Color lavender = Color(0xFFF6E5EC); // pink-lilac tile tint
+  static const Color blush = Color(0xFFFBEEF2);
   static const Color ink = textPrimary;
 
   // ---- Semantic colours (kept distinct on purpose, muted for ivory) ----
@@ -72,7 +77,7 @@ class AppColors {
     colors: [plumDeep, charcoalPlum],
   );
 
-  /// The soft wash behind every page: ivory fading into a lilac tint.
+  /// The soft wash behind every page: ivory fading into a blush tint.
   static const LinearGradient pageGradient = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,

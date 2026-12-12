@@ -79,10 +79,10 @@ class BotanicalPainter extends CustomPainter {
   });
 
   Color get _petal => tone == BotanicalTone.light
-      ? AppColors.lavenderDusty.withValues(alpha: 0.30)
-      : AppColors.lavenderDusty.withValues(alpha: 0.26);
+      ? AppColors.rosePink.withValues(alpha: 0.38)
+      : AppColors.rosePink.withValues(alpha: 0.26);
   Color get _petalEdge => tone == BotanicalTone.light
-      ? AppColors.lavenderDeep.withValues(alpha: 0.22)
+      ? AppColors.dustyRose.withValues(alpha: 0.30)
       : Colors.white.withValues(alpha: 0.10);
   Color get _leaf => tone == BotanicalTone.light
       ? AppColors.lavenderDeep.withValues(alpha: 0.16)

@@ -93,16 +93,18 @@ void main() {
     }
 
     // ---- Tab taps switch the visible IndexedStack child. ------------
-    expect(find.byType(IndexedStack), findsOneWidget);
-    IndexedStack stack() =>
-        tester.widget<IndexedStack>(find.byType(IndexedStack));
+    // The shell's tab stack is the outermost IndexedStack (the Diary's
+    // dropdowns use IndexedStack internally too).
+    final shellStack = find.byType(IndexedStack).first;
+    expect(shellStack, findsOneWidget);
+    IndexedStack stack() => tester.widget<IndexedStack>(shellStack);
 
     // ---- Regression: the tab body must keep a real, non-zero height. --
     // The blank-screen bug shows the nav bar painting while the body
     // collapses to nothing, because the tab stack was laid out with an
     // unbounded/zero height. HomeShell now pins the content to the
     // viewport height, so this guards against a silent regression.
-    final bodySize = tester.getSize(find.byType(IndexedStack));
+    final bodySize = tester.getSize(shellStack);
     expect(
       bodySize.height,
       greaterThan(0),

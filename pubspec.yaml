@@ -91,6 +91,10 @@ flutter:
   assets:
     - assets/brand/mark.png
     - assets/brand/hero_lady.png
+    - assets/brand/pcos_uterus.png
+    - assets/brand/endo_ribbon.png
+    - assets/brand/learn_drop.png
+    - assets/brand/learn_leaf.png
     - assets/fonts/Montserrat-Bold.ttf
     - assets/fonts/Montserrat-Medium.ttf
     - assets/fonts/Montserrat-Regular.ttf

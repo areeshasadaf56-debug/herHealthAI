@@ -206,13 +206,33 @@ Future<void> showDiaryEntryDialog(
   );
 
   final text = textController.text.trim();
-  if (saved != true || text.isEmpty) return;
+  if (saved != true || text.isEmpty || !context.mounted) return;
 
+  await saveDiaryEntry(
+    context,
+    text: text,
+    mood: selectedMood,
+    symptoms: selectedSymptoms.toList(),
+    onSaved: onSaved,
+  );
+}
+
+/// Saves one diary entry (shared by the dialog above and the Diary
+/// screen's inline "Today" composer): writes it through
+/// HealthProfileService, confirms with a snackbar and, for a heavy
+/// entry, offers the support resources card. Returns true when saved.
+Future<bool> saveDiaryEntry(
+  BuildContext context, {
+  required String text,
+  String? mood,
+  List<String> symptoms = const [],
+  required VoidCallback onSaved,
+}) async {
   final entry = DiaryEntry(
     date: DateTime.now(),
     text: text,
-    mood: selectedMood,
-    symptomTags: selectedSymptoms.toList(),
+    mood: mood,
+    symptomTags: symptoms,
   );
 
   try {
@@ -229,7 +249,7 @@ Future<void> showDiaryEntryDialog(
         ),
       );
     }
-    return;
+    return false;
   }
 
   onSaved();
@@ -245,4 +265,5 @@ Future<void> showDiaryEntryDialog(
   if (containsDistressSignal(text) && context.mounted) {
     await showSupportResourcesDialog(context);
   }
+  return true;
 }

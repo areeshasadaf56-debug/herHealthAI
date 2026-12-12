@@ -941,6 +941,7 @@ final List<(RegExp, String Function(Match))> _patterns = [
   ),
   (RegExp(r'^Days (\d+)–(\d+)$'), (m) => 'دن ${m[1]}–${m[2]}'),
   (RegExp(r'^Day (\d+) \(avg\)$'), (m) => 'دن ${m[1]} (اوسط)'),
+  (RegExp(r'^Day (\d+)$'), (m) => 'دن ${m[1]}'),
   (
     RegExp(r'^(\d+(?:\.\d+)?) (kg|cm|hrs|days)$'),
     (m) => '${m[1]} ${_units[m[2]]}',

@@ -86,7 +86,23 @@ class _HomeShellState extends State<HomeShell>
         _openTool(const EndoScreen());
         return;
       case 'ovulation':
-        _openTool(const OvulationScreen(), title: 'Cycle Tracker');
+        _openTool(
+          const OvulationScreen(),
+          title: 'Cycle Tracker',
+          actions: [
+            Builder(
+              builder: (ctx) => IconButton(
+                tooltip: tr('Cycle data'),
+                icon: const Icon(Icons.calendar_month_outlined),
+                onPressed: () => Navigator.of(ctx).push(
+                  MaterialPageRoute(builder: (_) => const CycleDataScreen()),
+                ),
+              ),
+            ),
+            // Clearance for the fixed language pill (top-right).
+            const SizedBox(width: 100),
+          ],
+        );
         return;
       case 'protection':
         _openTool(const ProtectionScreen(), title: 'Protection');
@@ -104,10 +120,10 @@ class _HomeShellState extends State<HomeShell>
 
   /// Pushes a tab-less tool as a full-screen route. Screens that draw no
   /// back arrow of their own get a [title] bar with one.
-  void _openTool(Widget tool, {String? title}) {
+  void _openTool(Widget tool, {String? title, List<Widget>? actions}) {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => ToolPage(title: title, child: tool),
+        builder: (_) => ToolPage(title: title, actions: actions, child: tool),
       ),
     );
   }
@@ -445,7 +461,7 @@ class _SideNavButton extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
         child: Material(
-          color: active ? AppColors.lilac : Colors.transparent,
+          color: active ? AppColors.blushPink : Colors.transparent,
           shape: StadiumBorder(
             side: active
                 ? BorderSide(color: AppColors.highlight.withValues(alpha: 0.6))

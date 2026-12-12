@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart' hide Text;
 import '../l10n/app_text.dart';
 import '../theme/app_theme.dart';
-import '../utils/app_dates.dart';
+import '../widgets/editorial.dart';
 import '../models/health_profile.dart';
 import '../services/health_profile_service.dart';
 import '../widgets/app_animations.dart';
@@ -15,9 +15,9 @@ class EndoScreen extends StatefulWidget {
 }
 
 class _EndoScreenState extends State<EndoScreen> {
+  final GlobalKey _tabsKey = GlobalKey();
   int _activeTab = 0;
 
-  String _formattedDate() => formatShortDateStamp(DateTime.now());
 
   @override
   Widget build(BuildContext context) {
@@ -28,8 +28,10 @@ class _EndoScreenState extends State<EndoScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _buildHeader(context),
-            const SizedBox(height: 20),
-            _buildTabs(),
+            const SizedBox(height: 12),
+            _heroCard(),
+            const SizedBox(height: 26),
+            KeyedSubtree(key: _tabsKey, child: _buildTabs()),
             const SizedBox(height: 20),
             if (_activeTab == 0)
               AppSwitcher(
@@ -49,50 +51,9 @@ class _EndoScreenState extends State<EndoScreen> {
   }
 
   Widget _buildHeader(BuildContext context) {
-    return Row(
-      children: [
-        // Task 8.1: pushed as a full-screen tool now, so it carries its
-        // own back affordance when it can pop.
-        if (Navigator.canPop(context)) ...[
-          IconButton(
-            tooltip: tr('Back'),
-            padding: EdgeInsets.zero,
-            visualDensity: VisualDensity.compact,
-            color: AppColors.textSecondary,
-            icon: const Icon(Icons.arrow_back_ios_new, size: 18),
-            onPressed: () => Navigator.of(context).pop(),
-          ),
-          const SizedBox(width: 2),
-        ],
-        RichText(
-          text: TextSpan(
-            children: [
-              TextSpan(
-                text: tr('Wellness '),
-                style: AppTextStyles.serif(
-                  size: 22,
-                  weight: FontWeight.w600,
-                  color: AppColors.accent,
-                ).copyWith(fontStyle: FontStyle.italic),
-              ),
-              TextSpan(
-                text: tr('Saheli'),
-                style: AppTextStyles.serif(
-                  size: 22,
-                  weight: FontWeight.w600,
-                  color: AppColors.primary,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const Spacer(),
-        Text(
-          _formattedDate(),
-          style: AppTextStyles.sans(size: 11, color: AppColors.textSecondary),
-        ),
-      ],
-    );
+    // Task 8.1: pushed as a full-screen tool, so the title bar carries
+    // its own back arrow when the route can pop.
+    return const ScreenTitleBar(title: 'Endometriosis');
   }
 
   Widget _buildTabs() {
@@ -150,8 +111,6 @@ class _EndoScreenState extends State<EndoScreen> {
 
   List<Widget> _buildInformationTab() {
     return [
-      _heroCard(),
-      const SizedBox(height: 24),
       _sectionLabel('WHAT IS ENDOMETRIOSIS?'),
       const SizedBox(height: 12),
       PcosCard(
@@ -1078,40 +1037,25 @@ class _EndoScreenState extends State<EndoScreen> {
   }
 
   Widget _heroCard() {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: AppColors.ovulationTeal.withValues(alpha: 0.3),
-        ),
-      ),
-      child: Column(
-        children: [
-          Container(
-            width: 56,
-            height: 56,
-            decoration: const BoxDecoration(
-              shape: BoxShape.circle,
-              color: Colors.white,
-            ),
-            child: const Center(
-              child: Text('🔭', style: TextStyle(fontSize: 24)),
-            ),
-          ),
-          const SizedBox(height: 14),
-          Text('Endometriosis Guide', style: AppTextStyles.serif(size: 19)),
-          const SizedBox(height: 8),
-          Text(
-            'A condition where tissue similar to the uterine lining grows outside the uterus, affecting roughly 1 in 10 people with ovaries.',
-            textAlign: TextAlign.center,
-            style: AppTextStyles.sans(
-              size: 12,
-              color: AppColors.textSecondary,
-            ).copyWith(height: 1.5),
-          ),
-        ],
+    return IllustratedHero(
+      headline: 'Learn. Detect.\nGet Support.',
+      body:
+          'Endometriosis is a condition where tissue similar to the uterine '
+          'lining grows outside the uterus, affecting roughly 1 in 10 '
+          'people with ovaries.',
+      imageAsset: 'assets/brand/endo_ribbon.png',
+      imageBeside: true,
+      action: SoftPillButton(
+        label: 'Explore More',
+        onPressed: () {
+          final ctx = _tabsKey.currentContext;
+          if (ctx == null) return;
+          Scrollable.ensureVisible(
+            ctx,
+            duration: const Duration(milliseconds: 450),
+            curve: Curves.easeOutCubic,
+          );
+        },
       ),
     );
   }

@@ -14,8 +14,9 @@ import '../l10n/app_text.dart';
 class ToolPage extends StatelessWidget {
   final Widget child;
   final String? title;
+  final List<Widget>? actions;
 
-  const ToolPage({super.key, required this.child, this.title});
+  const ToolPage({super.key, required this.child, this.title, this.actions});
 
   @override
   Widget build(BuildContext context) {
@@ -30,6 +31,7 @@ class ToolPage extends StatelessWidget {
                 onPressed: () => Navigator.of(context).maybePop(),
               ),
               title: Text(title!),
+              actions: actions,
             ),
       body: child,
     );

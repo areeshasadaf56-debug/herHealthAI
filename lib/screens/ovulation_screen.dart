@@ -4,12 +4,39 @@ import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../providers/cycle_provider.dart';
 import '../utils/app_dates.dart';
+import '../widgets/editorial.dart';
+import '../widgets/cycle_overview.dart';
 import 'cycle_data_screen.dart';
 
-class OvulationScreen extends StatelessWidget {
+class OvulationScreen extends StatefulWidget {
   const OvulationScreen({super.key});
 
+  @override
+  State<OvulationScreen> createState() => _OvulationScreenState();
+}
+
+class _OvulationScreenState extends State<OvulationScreen> {
+  final GlobalKey _phasesKey = GlobalKey();
+  final GlobalKey _fertilityKey = GlobalKey();
+
   String _formattedDate() => formatShortDateStamp(DateTime.now());
+
+  void _scrollTo(GlobalKey key) {
+    final ctx = key.currentContext;
+    if (ctx == null) return;
+    Scrollable.ensureVisible(
+      ctx,
+      duration: const Duration(milliseconds: 450),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  void _openCycleData() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const CycleDataScreen()),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -53,14 +80,46 @@ class OvulationScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _buildHeader(cycle),
-            const SizedBox(height: 24),
-            _sectionLabel('FERTILITY WINDOW'),
+            const SizedBox(height: 8),
+            Center(
+              child: CycleRing(
+                day: day,
+                cycleLength: cycleLength,
+                phase: phase ?? '',
+                onDetails: () => _scrollTo(_phasesKey),
+              ),
+            ),
+            const SizedBox(height: 22),
+            NextPeriodCard(
+              daysUntil: cycle.daysUntilNextPeriod,
+              isLate: cycle.isLate,
+              daysLate: cycle.daysLate,
+              onTap: _openCycleData,
+            ),
+            const SizedBox(height: 26),
+            SectionHeader(
+              title: 'Cycle Overview',
+              actionLabel: 'See more',
+              onAction: () => _scrollTo(_fertilityKey),
+            ),
+            const SizedBox(height: 12),
+            CycleOverviewChart(
+              day: day,
+              cycleLength: cycleLength,
+              periodDuration: periodDuration,
+              ovulationDay: ovulationDay,
+            ),
+            const SizedBox(height: 26),
+            KeyedSubtree(
+              key: _fertilityKey,
+              child: _sectionLabel('FERTILITY WINDOW'),
+            ),
             const SizedBox(height: 10),
             _buildFertilityMeter(fertilityLevel),
             const SizedBox(height: 16),
             _buildStatCards(cycle, ovulationDay),
             const SizedBox(height: 24),
-            _sectionLabel('CYCLE PHASES'),
+            KeyedSubtree(key: _phasesKey, child: _sectionLabel('CYCLE PHASES')),
             const SizedBox(height: 12),
             _phaseRow(
               title: 'Menstrual',
@@ -171,59 +230,33 @@ class OvulationScreen extends StatelessWidget {
     );
   }
 
+  /// The page's app bar already reads "Cycle Tracker", so the header is
+  /// just today's date and, when the period is late, how late (task 3.3).
   Widget _buildHeader(CycleProvider cycle) {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        RichText(
-          text: TextSpan(
-            children: [
-              TextSpan(
-                text: tr('Wellness '),
-                style: AppTextStyles.serif(
-                  size: 22,
-                  weight: FontWeight.w600,
-                  color: AppColors.accent,
-                ).copyWith(fontStyle: FontStyle.italic),
-              ),
-              TextSpan(
-                text: tr('Saheli'),
-                style: AppTextStyles.serif(
-                  size: 22,
-                  weight: FontWeight.w600,
-                  color: AppColors.primary,
-                ),
-              ),
-            ],
-          ),
+        Text(
+          _formattedDate(),
+          style: AppTextStyles.sans(size: 11.5, color: AppColors.textSecondary),
         ),
-        // Task 3.3: when the period is late, say so next to today's
-        // date -- the cycle-day math elsewhere on this screen keeps
-        // wrapping silently.
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Text(
-              _formattedDate(),
-              style: AppTextStyles.sans(
-                size: 11,
-                color: AppColors.textSecondary,
-              ),
+        if (cycle.isLate) ...[
+          Text(
+            '  •  ',
+            style: AppTextStyles.sans(
+              size: 11.5,
+              color: AppColors.textSecondary,
             ),
-            if (cycle.isLate) ...[
-              const SizedBox(height: 2),
-              Text(
-                '${cycle.daysLate} days late',
-                style: AppTextStyles.sans(
-                  size: 11,
-                  weight: FontWeight.w600,
-                  color: AppColors.periodRed,
-                ),
-              ),
-            ],
-          ],
-        ),
+          ),
+          Text(
+            '${cycle.daysLate} days late',
+            style: AppTextStyles.sans(
+              size: 11.5,
+              weight: FontWeight.w600,
+              color: AppColors.periodRed,
+            ),
+          ),
+        ],
       ],
     );
   }

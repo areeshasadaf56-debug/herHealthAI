@@ -3,6 +3,7 @@ import '../l10n/app_text.dart';
 import '../config/disclosures.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
+import '../widgets/editorial.dart';
 import '../theme/botanical.dart';
 import '../providers/cycle_provider.dart';
 import '../models/health_profile.dart';
@@ -32,6 +33,8 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  final GlobalKey _healthToolsKey = GlobalKey();
+
   /// Shown at most once per app run (per isolate), so dismissing it
   /// never becomes a nag loop within one session.
   static bool _consentDialogShownThisRun = false;
@@ -175,6 +178,7 @@ class _HomeScreenState extends State<HomeScreen> {
               onNextPeriodTap: () => widget.onNavigateToTab?.call(
                 cycle.hasPeriodData ? 'ovulation' : 'cycle_data',
               ),
+              showSaheli: false,
             ),
             const SizedBox(height: 24),
 
@@ -182,6 +186,23 @@ class _HomeScreenState extends State<HomeScreen> {
             _buildQuickActions(),
             const SizedBox(height: 16),
             _buildEncouragement(cycle),
+            const SizedBox(height: 20),
+
+            // Saheli's personalised opener + Talk to Saheli.
+            AiWelcomeCard(
+              userName: cycle.userName,
+              onTap: _openAiCheckin,
+              currentPhase: cycle.currentPhase,
+              currentCycleDay: cycle.currentCycleDay,
+              lastCheckIn: _profile?.mentalHealth.lastCheckIn,
+              selfReportedStressLevel:
+                  _profile?.mentalHealth.selfReportedStressLevel,
+              latestDiaryMood:
+                  _profile != null && _profile!.diaryEntries.isNotEmpty
+                  ? _profile!.diaryEntries.last.mood
+                  : null,
+              showHero: false,
+            ),
             const SizedBox(height: 24),
 
             // ===== CONTEXTUAL SUGGESTIONS =====
@@ -191,7 +212,7 @@ class _HomeScreenState extends State<HomeScreen> {
             // ===== HEALTH TOOLS (task 8.2) =====
             // PCOS and Endo lost their bottom tabs in the Phase 7 nav
             // decision; these cards are now their primary entry point.
-            _buildHealthTools(),
+            KeyedSubtree(key: _healthToolsKey, child: _buildHealthTools()),
             const SizedBox(height: 24),
 
             // Cycle dial - moved down (secondary feature now)
@@ -269,9 +290,19 @@ class _HomeScreenState extends State<HomeScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Quick Actions',
-          style: AppTextStyles.serif(size: 20, color: AppColors.textPrimary),
+        SectionHeader(
+          title: 'Quick Actions',
+          actionLabel: 'See all',
+          onAction: () {
+            final ctx = _healthToolsKey.currentContext;
+            if (ctx != null) {
+              Scrollable.ensureVisible(
+                ctx,
+                duration: const Duration(milliseconds: 450),
+                curve: Curves.easeOutCubic,
+              );
+            }
+          },
         ),
         const SizedBox(height: 12),
         LayoutBuilder(
@@ -314,7 +345,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ? 'Keep going on your wellness journey.'
         : 'Log your mood or talk to Saheli in a tap.';
     return Material(
-      color: AppColors.lilac,
+      color: AppColors.blushPink,
       borderRadius: BorderRadius.circular(22),
       clipBehavior: Clip.antiAlias,
       child: InkWell(

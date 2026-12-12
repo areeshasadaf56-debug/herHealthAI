@@ -24,6 +24,12 @@ class AiWelcomeCard extends StatelessWidget {
   /// Opens the cycle tracker / cycle data from the next-period row.
   final VoidCallback? onNextPeriodTap;
 
+  /// Home shows the illustrated hero at the very top (as in the design)
+  /// and Saheli's personalised opener further down, so each part can be
+  /// switched off independently.
+  final bool showHero;
+  final bool showSaheli;
+
   const AiWelcomeCard({
     super.key,
     required this.userName,
@@ -35,6 +41,8 @@ class AiWelcomeCard extends StatelessWidget {
     this.latestDiaryMood,
     this.daysUntilNextPeriod,
     this.onNextPeriodTap,
+    this.showHero = true,
+    this.showSaheli = true,
   });
 
   String _getGreetingByTime() {
@@ -98,101 +106,102 @@ class AiWelcomeCard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _HeroGreeting(
-          greeting: greeting,
-          name: displayName,
-          daysUntilNextPeriod: daysUntilNextPeriod,
-          onNextPeriodTap: onNextPeriodTap,
-        ),
-        const SizedBox(height: 12),
-        // Saheli's personalised opener + the main CTA, kept right under
-        // the hero so the AI companion stays one tap away.
-        Container(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-          decoration: BoxDecoration(
-            color: AppColors.paper,
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: AppColors.cardBorder),
-            boxShadow: AppShadows.soft,
+        if (showHero)
+          _HeroGreeting(
+            greeting: greeting,
+            name: displayName,
+            daysUntilNextPeriod: daysUntilNextPeriod,
+            onNextPeriodTap: onNextPeriodTap,
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: AppColors.lavender,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: AppColors.highlight.withValues(alpha: 0.6),
+        if (showHero && showSaheli) const SizedBox(height: 12),
+        // Saheli's personalised opener + the main CTA.
+        if (showSaheli)
+          Container(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+            decoration: BoxDecoration(
+              color: AppColors.paper,
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: AppColors.cardBorder),
+              boxShadow: AppShadows.soft,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: AppColors.lavender,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: AppColors.highlight.withValues(alpha: 0.6),
+                        ),
+                      ),
+                      child: const Center(
+                        child: LotusMark(size: 22, color: AppColors.plum),
                       ),
                     ),
-                    child: const Center(
-                      child: LotusMark(size: 22, color: AppColors.plum),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (currentPhase != null &&
-                            currentCycleDay != null) ...[
-                          Row(
-                            children: [
-                              Icon(
-                                _getPhaseIcon(currentPhase!),
-                                size: 12,
-                                color: AppColors.highlight,
-                              ),
-                              const SizedBox(width: 5),
-                              Text(
-                                'Day $currentCycleDay • $currentPhase',
-                                style: AppTextStyles.label(
-                                  size: 10.5,
-                                  color: AppColors.lavenderDeep,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (currentPhase != null &&
+                              currentCycleDay != null) ...[
+                            Row(
+                              children: [
+                                Icon(
+                                  _getPhaseIcon(currentPhase!),
+                                  size: 12,
+                                  color: AppColors.highlight,
                                 ),
-                              ),
-                            ],
+                                const SizedBox(width: 5),
+                                Text(
+                                  'Day $currentCycleDay • $currentPhase',
+                                  style: AppTextStyles.label(
+                                    size: 10.5,
+                                    color: AppColors.lavenderDeep,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                          ],
+                          Text(
+                            saheliMsg,
+                            style: AppTextStyles.sans(
+                              size: 14,
+                              weight: FontWeight.w500,
+                              color: AppColors.textPrimary,
+                            ),
                           ),
-                          const SizedBox(height: 4),
                         ],
-                        Text(
-                          saheliMsg,
-                          style: AppTextStyles.sans(
-                            size: 14,
-                            weight: FontWeight.w500,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                      ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                ElevatedButton.icon(
+                  onPressed: onTap,
+                  style: ElevatedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 13),
+                  ),
+                  icon: const Icon(Icons.auto_awesome, size: 16),
+                  label: Text(
+                    'Talk to Saheli',
+                    style: AppTextStyles.sans(
+                      size: 14,
+                      weight: FontWeight.w600,
+                      color: Colors.white,
                     ),
                   ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              ElevatedButton.icon(
-                onPressed: onTap,
-                style: ElevatedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 13),
                 ),
-                icon: const Icon(Icons.auto_awesome, size: 16),
-                label: Text(
-                  'Talk to Saheli',
-                  style: AppTextStyles.sans(
-                    size: 14,
-                    weight: FontWeight.w600,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
       ],
     );
   }
@@ -246,7 +255,7 @@ class _HeroGreeting extends StatelessWidget {
           // still faces the greeting.
           PositionedDirectional(
             top: 0,
-            bottom: 56,
+            bottom: 0,
             end: 0,
             child: _FadedIllustration(mirror: rtl),
           ),
@@ -287,7 +296,7 @@ class _HeroGreeting extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(height: 40),
+                const SizedBox(height: 46),
                 _NextPeriodPill(
                   days: daysUntilNextPeriod,
                   onTap: onNextPeriodTap,
@@ -316,7 +325,7 @@ class _FadedIllustration extends StatelessWidget {
             : 260.0;
         // Phones: the trailing half. Wider cards: sized from the height
         // so her face is never cropped.
-        final width = (w < 600 ? w * 0.5 : h * 0.82).toDouble();
+        final width = (w < 600 ? w * 0.58 : h * 0.83).toDouble();
         Widget image = Image.asset(
           'assets/brand/hero_lady.png',
           width: width,
@@ -335,7 +344,7 @@ class _FadedIllustration extends StatelessWidget {
             begin: mirror ? Alignment.centerRight : Alignment.centerLeft,
             end: mirror ? Alignment.centerLeft : Alignment.centerRight,
             colors: const [Colors.transparent, Colors.black],
-            stops: const [0.0, 0.35],
+            stops: const [0.0, 0.22],
           ).createShader(rect),
           child: ShaderMask(
             blendMode: BlendMode.dstIn,
@@ -343,7 +352,7 @@ class _FadedIllustration extends StatelessWidget {
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [Colors.black, Colors.transparent],
-              stops: [0.7, 1.0],
+              stops: [0.62, 0.95],
             ).createShader(rect),
             child: image,
           ),
@@ -366,7 +375,7 @@ class _NextPeriodPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final hasDays = days != null;
     return Material(
-      color: const Color(0xFFEFE6F4).withValues(alpha: 0.96),
+      color: const Color(0xFFF1E6F0).withValues(alpha: 0.95),
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
@@ -400,14 +409,19 @@ class _NextPeriodPill extends StatelessWidget {
                         days == 1 ? '1 day' : '$days days',
                         style: AppTextStyles.serif(
                           size: 19,
-                          color: AppColors.plum,
+                          color: AppColors.textPrimary,
                         ),
                       ),
                     ],
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right_rounded, color: AppColors.plum),
+              Icon(
+                Directionality.of(context) == TextDirection.rtl
+                    ? Icons.chevron_left_rounded
+                    : Icons.chevron_right_rounded,
+                color: AppColors.textPrimary,
+              ),
             ],
           ),
         ),
