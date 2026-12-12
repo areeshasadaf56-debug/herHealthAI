@@ -242,6 +242,12 @@ class CycleProvider extends ChangeNotifier {
       await prefs.setBool('isLoggedIn', false);
     }
 
+    // An account created on this device whose email isn't verified yet:
+    // Splash sends the user back to the code screen instead of Sign In.
+    _emailNeedingVerification = _isLoggedIn
+        ? null
+        : prefs.getString(_pendingVerificationEmailKey);
+
     // One-time inheritance of pre-accounts data for a restored session:
     // the first account that appears after this change claims the
     // legacy unscoped copies (login() handles the sign-in path).
@@ -319,12 +325,12 @@ class CycleProvider extends ChangeNotifier {
     if (userId != null) _userId = userId;
     if (token != null) _authToken = token;
     if (tokenExpiresAt != null) _tokenExpiresAt = tokenExpiresAt;
-    _emailNeedingVerification =
-        null; // only ever set by a failed-at-verify sign-in
+    _emailNeedingVerification = null;
     notifyListeners();
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('isLoggedIn', true);
+    await prefs.remove(_pendingVerificationEmailKey);
     // Secrets go through the shared AuthSession accessor, which keeps
     // its in-memory mirror AND the encrypted store (Android Keystore /
     // iOS Keychain) in sync, never plain SharedPreferences.
@@ -358,9 +364,34 @@ class CycleProvider extends ChangeNotifier {
 
   String _normalizeEmail(String email) => email.trim().toLowerCase();
 
-  /// Creates a new account on the server. Returns null on success, or
-  /// an error message string on failure (e.g. email already taken, or
-  /// no internet connection).
+  static const String _pendingVerificationEmailKey = 'pendingVerificationEmail';
+
+  /// Records (or clears, with null) the email of an account that exists
+  /// but must verify its email before it can sign in. Persisted so a
+  /// relaunch mid-verification returns to the code screen.
+  Future<void> _setEmailNeedingVerification(String? email) async {
+    _emailNeedingVerification = email;
+    final prefs = await SharedPreferences.getInstance();
+    if (email == null) {
+      await prefs.remove(_pendingVerificationEmailKey);
+    } else {
+      await prefs.setString(_pendingVerificationEmailKey, email);
+    }
+  }
+
+  /// Abandons a pending verification (e.g. "back" from the code screen
+  /// to Sign In) so the next launch doesn't reopen the code screen.
+  Future<void> cancelPendingVerification() =>
+      _setEmailNeedingVerification(null);
+
+  /// Creates a new, UNVERIFIED account on the server. Returns null on
+  /// success, or an error message string on failure (e.g. email already
+  /// taken, or no internet connection).
+  ///
+  /// Success does NOT sign the user in: the server issues no session
+  /// until the emailed code is confirmed, so the user only counts as
+  /// logged in once [confirmVerificationCode] succeeds. The email is
+  /// recorded in [emailNeedingVerification] for the code screen.
   Future<String?> signUp({
     required String name,
     required String email,
@@ -390,14 +421,8 @@ class CycleProvider extends ChangeNotifier {
             : 'Something went wrong. Please try again.';
       }
 
-      await login(
-        body['name'] ?? name,
-        userId: body['user_id']?.toString(),
-        token: body['token'] as String?,
-        tokenExpiresAt: body['expires_at'] != null
-            ? DateTime.tryParse(body['expires_at'] as String)
-            : null,
-      );
+      await _setEmailNeedingVerification(_normalizeEmail(email));
+      notifyListeners();
       return null;
     } catch (e) {
       debugPrint('signUp error: $e');
@@ -411,6 +436,9 @@ class CycleProvider extends ChangeNotifier {
     required String email,
     required String password,
   }) async {
+    // Forget any earlier attempt's pending email, so a later failure
+    // (e.g. a wrong password) can't be mistaken for needs_verification.
+    await _setEmailNeedingVerification(null);
     try {
       final response = await http
           .post(
@@ -429,7 +457,7 @@ class CycleProvider extends ChangeNotifier {
       // was never verified. Stash the email so the sign-in screen can
       // route to the verification-code screen instead of Home.
       if (response.statusCode == 403 && body['needs_verification'] == true) {
-        _emailNeedingVerification = _normalizeEmail(email);
+        await _setEmailNeedingVerification(_normalizeEmail(email));
         return body['detail'] is String
             ? body['detail'] as String
             : 'Please verify your email first.';
@@ -528,7 +556,8 @@ class CycleProvider extends ChangeNotifier {
       }
 
       if (purpose == 'signup') {
-        _emailNeedingVerification = null;
+        // Only now does the user count as logged in: the confirm
+        // response carries the account's first session token.
         await login(
           body['name'] ?? '',
           userId: body['user_id']?.toString(),
@@ -595,6 +624,7 @@ class CycleProvider extends ChangeNotifier {
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('isLoggedIn', false);
+    await prefs.remove(_pendingVerificationEmailKey);
     // Wipes AuthSession's memory mirror and the encrypted store (and any
     // legacy plain-text copies) in one place.
     await AuthSession.clear();
@@ -623,6 +653,7 @@ class CycleProvider extends ChangeNotifier {
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('isLoggedIn', false);
+    await prefs.remove(_pendingVerificationEmailKey);
 
     if (removeData) {
       // "Remove cycle data & log out": wipe scoped keys for this

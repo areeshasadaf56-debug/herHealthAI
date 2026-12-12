@@ -5,6 +5,7 @@ import '../theme/app_theme.dart';
 import '../providers/cycle_provider.dart';
 import 'sign_in_screen.dart';
 import 'home_shell.dart';
+import 'verify_email_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -49,8 +50,13 @@ class _SplashScreenState extends State<SplashScreen> {
     // unexpired token. A flag without a token (e.g. saved by an older
     // version, or after the token expired) would otherwise let you in and
     // then fail with "Please sign in to use AI Check-in."
-    final destination = (cycle.isLoggedIn && cycle.hasValidSession)
+    // An account created here but not yet verified (app closed on the
+    // code screen) goes back to the code screen, not Sign In.
+    final pendingEmail = cycle.emailNeedingVerification;
+    final Widget destination = (cycle.isLoggedIn && cycle.hasValidSession)
         ? const HomeShell()
+        : pendingEmail != null
+        ? VerifyEmailScreen(email: pendingEmail)
         : const SignInScreen();
 
     Navigator.pushReplacement(
