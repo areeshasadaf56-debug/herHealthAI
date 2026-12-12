@@ -197,6 +197,22 @@ void main() {
       HealthProfileService().discardCachedProfile();
     }
   });
+  test('a period start saved in the future (old week-strip bug) is repaired '
+      'on load', () async {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final past = today.subtract(const Duration(days: 10));
+    final future = today.add(const Duration(days: 2));
+    String key(DateTime d) =>
+        '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+    SharedPreferences.setMockInitialValues({
+      'lastPeriodStart': future.millisecondsSinceEpoch,
+      'periodStarts': '["${key(past)}","${key(future)}"]',
+    });
+    final provider = await _loadedProvider();
+    expect(provider.cycleData.lastPeriodStart, past);
+    expect(provider.periodStarts, [past]);
+  });
 }
 
 /// HTTP client stub for profile-service tests: answers everything with
