@@ -144,7 +144,6 @@ class _PcosScreenState extends State<PcosScreen> {
     super.dispose();
   }
 
-
   @override
   Widget build(BuildContext context) {
     return SafeArea(
@@ -986,7 +985,7 @@ class _PcosScreenState extends State<PcosScreen> {
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           style: AppTextStyles.sans(size: 13, color: AppColors.textPrimary),
           decoration: InputDecoration(
-            hintText: hint,
+            hintText: tr(hint),
             hintStyle: AppTextStyles.sans(
               size: 13,
               color: AppColors.textSecondary,

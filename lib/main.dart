@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
-import 'l10n/language_fab.dart';
 import 'l10n/language_provider.dart';
 import 'screens/splash_screen.dart';
 import 'services/health_profile_service.dart';
@@ -74,10 +73,6 @@ class _AppRootState extends State<_AppRoot> with WidgetsBindingObserver {
       locale: lang.locale,
       supportedLocales: const [Locale('en'), Locale('ur')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      builder: (context, child) => Stack(
-        fit: StackFit.expand,
-        children: [child ?? const SizedBox.shrink(), const LanguageFab()],
-      ),
       home: const SplashScreen(),
     );
   }

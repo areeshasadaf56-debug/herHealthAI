@@ -168,9 +168,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(color: AppColors.cardBorder),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.arrow_back,
-                    semanticLabel: 'Back',
+                    semanticLabel: tr('Back'),
                     size: 18,
                     color: AppColors.textPrimary,
                   ),
@@ -185,8 +185,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     : _step == 0
                     ? "We'll email you a 6-digit code to prove this is "
                           'your account. Then you choose the new password.'
-                    : 'Enter the code we sent to $emailText and choose a '
-                          'new password.',
+                    : tr(
+                        'Enter the code we sent to {email} and choose a '
+                        'new password.',
+                        {'email': emailText},
+                      ),
                 style: AppTextStyles.sans(
                   size: 13,
                   color: AppColors.textSecondary,
@@ -284,9 +287,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   hint: 'At least 6 characters',
                   obscureText: _obscurePassword,
                   suffixIcon: IconButton(
-                    tooltip: _obscurePassword
-                        ? 'Show password'
-                        : 'Hide password',
+                    tooltip: tr(
+                      _obscurePassword ? 'Show password' : 'Hide password',
+                    ),
                     icon: Icon(
                       _obscurePassword
                           ? Icons.visibility_off
@@ -406,7 +409,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         style: AppTextStyles.sans(size: 14),
         cursorColor: AppColors.primary,
         decoration: InputDecoration(
-          hintText: hint,
+          hintText: tr(hint),
           hintStyle: AppTextStyles.sans(
             size: 13,
             color: AppColors.textSecondary,

@@ -28,7 +28,11 @@ class CycleRing extends StatelessWidget {
   Widget build(BuildContext context) {
     final progress = (day / cycleLength).clamp(0.0, 1.0);
     return Semantics(
-      label: 'Cycle day $day of $cycleLength, $phase phase',
+      label: tr('Cycle day {day} of {length}, {phase} phase', {
+        'day': day,
+        'length': cycleLength,
+        'phase': tr(phase),
+      }),
       child: SizedBox(
         width: 250,
         height: 250,
@@ -204,10 +208,11 @@ class CycleOverviewChart extends StatelessWidget {
       child: Column(
         children: [
           Semantics(
-            label:
-                'Cycle overview: period days 1 to $periodDuration, fertile '
-                'window days ${math.max(1, ovulationDay - 5)} to $ovulationDay, '
-                'ovulation day $ovulationDay, today is day $day',
+            label: tr(
+              'Cycle overview: period days 1 to $periodDuration, fertile '
+              'window days ${math.max(1, ovulationDay - 5)} to $ovulationDay, '
+              'ovulation day $ovulationDay, today is day $day',
+            ),
             child: SizedBox(
               height: 92,
               width: double.infinity,

@@ -97,7 +97,9 @@ class _ResourceRow extends StatelessWidget {
     messenger?.showSnackBar(
       SnackBar(
         content: Text(
-          "Couldn't open the link. Visit ${resource.url} in your browser.",
+          tr("Couldn't open the link. Visit {url} in your browser.", {
+            'url': resource.url,
+          }),
         ),
       ),
     );

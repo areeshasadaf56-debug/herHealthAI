@@ -148,9 +148,9 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(color: AppColors.cardBorder),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.arrow_back,
-                    semanticLabel: 'Back',
+                    semanticLabel: tr('Back'),
                     size: 18,
                     color: AppColors.textPrimary,
                   ),

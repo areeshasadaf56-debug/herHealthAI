@@ -387,8 +387,7 @@ class _HealthDiaryScreenState extends State<HealthDiaryScreen> {
           Align(
             alignment: AlignmentDirectional.centerEnd,
             child: Padding(
-              // Keep clear of the fixed language pill pinned top-right.
-              padding: const EdgeInsetsDirectional.only(end: 96),
+              padding: EdgeInsetsDirectional.zero,
               child: IconButton(
                 // Spins while the account is actually being re-checked,
                 // so the button visibly reacts even when data hasn't
@@ -781,7 +780,7 @@ class _HealthDiaryScreenState extends State<HealthDiaryScreen> {
                 // date; show only the time of day when it's known.
                 if (!(e.date.hour == 0 && e.date.minute == 0))
                   Text(
-                    '${e.date.hour % 12 == 0 ? 12 : e.date.hour % 12}:${e.date.minute.toString().padLeft(2, '0')} ${e.date.hour >= 12 ? 'pm' : 'am'}',
+                    formatTime(e.date).toLowerCase(),
                     style: AppTextStyles.sans(
                       size: 11,
                       color: AppColors.textSecondary,
@@ -816,8 +815,11 @@ class _HealthDiaryScreenState extends State<HealthDiaryScreen> {
           style: AppTextStyles.sans(size: 16, weight: FontWeight.w600),
         ),
         content: Text(
-          '"${e.title}" will be permanently removed from your diary. '
-          "This can't be undone.",
+          tr(
+            '"{title}" will be permanently removed from your diary. '
+            "This can't be undone.",
+            {'title': tr(e.title)},
+          ),
           style: AppTextStyles.sans(
             size: 13,
             color: AppColors.textSecondary,

@@ -4,6 +4,7 @@
 // Urdu speaker / clinician before release.)
 import '../config/disclosures.dart';
 import 'ur_extra.dart';
+import 'ur_strings.dart';
 
 const Map<String, String> _ur = {
   // -- Wellbeing AI check-in (Claude-style screen) --
@@ -110,7 +111,7 @@ const Map<String, String> _ur = {
   '😐 Neutral': '😐 نارمل',
   '😢 Sad': '😢 اداس',
   '😠 Irritable': '😠 چڑچڑا',
-  '😴 Tired': '😴 تھکا ہوا',
+  '😴 Tired': '😴 تھکاوٹ',
   '😰 Anxious': '😰 پریشان',
   'How are you feeling?': 'آپ کیسا محسوس کر رہی ہیں؟',
   'Cramps': 'پیٹ میں اینٹھن',
@@ -1054,13 +1055,13 @@ final List<(RegExp, String Function(Match))> _patterns = [
 
 /// Returns the Urdu version of [s], or [s] unchanged if there is none yet.
 String translate(String s) {
-  final hit = _ur[s] ?? urExtra[s];
+  final hit = urStrings[s] ?? _ur[s] ?? urExtra[s];
   if (hit != null) return hit;
 
   final t = s.trim();
   if (t.isEmpty) return s;
   if (t != s) {
-    final h2 = _ur[t] ?? urExtra[t];
+    final h2 = urStrings[t] ?? _ur[t] ?? urExtra[t];
     if (h2 != null) {
       final start = s.indexOf(t);
       return '${s.substring(0, start)}$h2${s.substring(start + t.length)}';
@@ -1079,9 +1080,53 @@ String translate(String s) {
     }
   }
 
+  // Text with numbers in it ("3 days late", "Score 7/19"): look the
+  // sentence up with each number swapped for a placeholder ({n}, {n2},
+  // {n3}...) so one dictionary entry covers every value.
+  final numbered = _byNumberTemplate(t);
+  if (numbered != null) return numbered;
+
   for (final (re, build) in _patterns) {
     final m = re.firstMatch(t);
-    if (m != null) return build(m);
+    if (m == null) continue;
+    final out = build(m);
+    // A pattern that matched but could not translate (e.g. the date
+    // pattern seeing "Day 3") falls through to the next one.
+    if (out != m[0]) return out;
+  }
+
+  // Joined pieces ("Journal Entry — Happy", "Cramps, Bloating · note",
+  // "Smoking · 1 of 3 methods..."): translate each piece on its own and
+  // keep the pieces that are user data (names, notes) as they are.
+  for (final sep in const [' · ', ' — ', ' • ', ': ', ', ']) {
+    if (!t.contains(sep)) continue;
+    final parts = t.split(sep);
+    var changed = false;
+    final out = parts.map((p) {
+      final tp = translate(p);
+      if (tp != p) changed = true;
+      return tp;
+    }).toList();
+    if (changed) return out.join(sep == ', ' ? '، ' : sep);
   }
   return s;
+}
+
+final RegExp _number = RegExp(r'\d+(?:[.,]\d+)?');
+
+String? _byNumberTemplate(String t) {
+  final nums = _number.allMatches(t).map((m) => m[0]!).toList();
+  if (nums.isEmpty || nums.length > 5) return null;
+  var i = 0;
+  final key = t.replaceAllMapped(_number, (_) {
+    i++;
+    return i == 1 ? '{n}' : '{n$i}';
+  });
+  final hit = urStrings[key] ?? _ur[key] ?? urExtra[key];
+  if (hit == null) return null;
+  var out = hit;
+  for (var j = 0; j < nums.length; j++) {
+    out = out.replaceAll(j == 0 ? '{n}' : '{n${j + 1}}', nums[j]);
+  }
+  return out;
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart' hide Text;
 import '../l10n/app_text.dart';
+import '../l10n/language_switch.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../providers/cycle_provider.dart';
@@ -113,6 +114,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   );
                 },
               ),
+
+              const SizedBox(height: 20),
+              _sectionHeading('LANGUAGE'),
+              const SizedBox(height: 10),
+              _languageRow(),
 
               const SizedBox(height: 20),
               _sectionHeading('CYCLE'),
@@ -428,6 +434,52 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  /// "App language": the full-size English / Urdu switch. Saheli's
+  /// replies follow the same setting.
+  Widget _languageRow() {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: AppColors.paper.withValues(alpha: 0.92),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.cardBorder),
+        boxShadow: AppShadows.soft,
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.translate_rounded,
+            size: 21,
+            color: AppColors.primary,
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'App language',
+                  style: AppTextStyles.sans(size: 14, weight: FontWeight.w600),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Saheli replies in this language too.',
+                  style: AppTextStyles.sans(
+                    size: 11,
+                    color: AppColors.textSecondary,
+                  ).copyWith(height: 1.3),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          const LanguageSwitch(large: true),
+        ],
+      ),
+    );
+  }
+
   Widget _reminderToggleRow(BuildContext context, CycleProvider cycle) {
     // Task 2.2: a real settings row instead of an emoji + a bare switch.
     // The whole row is the tap target (not just the 48dp switch), the
@@ -450,7 +502,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
         child: Semantics(
           toggled: cycle.remindersEnabled,
-          label: 'Reminders',
+          label: tr('Reminders'),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             child: Row(

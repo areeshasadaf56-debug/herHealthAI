@@ -613,8 +613,7 @@ class _LearnScreenState extends State<LearnScreen> {
           Align(
             alignment: AlignmentDirectional.centerEnd,
             child: Padding(
-              // Clear of the fixed language pill (top-right).
-              padding: const EdgeInsetsDirectional.only(end: 96),
+              padding: EdgeInsetsDirectional.zero,
               child: IconButton(
                 key: const ValueKey('learn-search-toggle'),
                 tooltip: tr(_searching ? 'Close search' : 'Search'),

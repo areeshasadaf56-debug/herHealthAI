@@ -311,7 +311,9 @@ class _DoctorVisitNotesCardState extends State<DoctorVisitNotesCard> {
 
     final intro = StringBuffer(tr("I'm"));
     intro.write(
-      d.age != null ? ' ${d.age} ${tr('years old')}' : ' ${tr('here for a check-up')}',
+      d.age != null
+          ? ' ${d.age} ${tr('years old')}'
+          : ' ${tr('here for a check-up')}',
     );
     if (_marital != null) {
       intro.write(' ${tr('and')} ${tr(_marital!.toLowerCase())}');
@@ -321,8 +323,7 @@ class _DoctorVisitNotesCardState extends State<DoctorVisitNotesCard> {
 
     if (d.weightKg != null || d.heightCm != null) {
       final parts = <String>[
-        if (d.weightKg != null)
-          '${d.weightKg!.toStringAsFixed(0)} ${tr('kg')}',
+        if (d.weightKg != null) '${d.weightKg!.toStringAsFixed(0)} ${tr('kg')}',
         if (d.heightCm != null)
           '${d.heightCm!.toStringAsFixed(0)} ${tr('cm tall')}',
       ];
@@ -365,7 +366,7 @@ class _DoctorVisitNotesCardState extends State<DoctorVisitNotesCard> {
         '${tr('I tried a PCOS screening in an app, which showed:')} '
         '${translateScreeningSummary(d.screeningSummary!)} '
         '${tr('I understand it is not a diagnosis, and I would like your '
-            'professional opinion.')}',
+        'professional opinion.')}',
       );
     }
 
@@ -380,8 +381,10 @@ class _DoctorVisitNotesCardState extends State<DoctorVisitNotesCard> {
       if (_femaleDoctor)
         tr('I would feel more comfortable with a female doctor'),
       if (_externalScan)
-        tr('if a scan is needed, I would prefer an external (abdominal) one '
-            'first'),
+        tr(
+          'if a scan is needed, I would prefer an external (abdominal) one '
+          'first',
+        ),
     ];
     if (prefs.isNotEmpty) {
       b.writeln();
@@ -606,7 +609,7 @@ class _DoctorVisitNotesCardState extends State<DoctorVisitNotesCard> {
 
   InputDecoration _inputDecoration(String hint) {
     return InputDecoration(
-      hintText: hint,
+      hintText: tr(hint),
       hintStyle: AppTextStyles.sans(size: 12.5, color: AppColors.textSecondary),
       filled: true,
       fillColor: AppColors.background,
