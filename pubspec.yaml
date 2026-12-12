@@ -100,6 +100,7 @@ flutter:
     - assets/fonts/Montserrat-Regular.ttf
     - assets/fonts/Montserrat-SemiBold.ttf
     - assets/fonts/NotoNaskhArabic-Bold.ttf
+    - assets/fonts/NotoNaskhArabic-Medium.ttf
     - assets/fonts/NotoNaskhArabic-Regular.ttf
     - assets/fonts/NotoNaskhArabic-SemiBold.ttf
     - assets/fonts/PlayfairDisplay-Bold.ttf

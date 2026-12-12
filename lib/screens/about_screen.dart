@@ -82,6 +82,7 @@ class AboutScreen extends StatelessWidget {
             ),
             child: const Icon(
               Icons.arrow_back,
+              semanticLabel: 'Back',
               size: 18,
               color: AppColors.textPrimary,
             ),

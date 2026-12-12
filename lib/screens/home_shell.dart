@@ -28,6 +28,11 @@ import 'cycle_data_screen.dart';
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
 
+  /// Route name the shell is pushed with. Pushed pages are centred in a
+  /// readable column on wide screens; the shell is the one route that
+  /// must stay full width because it draws its own side navigation.
+  static const String routeName = '/home';
+
   @override
   State<HomeShell> createState() => _HomeShellState();
 }

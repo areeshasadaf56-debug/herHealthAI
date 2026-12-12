@@ -96,6 +96,53 @@ class _MonthCalendarState extends State<MonthCalendar> {
     return cyclePos < periodDuration;
   }
 
+  /// A tap used to overwrite the last period date straight away, even
+  /// for a future day or a stray tap while scrolling. Now future days
+  /// are refused and any other day asks first.
+  Future<void> _onDayTapped(
+    BuildContext context,
+    DateTime date,
+    DateTime today,
+  ) async {
+    final provider = context.read<CycleProvider>();
+    if (date.isAfter(today)) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text("You can't log a period start in the future."),
+          ),
+        );
+      return;
+    }
+    final selected = provider.selectedPeriodDate;
+    final unmark = selected != null && _isSameDay(selected, date);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(unmark ? 'Unmark this day?' : 'Log period start?'),
+        content: Text(
+          unmark
+              ? '${formatFullWeekdayDate(date)} will no longer be marked as '
+                    'a period day.'
+              : 'Mark ${formatFullWeekdayDate(date)} as the first day of '
+                    'your period? Your predictions will update.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(unmark ? 'Unmark' : 'Log period'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) provider.selectPeriodDate(date);
+  }
+
   @override
   Widget build(BuildContext context) {
     final cycle = context.watch<CycleProvider>();
@@ -144,9 +191,7 @@ class _MonthCalendarState extends State<MonthCalendar> {
               }
 
               return GestureDetector(
-                onTap: () {
-                  context.read<CycleProvider>().selectPeriodDate(date);
-                },
+                onTap: () => _onDayTapped(context, date, todayNormalized),
                 child: Container(
                   width: _cellWidth,
                   margin: const EdgeInsets.only(right: _cellSpacing),

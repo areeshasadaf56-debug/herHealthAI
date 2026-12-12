@@ -142,6 +142,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   ),
                   child: const Icon(
                     Icons.arrow_back,
+                    semanticLabel: 'Back',
                     size: 18,
                     color: AppColors.textPrimary,
                   ),
@@ -186,6 +187,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 hint: 'At least 6 characters',
                 obscureText: _obscurePassword,
                 suffixIcon: IconButton(
+                  tooltip: _obscurePassword ? 'Show password' : 'Hide password',
                   icon: Icon(
                     _obscurePassword ? Icons.visibility_off : Icons.visibility,
                     size: 18,

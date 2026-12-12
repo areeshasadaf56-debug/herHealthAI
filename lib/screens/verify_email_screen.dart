@@ -56,9 +56,10 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
       _requestError = null;
     });
 
-    final result = await context
-        .read<CycleProvider>()
-        .requestVerificationCode(email: widget.email, purpose: 'signup');
+    final result = await context.read<CycleProvider>().requestVerificationCode(
+      email: widget.email,
+      purpose: 'signup',
+    );
 
     if (!mounted) return;
 
@@ -99,13 +100,11 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
       _verifying = true;
     });
 
-    final error = await context
-        .read<CycleProvider>()
-        .confirmVerificationCode(
-          email: widget.email,
-          purpose: 'signup',
-          code: code,
-        );
+    final error = await context.read<CycleProvider>().confirmVerificationCode(
+      email: widget.email,
+      purpose: 'signup',
+      code: code,
+    );
 
     if (!mounted) return;
 
@@ -121,7 +120,10 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
     // first session token, so go straight to the app like a sign-in.
     Navigator.pushAndRemoveUntil(
       context,
-      MaterialPageRoute(builder: (context) => const HomeShell()),
+      MaterialPageRoute(
+        settings: const RouteSettings(name: HomeShell.routeName),
+        builder: (context) => const HomeShell(),
+      ),
       (route) => false,
     );
   }
@@ -148,6 +150,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                   ),
                   child: const Icon(
                     Icons.arrow_back,
+                    semanticLabel: 'Back',
                     size: 18,
                     color: AppColors.textPrimary,
                   ),
@@ -295,8 +298,9 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                 const SizedBox(height: 12),
                 Center(
                   child: TextButton(
-                    onPressed:
-                        (_resendIn > 0 || _requesting) ? null : _requestCode,
+                    onPressed: (_resendIn > 0 || _requesting)
+                        ? null
+                        : _requestCode,
                     child: Text(
                       _resendIn > 0
                           ? 'Resend code ($_resendIn s)'
