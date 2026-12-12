@@ -224,12 +224,10 @@ class _HomeScreenState extends State<HomeScreen> {
             const SizedBox(height: 24),
 
             // Today's mood + recent symptoms
-            _buildTodaySnapshot(cycle),
-            const SizedBox(height: 24),
+            ..._withGap(_buildTodaySnapshot(cycle)),
 
             // Symptom/mood trends from the last 30 days
-            _buildTrendsCard(cycle),
-            const SizedBox(height: 24),
+            ..._withGap(_buildTrendsCard(cycle)),
 
             // Calendar
             _sectionLabel('THIS WEEK'),
@@ -446,6 +444,15 @@ class _HomeScreenState extends State<HomeScreen> {
         widget.onNavigateToTab?.call('learn');
       },
     );
+  }
+
+  /// A section plus the gap below it, or nothing when the section has
+  /// nothing to show. Empty sections used to leave a 48 px hole.
+  List<Widget> _withGap(Widget section) {
+    if (section is SizedBox && section.width == 0 && section.height == 0) {
+      return const [];
+    }
+    return [section, const SizedBox(height: 24)];
   }
 
   Widget _buildTodaySnapshot(CycleProvider cycle) {

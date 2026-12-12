@@ -202,12 +202,23 @@ class _BotanicalPageTransitionsBuilder extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
+    // On tablets and desktop, pushed pages used to stretch edge to edge
+    // (1440 px wide text lines). Centre them in a readable column. The
+    // home shell is skipped: it lays out its own side navigation.
+    final page = route.settings.name == '/home'
+        ? child
+        : Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 820),
+              child: child,
+            ),
+          );
     return _inner.buildTransitions<T>(
       route,
       context,
       animation,
       secondaryAnimation,
-      BotanicalBackground(child: child),
+      BotanicalBackground(child: page),
     );
   }
 }

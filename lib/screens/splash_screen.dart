@@ -56,7 +56,12 @@ class _SplashScreenState extends State<SplashScreen> {
 
     Navigator.pushReplacement(
       context,
-      MaterialPageRoute(builder: (context) => destination),
+      MaterialPageRoute(
+        settings: destination is HomeShell
+            ? const RouteSettings(name: HomeShell.routeName)
+            : null,
+        builder: (context) => destination,
+      ),
     );
   }
 

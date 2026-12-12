@@ -142,6 +142,12 @@ class AiService {
       } catch (_) {
         // Body wasn't JSON -- fall through to the generic message.
       }
+      // Upstream failures ("AI service error: Connection error.") are
+      // internal wording; say it in plain words instead.
+      if (detail.startsWith('AI service error')) {
+        detail =
+            "Saheli couldn't reply just now. Please try again in a moment.";
+      }
       throw ChatServerException(
         detail.isNotEmpty
             ? detail

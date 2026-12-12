@@ -413,6 +413,7 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
             ),
             child: const Icon(
               Icons.arrow_back,
+              semanticLabel: 'Back',
               size: 18,
               color: AppColors.textPrimary,
             ),

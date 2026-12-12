@@ -562,12 +562,6 @@ class _AiCheckinScreenState extends State<AiCheckinScreen> {
     setState(() => _messages.add(userEntry));
     _scrollToBottom();
 
-    await _profileService.appendConversationEntry(
-      'user',
-      displayText,
-      sessionId: _currentSessionId,
-    );
-
     try {
       final result = await _aiService.sendMessage(
         message: text,
@@ -590,6 +584,14 @@ class _AiCheckinScreenState extends State<AiCheckinScreen> {
         sessionId: _currentSessionId,
       );
 
+      // The user's turn is only saved once it was actually answered. A
+      // failed send used to stay in the saved history AND be restored
+      // to the input box, so Retry left the same message there twice.
+      await _profileService.appendConversationEntry(
+        'user',
+        displayText,
+        sessionId: _currentSessionId,
+      );
       await _profileService.appendConversationEntry(
         'assistant',
         result.reply,
@@ -620,6 +622,9 @@ class _AiCheckinScreenState extends State<AiCheckinScreen> {
       // retyping (task 1.7).
       _inputController.text = text;
       setState(() {
+        // The text is back in the input box, so drop the unanswered
+        // bubble instead of showing it twice after a retry.
+        _messages.remove(userEntry);
         _sending = false;
         _needsSignIn = e is AuthRequiredException;
         _sendFailed = true;
@@ -950,12 +955,14 @@ class _AiCheckinScreenState extends State<AiCheckinScreen> {
                 iconSize: 20,
               ),
               IconButton(
+                tooltip: tr('Past chats'),
                 onPressed: _openHistory,
                 icon: const Icon(Icons.history_rounded),
                 color: _cMuted,
                 iconSize: 20,
               ),
               IconButton(
+                tooltip: tr('New chat'),
                 onPressed: _startNewChat,
                 icon: const Icon(Icons.add_comment_outlined),
                 color: _cMuted,

@@ -515,7 +515,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           style: AppTextStyles.sans(
             size: 14,
             weight: FontWeight.w600,
-            color: const Color(0xFFE57373),
+            // Darker red: the old #E57373 on pink failed contrast (2.6:1).
+            color: const Color(0xFFC62828),
           ),
         ),
       ),
