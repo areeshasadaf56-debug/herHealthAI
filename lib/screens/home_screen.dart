@@ -3,6 +3,8 @@ import '../l10n/app_text.dart';
 import '../config/disclosures.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
+import '../services/pattern_insights.dart' show moodLabel;
+import '../widgets/saheli_noticed_card.dart';
 import '../widgets/editorial.dart';
 import '../theme/botanical.dart';
 import '../providers/cycle_provider.dart';
@@ -185,8 +187,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
             // ===== QUICK ACTIONS (redesign): every tool one tap away =====
             _buildQuickActions(),
-            const SizedBox(height: 16),
-            _buildEncouragement(cycle),
+            // The old "How are you today?" banner lived here. The daily
+            // check-in card below asks the same question with one-tap
+            // moods, so Home no longer shows the heading twice.
             const SizedBox(height: 20),
 
             // Saheli's personalised opener + Talk to Saheli.
@@ -239,6 +242,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
             // Symptom/mood trends from the last 30 days
             ..._withGap(_buildTrendsCard(cycle)),
+
+            // Weekly "Saheli noticed" pattern insights
+            const SaheliNoticedCard(),
+            const SizedBox(height: 24),
 
             // Calendar
             _sectionLabel('THIS WEEK'),
@@ -372,73 +379,6 @@ class _HomeScreenState extends State<HomeScreen> {
           },
         ),
       ],
-    );
-  }
-
-  /// Soft lilac banner under Quick Actions. It reflects whether today is
-  /// logged instead of showing a fixed message.
-  Widget _buildEncouragement(CycleProvider cycle) {
-    final today = cycle.getLogFor(DateTime.now());
-    final loggedToday =
-        today.mood != null || today.symptoms.isNotEmpty || today.isPeriodDay;
-    final title = loggedToday ? "You're doing great!" : 'How are you today?';
-    final body = loggedToday
-        ? 'Keep going on your wellness journey.'
-        : 'Log your mood or talk to Saheli in a tap.';
-    return Material(
-      color: AppColors.blushPink,
-      borderRadius: BorderRadius.circular(22),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: _openAiCheckin,
-        child: Stack(
-          children: [
-            const Positioned.fill(child: _BannerFlorals()),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-              child: Row(
-                children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: AppColors.paper,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: AppColors.highlight.withValues(alpha: 0.6),
-                      ),
-                    ),
-                    child: const Center(child: LotusMark(size: 22)),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          style: AppTextStyles.serif(
-                            size: 16,
-                            color: AppColors.plum,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          body,
-                          style: AppTextStyles.sans(
-                            size: 12,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -602,7 +542,7 @@ class _HomeScreenState extends State<HomeScreen> {
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(
-                'You most often felt ${topMood.key.split(' ').skip(1).join(' ').toLowerCase()} '
+                'You most often felt ${moodLabel(topMood.key).toLowerCase()} '
                 '(${topMood.value} of $loggedDays logged days).',
                 style: AppTextStyles.sans(
                   size: 12.5,
@@ -1623,19 +1563,6 @@ class _QuickActionTile extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// Faint florals on the trailing edge of the encouragement banner.
-class _BannerFlorals extends StatelessWidget {
-  const _BannerFlorals();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Align(
-      alignment: AlignmentDirectional.centerEnd,
-      child: FractionallySizedBox(widthFactor: 0.45, child: HeroFlorals()),
     );
   }
 }

@@ -247,6 +247,7 @@ class CycleProvider extends ChangeNotifier {
     _remindersEnabled = prefs.getBool(_scopedKey('remindersEnabled')) ?? true;
     _periodStarts = _decodeStarts(prefs.getString(_scopedKey('periodStarts')));
     _seedPeriodStarts();
+    _repairFutureStart();
   }
 
   static List<DateTime> _decodeStarts(String? raw) {
@@ -273,6 +274,28 @@ class CycleProvider extends ChangeNotifier {
       if (d != null) seeds.add(d);
     });
     _periodStarts = seeds.toList()..sort();
+  }
+
+  /// Older builds turned any tap on Home's week strip into the "last
+  /// period start", future days included. A start after today breaks
+  /// every prediction, so drop future starts and fall back to the latest
+  /// real one. Daily logs are left untouched.
+  void _repairFutureStart() {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final start = _cycleData.lastPeriodStart;
+    final futureStart = start != null && start.isAfter(today);
+    final hadFuture = _periodStarts.any((d) => d.isAfter(today));
+    if (!futureStart && !hadFuture) return;
+    _periodStarts.removeWhere((d) => d.isAfter(today));
+    if (futureStart) {
+      _cycleData.lastPeriodStart = _periodStarts.isEmpty
+          ? null
+          : _periodStarts.last;
+      _selectedPeriodDate = _cycleData.lastPeriodStart;
+      _saveCycleData();
+    }
+    _savePeriodStarts();
   }
 
   Future<void> _savePeriodStarts() async {
@@ -398,6 +421,7 @@ class CycleProvider extends ChangeNotifier {
     _userName = prefs.getString(keyFor('userName')) ?? '';
     _periodStarts = _decodeStarts(prefs.getString(keyFor('periodStarts')));
     _seedPeriodStarts();
+    _repairFutureStart();
 
     _isLoaded = true;
     notifyListeners();
@@ -773,7 +797,8 @@ class CycleProvider extends ChangeNotifier {
       // removed account's cache can never resurface its data after a
       // "remove" logout (accounts re-fetch their remote copy on sign-in).
       for (final key in prefs.getKeys().toList()) {
-        if (key.startsWith('health_profile_cache_')) {
+        if (key.startsWith('health_profile_cache_') ||
+            key.startsWith('weekly_insights_')) {
           await prefs.remove(key);
         }
       }
