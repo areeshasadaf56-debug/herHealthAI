@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart' hide Text;
 import '../l10n/app_text.dart';
+import '../widgets/design_pack/condition_intro.dart';
 import '../theme/app_theme.dart';
 import '../widgets/editorial.dart';
 import '../models/health_profile.dart';
@@ -18,7 +19,6 @@ class _EndoScreenState extends State<EndoScreen> {
   final GlobalKey _tabsKey = GlobalKey();
   int _activeTab = 0;
 
-
   @override
   Widget build(BuildContext context) {
     return SafeArea(
@@ -29,7 +29,30 @@ class _EndoScreenState extends State<EndoScreen> {
           children: [
             _buildHeader(context),
             const SizedBox(height: 12),
-            _heroCard(),
+            ConditionIntro(
+              image: 'assets/brand/endo_bloom.png',
+              title: 'Endometriosis',
+              description:
+                  'A condition where tissue similar to the uterine lining grows outside the uterus, causing pain and other symptoms.',
+              rows: [
+                (Icons.spa_outlined, 'Symptoms', () => _jumpTo('SYMPTOMS')),
+                (
+                  Icons.science_outlined,
+                  'Causes',
+                  () => _jumpTo('CAUSES & RISK FACTORS'),
+                ),
+                (
+                  Icons.medical_services_outlined,
+                  'Management',
+                  () => _jumpTo('TREATMENT'),
+                ),
+                (
+                  Icons.local_hospital_outlined,
+                  'When to See a Doctor',
+                  () => _jumpTo('WHEN TO GET URGENT HELP'),
+                ),
+              ],
+            ),
             const SizedBox(height: 26),
             KeyedSubtree(key: _tabsKey, child: _buildTabs()),
             const SizedBox(height: 20),
@@ -1025,37 +1048,32 @@ class _EndoScreenState extends State<EndoScreen> {
     );
   }
 
+  /// Keys on the guide's section labels, so the intro rows can jump to
+  /// them.
+  final Map<String, GlobalKey> _sectionKeys = {};
+
+  /// Opens the Information tab and scrolls to [section].
+  void _jumpTo(String section) {
+    setState(() => _activeTab = 0);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ctx = _sectionKeys[section]?.currentContext;
+      if (ctx == null) return;
+      Scrollable.ensureVisible(
+        ctx,
+        duration: const Duration(milliseconds: 500),
+        curve: Curves.easeOutCubic,
+      );
+    });
+  }
+
   Widget _sectionLabel(String text) {
     return Text(
+      key: _sectionKeys.putIfAbsent(text, GlobalKey.new),
       text,
       style: AppTextStyles.sans(
         size: 11,
         weight: FontWeight.w600,
         color: AppColors.textSecondary,
-      ),
-    );
-  }
-
-  Widget _heroCard() {
-    return IllustratedHero(
-      headline: 'Learn. Detect.\nGet Support.',
-      body:
-          'Endometriosis is a condition where tissue similar to the uterine '
-          'lining grows outside the uterus, affecting roughly 1 in 10 '
-          'people with ovaries.',
-      imageAsset: 'assets/brand/endo_ribbon.png',
-      imageBeside: true,
-      action: SoftPillButton(
-        label: 'Explore More',
-        onPressed: () {
-          final ctx = _tabsKey.currentContext;
-          if (ctx == null) return;
-          Scrollable.ensureVisible(
-            ctx,
-            duration: const Duration(milliseconds: 450),
-            curve: Curves.easeOutCubic,
-          );
-        },
       ),
     );
   }

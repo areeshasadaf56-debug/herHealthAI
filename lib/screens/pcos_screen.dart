@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart' hide Text;
 import '../l10n/app_text.dart';
+import '../widgets/design_pack/condition_intro.dart';
 import '../theme/app_theme.dart';
 import '../widgets/editorial.dart';
 import '../services/pcos_api_service.dart';
@@ -154,7 +155,35 @@ class _PcosScreenState extends State<PcosScreen> {
           children: [
             _buildHeader(context),
             const SizedBox(height: 12),
-            _heroCard(),
+            ConditionIntro(
+              image: 'assets/brand/pcos_uterus.png',
+              title: 'PCOS',
+              subtitle: '(Polycystic Ovary Syndrome)',
+              description:
+                  'A common hormonal condition that affects ovulation, periods and overall hormonal balance.',
+              rows: [
+                (
+                  Icons.spa_outlined,
+                  'Symptoms',
+                  () => _jumpTo('SYMPTOMS & DIAGNOSIS'),
+                ),
+                (
+                  Icons.science_outlined,
+                  'Causes',
+                  () => _jumpTo('HORMONES & CAUSES'),
+                ),
+                (
+                  Icons.medical_services_outlined,
+                  'Management',
+                  () => _jumpTo('MANAGEMENT & TREATMENT'),
+                ),
+                (
+                  Icons.self_improvement_rounded,
+                  'Lifestyle Tips',
+                  () => _jumpTo('MENTAL HEALTH & DAILY LIFE'),
+                ),
+              ],
+            ),
             const SizedBox(height: 26),
             _buildCommonSymptoms(context),
             const SizedBox(height: 26),
@@ -1464,25 +1493,33 @@ class _PcosScreenState extends State<PcosScreen> {
     });
   }
 
+  /// Keys on the guide's section labels, so the intro rows can jump to
+  /// them.
+  final Map<String, GlobalKey> _sectionKeys = {};
+
+  /// Opens the Information tab and scrolls to [section].
+  void _jumpTo(String section) {
+    setState(() => _activeTab = 0);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ctx = _sectionKeys[section]?.currentContext;
+      if (ctx == null) return;
+      Scrollable.ensureVisible(
+        ctx,
+        duration: const Duration(milliseconds: 500),
+        curve: Curves.easeOutCubic,
+      );
+    });
+  }
+
   Widget _sectionLabel(String text) {
     return Text(
+      key: _sectionKeys.putIfAbsent(text, GlobalKey.new),
       text,
       style: AppTextStyles.sans(
         size: 11,
         weight: FontWeight.w600,
         color: AppColors.textSecondary,
       ),
-    );
-  }
-
-  Widget _heroCard() {
-    return const IllustratedHero(
-      headline: 'Understand.\nManage. Thrive.',
-      body:
-          'Polycystic Ovary Syndrome (PCOS) is a hormonal condition that '
-          'affects your periods, ovulation and overall health, affecting '
-          'nearly 1 in 10 people with ovaries.',
-      imageAsset: 'assets/brand/pcos_uterus.png',
     );
   }
 

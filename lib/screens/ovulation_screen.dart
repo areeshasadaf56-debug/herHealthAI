@@ -7,6 +7,9 @@ import '../utils/app_dates.dart';
 import '../widgets/editorial.dart';
 import '../widgets/cycle_overview.dart';
 import 'cycle_data_screen.dart';
+import 'ovulation_detail_screen.dart';
+import '../widgets/design_pack/cycle_widgets.dart';
+import '../widgets/design_pack/playful.dart';
 
 class OvulationScreen extends StatefulWidget {
   const OvulationScreen({super.key});
@@ -37,6 +40,21 @@ class _OvulationScreenState extends State<OvulationScreen> {
       MaterialPageRoute(builder: (context) => const CycleDataScreen()),
     );
   }
+
+  /// Today's date shifted to the given cycle day. Calendar-day
+  /// arithmetic (task 3.4) so DST never moves it.
+  DateTime _onCycleDay(int today, int target) {
+    final now = DateTime.now();
+    return DateTime(now.year, now.month, now.day + (target - today));
+  }
+
+  DateTime _ovulationDate(int day, int ovulationDay) =>
+      _onCycleDay(day, ovulationDay);
+
+  /// The fertile window: the five days before ovulation and the day
+  /// itself (see the Ovulation phase notes below).
+  DateTime _fertileStart(int day, int ovulationDay) =>
+      _onCycleDay(day, ovulationDay - 5);
 
   @override
   Widget build(BuildContext context) {
@@ -80,16 +98,48 @@ class _OvulationScreenState extends State<OvulationScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _buildHeader(cycle),
-            const SizedBox(height: 8),
-            Center(
-              child: CycleRing(
-                day: day,
-                cycleLength: cycleLength,
-                phase: phase ?? '',
-                onDetails: () => _scrollTo(_phasesKey),
+            const SizedBox(height: 12),
+            PopIn(
+              child: Center(
+                child: DesignCycleRing(
+                  day: day,
+                  cycleLength: cycleLength,
+                  phase: phase ?? '',
+                  nextPeriod: cycle.nextPeriodDate,
+                  onTap: () => _scrollTo(_phasesKey),
+                ),
               ),
             ),
             const SizedBox(height: 22),
+            PopIn(
+              index: 1,
+              child: FertileWindowCard(
+                start: _fertileStart(day, ovulationDay),
+                end: _ovulationDate(day, ovulationDay),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const OvulationDetailScreen(),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 26),
+            SectionHeader(
+              title: 'Cycle Overview',
+              actionLabel: 'View Calendar',
+              onAction: _openCycleData,
+            ),
+            const SizedBox(height: 12),
+            const PopIn(index: 2, child: WeekStrip()),
+            const SizedBox(height: 14),
+            CycleOverviewChart(
+              day: day,
+              cycleLength: cycleLength,
+              periodDuration: periodDuration,
+              ovulationDay: ovulationDay,
+            ),
+            const SizedBox(height: 16),
             NextPeriodCard(
               daysUntil: cycle.daysUntilNextPeriod,
               isLate: cycle.isLate,
@@ -97,18 +147,13 @@ class _OvulationScreenState extends State<OvulationScreen> {
               onTap: _openCycleData,
             ),
             const SizedBox(height: 26),
-            SectionHeader(
-              title: 'Cycle Overview',
-              actionLabel: 'See more',
-              onAction: () => _scrollTo(_fertilityKey),
-            ),
+            const SectionHeader(title: 'Period Flow'),
             const SizedBox(height: 12),
-            CycleOverviewChart(
-              day: day,
-              cycleLength: cycleLength,
-              periodDuration: periodDuration,
-              ovulationDay: ovulationDay,
-            ),
+            const PeriodFlowCard(),
+            const SizedBox(height: 26),
+            const SectionHeader(title: 'Symptoms'),
+            const SizedBox(height: 12),
+            const SymptomGrid(),
             const SizedBox(height: 26),
             KeyedSubtree(
               key: _fertilityKey,

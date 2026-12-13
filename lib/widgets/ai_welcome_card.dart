@@ -110,8 +110,8 @@ class AiWelcomeCard extends StatelessWidget {
           _HeroGreeting(
             greeting: greeting,
             name: displayName,
-            daysUntilNextPeriod: daysUntilNextPeriod,
-            onNextPeriodTap: onNextPeriodTap,
+            saheliMessage: saheliMsg,
+            onTalk: onTap,
           ),
         if (showHero && showSaheli) const SizedBox(height: 12),
         // Saheli's personalised opener + the main CTA.
@@ -222,26 +222,28 @@ class AiWelcomeCard extends StatelessWidget {
   }
 }
 
-/// The dark plum hero from the design: greeting on the leading side, the
-/// illustrated woman on the trailing side, and a light next-period pill
-/// across the bottom.
+/// The Good Morning hero from the design pack: greeting and subtitle on
+/// the leading side, the illustrated woman on the trailing side, then
+/// Saheli's personalised opener in a frosted row and a cream "Talk to
+/// Saheli" button across the bottom. Dark plum, the app's hero colours.
 class _HeroGreeting extends StatelessWidget {
   final String greeting;
   final String name;
-  final int? daysUntilNextPeriod;
-  final VoidCallback? onNextPeriodTap;
+  final String saheliMessage;
+  final VoidCallback onTalk;
 
   const _HeroGreeting({
     required this.greeting,
     required this.name,
-    required this.daysUntilNextPeriod,
-    required this.onNextPeriodTap,
+    required this.saheliMessage,
+    required this.onTalk,
   });
 
   @override
   Widget build(BuildContext context) {
     final rtl = Directionality.of(context) == TextDirection.rtl;
     return Container(
+      key: const ValueKey('home-hero'),
       decoration: BoxDecoration(
         gradient: AppColors.heroGradient,
         borderRadius: BorderRadius.circular(28),
@@ -262,7 +264,7 @@ class _HeroGreeting extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(22, 26, 18, 18),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 FractionallySizedBox(
                   widthFactor: 0.66,
@@ -277,16 +279,32 @@ class _HeroGreeting extends StatelessWidget {
                           color: Colors.white,
                         ),
                       ),
-                      Text(
-                        '$name ♡',
-                        style: AppTextStyles.display(
-                          size: 26,
-                          color: Colors.white,
-                        ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              // No name yet: "there ♡" (translated).
+                              name == 'there' ? 'there ♡' : name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTextStyles.display(
+                                size: 26,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Icon(
+                            _greetingIcon(greeting),
+                            size: 22,
+                            color: AppColors.highlight,
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 12),
                       Text(
-                        'Take care of yourself today',
+                        'Take care of yourself today ♡',
                         style: AppTextStyles.sans(
                           size: 13,
                           weight: FontWeight.w500,
@@ -296,10 +314,86 @@ class _HeroGreeting extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(height: 46),
-                _NextPeriodPill(
-                  days: daysUntilNextPeriod,
-                  onTap: onNextPeriodTap,
+                const SizedBox(height: 26),
+                // Saheli's opener, in a frosted row.
+                Material(
+                  color: Colors.white.withValues(alpha: 0.12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                    side: BorderSide(
+                      color: Colors.white.withValues(alpha: 0.18),
+                    ),
+                  ),
+                  child: InkWell(
+                    key: const ValueKey('home-hero-opener'),
+                    borderRadius: BorderRadius.circular(18),
+                    onTap: onTalk,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.chat_bubble_outline_rounded,
+                            size: 22,
+                            color: Colors.white,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              saheliMessage,
+                              style: AppTextStyles.serif(
+                                size: 14.5,
+                                weight: FontWeight.w500,
+                                color: Colors.white,
+                              ).copyWith(height: 1.3),
+                            ),
+                          ),
+                          Icon(
+                            rtl
+                                ? Icons.chevron_left_rounded
+                                : Icons.chevron_right_rounded,
+                            color: Colors.white,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                // Cream "Talk to Saheli" pill.
+                Material(
+                  color: const Color(0xFFFBF1E8),
+                  shape: const StadiumBorder(),
+                  child: InkWell(
+                    key: const ValueKey('home-talk-to-saheli'),
+                    customBorder: const StadiumBorder(),
+                    onTap: onTalk,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(
+                            Icons.auto_awesome,
+                            size: 18,
+                            color: AppColors.plumDeep,
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            'Talk to Saheli',
+                            style: AppTextStyles.serif(
+                              size: 16,
+                              weight: FontWeight.w600,
+                              color: AppColors.plumDeep,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -307,6 +401,11 @@ class _HeroGreeting extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  static IconData _greetingIcon(String greeting) {
+    if (greeting == 'Good evening') return Icons.nightlight_round;
+    return Icons.wb_sunny_rounded;
   }
 }
 
@@ -358,74 +457,6 @@ class _FadedIllustration extends StatelessWidget {
           ),
         );
       },
-    );
-  }
-}
-
-/// "Your next period is expected in: N days" -- the light pill along the
-/// bottom of the hero. Without a period date it invites her to add one
-/// instead of showing a made-up number.
-class _NextPeriodPill extends StatelessWidget {
-  final int? days;
-  final VoidCallback? onTap;
-
-  const _NextPeriodPill({required this.days, this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final hasDays = days != null;
-    return Material(
-      color: const Color(0xFFF1E6F0).withValues(alpha: 0.95),
-      borderRadius: BorderRadius.circular(18),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          child: Row(
-            children: [
-              const Icon(
-                Icons.calendar_month_outlined,
-                size: 26,
-                color: AppColors.plum,
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      hasDays
-                          ? 'Your next period is expected in:'
-                          : 'Add your last period date',
-                      style: AppTextStyles.sans(
-                        size: 12,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                    if (hasDays) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        days == 1 ? '1 day' : '$days days',
-                        style: AppTextStyles.serif(
-                          size: 19,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              Icon(
-                Directionality.of(context) == TextDirection.rtl
-                    ? Icons.chevron_left_rounded
-                    : Icons.chevron_right_rounded,
-                color: AppColors.textPrimary,
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

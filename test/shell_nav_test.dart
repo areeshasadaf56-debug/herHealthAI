@@ -13,6 +13,7 @@ import 'package:wellness_saheli/screens/ovulation_screen.dart';
 import 'package:wellness_saheli/screens/pcos_screen.dart';
 import 'package:wellness_saheli/services/health_profile_service.dart';
 import 'package:wellness_saheli/theme/app_theme.dart';
+import 'package:wellness_saheli/widgets/design_pack/playful.dart';
 
 /// Locks in the redesign navigation decision -- five labelled tabs
 /// (Home, Learn, Saheli, Diary, Profile); Ovulation, Protection, PCOS and
@@ -171,7 +172,7 @@ void main() {
     // the same callbacks the widgets wire up -- the assertion is on the
     // resulting navigation, which is what this test is locking in.
     tester
-        .widget<GestureDetector>(find.byKey(const ValueKey('home-tool-pcos')))
+        .widget<SquishTap>(find.byKey(const ValueKey('home-tool-pcos')))
         .onTap!();
     await tester.pumpAndSettle();
     expect(find.byType(PcosScreen), findsOneWidget);
