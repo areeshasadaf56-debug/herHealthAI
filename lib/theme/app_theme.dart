@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'botanical.dart';
+import '../widgets/micro_interactions.dart'
+    show GrowOrigin, SwipeBackFromAnywhere, growTransition;
 
 /// Wellness Saheli design tokens -- "Luxury Editorial" palette.
 ///
@@ -207,12 +209,27 @@ class _BotanicalPageTransitionsBuilder extends PageTransitionsBuilder {
     // home shell is skipped: it lays out its own side navigation.
     final page = route.settings.name == '/home'
         ? child
-        : Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 820),
-              child: child,
+        : SwipeBackFromAnywhere(
+            // Swipe back from anywhere on the page, not just the edge.
+            route: route,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 820),
+                child: child,
+              ),
             ),
           );
+    // A card that was just tapped (GrowOrigin.mark) makes the page grow
+    // out of it instead of sliding in.
+    final origin = GrowOrigin.forRoute(route);
+    if (origin != null) {
+      return growTransition(
+        context: context,
+        animation: animation,
+        from: origin,
+        child: BotanicalBackground(child: page),
+      );
+    }
     return _inner.buildTransitions<T>(
       route,
       context,

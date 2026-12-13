@@ -17,6 +17,7 @@ import 'data_privacy_screen.dart';
 import 'sign_in_screen.dart';
 import 'health_diary_screen.dart'; // ← NEW IMPORT
 import 'profile_edit_screen.dart';
+import '../widgets/micro_interactions.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -426,45 +427,52 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Semantics(
       button: true,
       label: title,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          margin: const EdgeInsets.only(bottom: 10),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-          decoration: BoxDecoration(
-            color: AppColors.paper.withValues(alpha: 0.92),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.cardBorder),
-            boxShadow: AppShadows.soft,
-          ),
-          child: Row(
-            children: [
-              Icon(icon, size: 21, color: AppColors.primary),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Text(
-                  title,
-                  style: AppTextStyles.sans(size: 14, weight: FontWeight.w500),
-                ),
-              ),
-              if (value.isNotEmpty) ...[
-                Text(
-                  value,
-                  style: AppTextStyles.sans(
-                    size: 12,
-                    color: AppColors.textSecondary,
+      // The tapped row is where the next page grows out from.
+      child: Builder(
+        builder: (rowContext) => GestureDetector(
+          onTapDown: (_) => GrowOrigin.mark(rowContext),
+          onTap: onTap,
+          child: Container(
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+            decoration: BoxDecoration(
+              color: AppColors.paper.withValues(alpha: 0.92),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.cardBorder),
+              boxShadow: AppShadows.soft,
+            ),
+            child: Row(
+              children: [
+                Icon(icon, size: 21, color: AppColors.primary),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: AppTextStyles.sans(
+                      size: 14,
+                      weight: FontWeight.w500,
+                    ),
                   ),
                 ),
-                const SizedBox(width: 6),
+                if (value.isNotEmpty) ...[
+                  Text(
+                    value,
+                    style: AppTextStyles.sans(
+                      size: 12,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                ],
+                Icon(
+                  Directionality.of(context) == TextDirection.rtl
+                      ? Icons.chevron_left
+                      : Icons.chevron_right,
+                  color: AppColors.textPrimary,
+                  size: 22,
+                ),
               ],
-              Icon(
-                Directionality.of(context) == TextDirection.rtl
-                    ? Icons.chevron_left
-                    : Icons.chevron_right,
-                color: AppColors.textPrimary,
-                size: 22,
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -576,7 +584,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ),
                 const SizedBox(width: 12),
-                Switch(
+                BouncySwitch(
                   value: cycle.remindersEnabled,
                   onChanged: (val) {
                     context.read<CycleProvider>().toggleReminders(val);
@@ -695,26 +703,85 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  /// Rate the app with five liquid-glass stars. Picking a rating gets
+  /// a thank-you and a little confetti.
   void _showRateDialog(BuildContext context) {
     showDialog(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        title: Text(
-          'Rate the App',
-          style: AppTextStyles.sans(size: 16, weight: FontWeight.w600),
-        ),
-        content: Text(
-          'Thanks for using Wellness Saheli! App store rating will be available once the app is published.',
-          style: AppTextStyles.sans(size: 13, color: AppColors.textSecondary),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Close'),
+      builder: (dialogContext) => const _RateDialog(),
+    );
+  }
+}
+
+class _RateDialog extends StatefulWidget {
+  const _RateDialog();
+
+  @override
+  State<_RateDialog> createState() => _RateDialogState();
+}
+
+class _RateDialogState extends State<_RateDialog> {
+  int _stars = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: AppColors.surface,
+      title: Text(
+        'Rate the App',
+        style: AppTextStyles.sans(size: 16, weight: FontWeight.w600),
+      ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            'How is Wellness Saheli treating you?',
+            textAlign: TextAlign.center,
+            style: AppTextStyles.sans(size: 13, color: AppColors.textSecondary),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              for (var i = 1; i <= 5; i++)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 3),
+                  child: GlassStarButton(
+                    key: ValueKey('rate-star-$i'),
+                    size: 42,
+                    semanticLabel: tr('{n} stars', {'n': i}),
+                    selected: i <= _stars,
+                    onChanged: (_) {
+                      setState(() => _stars = i);
+                      if (i >= 4) showConfetti(context, count: 30);
+                    },
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 250),
+            child: Text(
+              _stars == 0
+                  ? 'App store rating will be available once the app is published.'
+                  : 'Thank you! Your rating means a lot.',
+              key: ValueKey(_stars == 0),
+              textAlign: TextAlign.center,
+              style: AppTextStyles.sans(
+                size: 12.5,
+                color: AppColors.textSecondary,
+              ),
+            ),
           ),
         ],
       ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Close'),
+        ),
+      ],
     );
   }
 }

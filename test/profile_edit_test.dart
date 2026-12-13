@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wellness_saheli/l10n/language_provider.dart';
 import 'package:wellness_saheli/screens/profile_edit_screen.dart';
+import 'package:wellness_saheli/widgets/micro_interactions.dart';
 import 'package:wellness_saheli/services/health_profile_service.dart';
 import 'package:wellness_saheli/theme/app_theme.dart';
 
@@ -86,10 +87,17 @@ void main() {
     // The save button sits at the bottom of a long form. Coordinate taps
     // at that offset are unreliable under the test viewport (the button
     // renders below the 800x600 surface), so drive the same callback the
-    // tap performs; the assertions below are on the resulting save.
+    // tap performs, then let the spin -> check -> close sequence play
+    // out (it holds the check for a moment before closing).
     tester
-        .widget<FilledButton>(find.byKey(const ValueKey('profile-save')))
-        .onPressed!();
+        .widget<GlowPressable>(
+          find.descendant(
+            of: find.byKey(const ValueKey('profile-save')),
+            matching: find.byType(GlowPressable),
+          ),
+        )
+        .onTap!();
+    await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
   }
 

@@ -5,6 +5,7 @@ import '../l10n/app_text.dart';
 import '../services/app_lock.dart';
 import '../theme/app_theme.dart';
 import '../theme/botanical.dart';
+import 'micro_interactions.dart';
 
 const int kPinLength = 4;
 
@@ -24,6 +25,7 @@ class AppLockScreen extends StatefulWidget {
 }
 
 class _AppLockScreenState extends State<AppLockScreen> {
+  final _shakeKey = GlobalKey<ShakeOnErrorState>();
   String _pin = '';
   String? _error;
   int _wrong = 0;
@@ -55,6 +57,8 @@ class _AppLockScreenState extends State<AppLockScreen> {
       final ok = await AppLock.instance.unlockWithPin(_pin);
       if (!mounted || ok) return;
       _wrong++;
+      // The dots shake and the phone buzzes: wrong PIN, try again.
+      _shakeKey.currentState?.shake();
       setState(() {
         _pin = '';
         if (_wrong % 5 == 0) {
@@ -122,7 +126,10 @@ class _AppLockScreenState extends State<AppLockScreen> {
                       style: AppTextStyles.serif(size: 24),
                     ),
                     const SizedBox(height: 20),
-                    _PinDots(filled: _pin.length),
+                    ShakeOnError(
+                      key: _shakeKey,
+                      child: _PinDots(filled: _pin.length),
+                    ),
                     SizedBox(
                       height: 32,
                       child: Center(

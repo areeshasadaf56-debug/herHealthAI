@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import '../l10n/app_text.dart';
 import '../services/health_profile_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/micro_interactions.dart';
 
 /// Direct editor for the Health Profile (SRS FR-84).
 ///
@@ -50,7 +51,6 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
   int? _stressLevel;
 
   bool _loading = true;
-  bool _saving = false;
 
   @override
   void initState() {
@@ -108,9 +108,10 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
     return text.isEmpty ? null : text;
   }
 
-  Future<void> _save() async {
-    if (!(_formKey.currentState?.validate() ?? false)) return;
-    setState(() => _saving = true);
+  /// Saves the profile. Returns false (button springs back and buzzes)
+  /// when the form has an error, true to show the check.
+  Future<bool> _save() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return false;
 
     await _service.updateProfile(
       (p) => p.copyWith(
@@ -138,6 +139,11 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
       ),
     );
 
+    return true;
+  }
+
+  /// After the check has shown: confirm and close (the peak-end win).
+  void _afterSave() {
     if (!mounted) return;
     ScaffoldMessenger.of(
       context,
@@ -273,25 +279,14 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                         ],
                       ),
                       const SizedBox(height: 20),
-                      SizedBox(
-                        width: double.infinity,
-                        child: FilledButton(
-                          key: const ValueKey('profile-save'),
-                          onPressed: _saving ? null : _save,
-                          style: FilledButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                          ),
-                          child: _saving
-                              ? const SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: Colors.white,
-                                  ),
-                                )
-                              : const Text('Save profile'),
-                        ),
+                      // Tap: it spins, then checks, with a little confetti.
+                      ProgressCheckButton(
+                        key: const ValueKey('profile-save'),
+                        label: 'Save profile',
+                        icon: Icons.check_circle_outline_rounded,
+                        celebrate: true,
+                        onPressed: _save,
+                        onDone: _afterSave,
                       ),
                     ],
                   ),
@@ -464,7 +459,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
               style: AppTextStyles.sans(size: 13, color: AppColors.textPrimary),
             ),
           ),
-          Switch(value: value ?? false, onChanged: onChanged),
+          BouncySwitch(value: value ?? false, onChanged: onChanged),
         ],
       ),
     );

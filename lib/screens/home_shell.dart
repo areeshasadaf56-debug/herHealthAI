@@ -2,7 +2,15 @@ import 'package:flutter/material.dart' hide Text;
 import '../l10n/app_text.dart';
 import '../theme/app_theme.dart';
 import '../theme/botanical.dart';
+import 'package:flutter/rendering.dart' show ScrollDirection;
+import '../widgets/micro_interactions.dart';
+import '../widgets/pill_tab_bar.dart';
 import '../widgets/tool_page.dart';
+import 'about_screen.dart';
+import 'app_lock_settings_screen.dart';
+import 'cycle_report_screen.dart';
+import 'data_privacy_screen.dart';
+import 'profile_edit_screen.dart';
 import 'home_screen.dart';
 import 'ovulation_screen.dart';
 import 'protection_screen.dart';
@@ -37,8 +45,7 @@ class HomeShell extends StatefulWidget {
   State<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell>
-    with SingleTickerProviderStateMixin {
+class _HomeShellState extends State<HomeShell> with TickerProviderStateMixin {
   int _tabIndex = 0;
 
   // Replays a short fade+lift every time the active tab changes, so the
@@ -58,6 +65,7 @@ class _HomeShellState extends State<HomeShell>
   @override
   void dispose() {
     _switchController.dispose();
+    _menu.dispose();
     super.dispose();
   }
 
@@ -176,6 +184,7 @@ class _HomeShellState extends State<HomeShell>
     final extended = width >= AppBreakpoints.expanded;
 
     final body = SafeArea(
+      bottom: sideNav,
       // A tab body with no bounded height renders blank -- the nav bar
       // still paints, but the content silently collapses to nothing.
       // SafeArea does not always pass a finite height down (web, and
@@ -204,7 +213,7 @@ class _HomeShellState extends State<HomeShell>
                   ).animate(_switchAnimation),
                   child: SlideTransition(
                     position: Tween<Offset>(
-                      begin: const Offset(0, 0.012),
+                      begin: Offset(0.04 * _swipeDirection, 0.012),
                       end: Offset.zero,
                     ).animate(_switchAnimation),
                     child: IndexedStack(index: _tabIndex, children: tabs),
@@ -234,142 +243,371 @@ class _HomeShellState extends State<HomeShell>
       );
     }
 
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      body: body,
-      bottomNavigationBar: _BottomNav(
-        items: _navItems,
-        selected: _tabIndex,
-        onSelect: _changeTab,
-      ),
-    );
+    return _phoneShell(context, body);
   }
-}
 
-/// Phone bottom bar: ivory paper, plum active icon with a small gold
-/// petal mark above it.
-class _BottomNav extends StatelessWidget {
-  final List<_NavItem> items;
-  final int selected;
-  final ValueChanged<int> onSelect;
+  // ---------------------------------------------------------------------
+  // Phone shell: floating pill tab bar, tab swipes, slide-over side menu
+  // ---------------------------------------------------------------------
 
-  const _BottomNav({
-    required this.items,
-    required this.selected,
-    required this.onSelect,
-  });
+  /// +1 when the last tab change moved right, -1 when it moved left;
+  /// the incoming tab slides in from that side.
+  double _swipeDirection = 0;
+
+  /// The pill shrinks while the user scrolls down and comes back when
+  /// they scroll up (or switch tabs).
+  bool _barCollapsed = false;
+
+  /// Side menu: 0 closed, 1 open. Driven by an edge drag.
+  late final AnimationController _menu;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.paper,
-        border: Border(top: BorderSide(color: AppColors.cardBorder)),
-        boxShadow: AppShadows.soft,
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(6, 2, 6, 6),
-          child: Row(
-            children: List.generate(items.length, (i) {
-              return Expanded(
-                child: _NavButton(
-                  item: items[i],
-                  active: selected == i,
-                  onTap: () => onSelect(i),
-                ),
-              );
-            }),
+  void initState() {
+    super.initState();
+    _menu = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 320),
+    );
+  }
+
+  /// Where the current horizontal drag started (edge = side menu).
+  bool _dragFromEdge = false;
+  double _dragDx = 0;
+
+  static const double _menuWidth = 270;
+  static const double _edge = 28;
+
+  void _selectTab(int index) {
+    _swipeDirection = index > _tabIndex ? 1 : -1;
+    if (_barCollapsed) setState(() => _barCollapsed = false);
+    _changeTab(index);
+  }
+
+  bool _onScroll(UserScrollNotification n) {
+    if (n.metrics.axis != Axis.vertical) return false;
+    final collapse = n.direction == ScrollDirection.reverse;
+    final expand = n.direction == ScrollDirection.forward;
+    if (collapse && !_barCollapsed) setState(() => _barCollapsed = true);
+    if (expand && _barCollapsed) setState(() => _barCollapsed = false);
+    return false;
+  }
+
+  void _closeMenu() => _menu.animateTo(0, curve: Curves.easeOutCubic);
+
+  void _onDragStart(DragStartDetails d, bool rtl) {
+    final w = MediaQuery.sizeOf(context).width;
+    final x = d.globalPosition.dx;
+    final fromStartEdge = rtl ? x > w - _edge : x < _edge;
+    _dragFromEdge = fromStartEdge || _menu.value > 0;
+    _dragDx = 0;
+  }
+
+  void _onDragUpdate(DragUpdateDetails d, bool rtl) {
+    final dx = rtl ? -d.delta.dx : d.delta.dx;
+    if (_dragFromEdge) {
+      _menu.value = (_menu.value + dx / _menuWidth).clamp(0.0, 1.0);
+    } else {
+      _dragDx += dx;
+    }
+  }
+
+  void _onDragEnd(DragEndDetails d, bool rtl) {
+    final v = (rtl ? -1 : 1) * (d.primaryVelocity ?? 0);
+    if (_dragFromEdge) {
+      final open = v > 300 || (v > -300 && _menu.value > 0.5);
+      if (open) Haptics.light();
+      _menu.animateTo(open ? 1 : 0, curve: Curves.easeOutCubic);
+      return;
+    }
+    // Swipe between tabs: left goes to the next tab, right to the
+    // previous one (mirrored in Urdu).
+    if (_dragDx.abs() < 60 && v.abs() < 500) return;
+    final next = (_dragDx < 0 || v < -500) ? _tabIndex + 1 : _tabIndex - 1;
+    if (next < 0 || next >= _navItems.length) return;
+    Haptics.tick();
+    _selectTab(next);
+  }
+
+  List<AppDestination> get _destinations => [
+    AppDestination(
+      id: 'home',
+      label: 'Home',
+      icon: Icons.home_rounded,
+      open: () => _selectTab(0),
+      keywords: const ['dashboard', 'today'],
+    ),
+    AppDestination(
+      id: 'learn',
+      label: 'Learn',
+      icon: Icons.menu_book_rounded,
+      open: () => _selectTab(1),
+      keywords: const ['articles', 'read', 'guide'],
+    ),
+    AppDestination(
+      id: 'saheli',
+      label: 'Saheli',
+      icon: Icons.spa_rounded,
+      open: () => _selectTab(2),
+      keywords: const ['chat', 'ai', 'ask', 'check-in'],
+    ),
+    AppDestination(
+      id: 'diary',
+      label: 'Diary',
+      icon: Icons.edit_note_rounded,
+      open: () => _selectTab(3),
+      keywords: const ['journal', 'mood', 'write', 'symptoms'],
+    ),
+    AppDestination(
+      id: 'cycle',
+      label: 'Cycle Tracker',
+      icon: Icons.water_drop_rounded,
+      open: () => _navigateToTab('ovulation'),
+      keywords: const ['period', 'ovulation', 'fertile', 'calendar'],
+    ),
+    AppDestination(
+      id: 'cycle_data',
+      label: 'Cycle data',
+      icon: Icons.calendar_month_rounded,
+      open: () => _navigateToTab('cycle_data'),
+      keywords: const ['log period', 'history', 'dates'],
+    ),
+    AppDestination(
+      id: 'report',
+      label: 'Doctor report',
+      icon: Icons.description_rounded,
+      open: () => _push(const CycleReportScreen()),
+      keywords: const ['pdf', 'share', 'doctor', 'report'],
+    ),
+    AppDestination(
+      id: 'protection',
+      label: 'Protection',
+      icon: Icons.shield_rounded,
+      open: () => _navigateToTab('protection'),
+      keywords: const ['contraception', 'birth control'],
+    ),
+    AppDestination(
+      id: 'pcos',
+      label: 'PCOS',
+      icon: Icons.health_and_safety_rounded,
+      open: () => _navigateToTab('pcos'),
+    ),
+    AppDestination(
+      id: 'endo',
+      label: 'Endometriosis',
+      icon: Icons.healing_rounded,
+      open: () => _navigateToTab('endo'),
+    ),
+    AppDestination(
+      id: 'profile',
+      label: 'Profile',
+      icon: Icons.person_rounded,
+      open: () => _selectTab(4),
+      keywords: const ['settings', 'account', 'reminders', 'language'],
+    ),
+    AppDestination(
+      id: 'edit_profile',
+      label: 'Edit profile',
+      icon: Icons.manage_accounts_rounded,
+      open: () => _push(const ProfileEditScreen()),
+      keywords: const ['name', 'age', 'health profile'],
+    ),
+    AppDestination(
+      id: 'app_lock',
+      label: 'App lock',
+      icon: Icons.lock_rounded,
+      open: () => _push(const AppLockSettingsScreen()),
+      keywords: const ['pin', 'fingerprint', 'security'],
+    ),
+    AppDestination(
+      id: 'privacy',
+      label: 'Data & privacy',
+      icon: Icons.privacy_tip_rounded,
+      open: () => _push(const DataPrivacyScreen()),
+      keywords: const ['delete', 'memory', 'privacy'],
+    ),
+    AppDestination(
+      id: 'about',
+      label: 'About Wellness Saheli',
+      icon: Icons.info_rounded,
+      open: () => _push(const AboutScreen()),
+    ),
+  ];
+
+  void _push(Widget page) {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+  }
+
+  /// Long-press shortcuts for each tab.
+  List<AppDestination> _shortcutsFor(int tab) {
+    final all = {for (final d in _destinations) d.id: d};
+    const ids = [
+      ['cycle', 'cycle_data', 'report'],
+      ['protection', 'pcos', 'endo'],
+      ['saheli', 'privacy'],
+      ['diary', 'report', 'cycle_data'],
+      ['edit_profile', 'app_lock', 'privacy'],
+    ];
+    return [for (final id in ids[tab]) all[id]!];
+  }
+
+  Widget _phoneShell(BuildContext context, Widget body) {
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final reserved = PillTabBar.reservedHeight(_barCollapsed) + bottomInset;
+    final tabs = [
+      for (final n in _navItems)
+        PillTab(
+          icon: n.icon,
+          activeIcon: n.activeIcon,
+          label: n.label,
+          lotus: n.lotus,
+        ),
+    ];
+
+    final content = Stack(
+      children: [
+        // Content sits above a strip reserved for the floating bar, so
+        // nothing important is ever hidden under it.
+        AnimatedPositioned(
+          duration: const Duration(milliseconds: 260),
+          curve: Curves.easeOutCubic,
+          left: 0,
+          right: 0,
+          top: 0,
+          bottom: reserved,
+          child: NotificationListener<UserScrollNotification>(
+            onNotification: _onScroll,
+            child: GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              onHorizontalDragStart: (d) => _onDragStart(d, rtl),
+              onHorizontalDragUpdate: (d) => _onDragUpdate(d, rtl),
+              onHorizontalDragEnd: (d) => _onDragEnd(d, rtl),
+              child: body,
+            ),
           ),
         ),
-      ),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: SafeArea(
+            top: false,
+            child: PillTabBar(
+              tabs: tabs,
+              selected: _tabIndex,
+              collapsed: _barCollapsed,
+              onSelect: _selectTab,
+              onSearch: () => showAppSearch(context, _destinations),
+              onExpand: () {
+                Haptics.medium();
+                showFullMenu(context, _destinations);
+              },
+              onLongPressTab: (i, ctx) => showTabShortcuts(
+                ctx,
+                tr('{tab} shortcuts', {'tab': tr(_navItems[i].label)}),
+                _shortcutsFor(i),
+              ),
+            ),
+          ),
+        ),
+        // A plus on Home that opens up three shortcuts.
+        if (_tabIndex == 0)
+          PositionedDirectional(
+            end: 16,
+            bottom: reserved + 6,
+            child: SpeedDialFab(
+              key: const ValueKey('home-speed-dial'),
+              actions: [
+                SpeedDialAction(
+                  icon: Icons.water_drop_rounded,
+                  label: 'Log period',
+                  color: AppColors.periodRed,
+                  onTap: () => _navigateToTab('cycle_data'),
+                ),
+                SpeedDialAction(
+                  icon: Icons.edit_note_rounded,
+                  label: 'Write in diary',
+                  onTap: () => _selectTab(3),
+                ),
+                SpeedDialAction(
+                  icon: Icons.spa_rounded,
+                  label: 'Ask Saheli',
+                  color: AppColors.dustyRose,
+                  onTap: () => _selectTab(2),
+                ),
+              ],
+            ),
+          ),
+      ],
     );
-  }
-}
 
-class _NavButton extends StatelessWidget {
-  final _NavItem item;
-  final bool active;
-  final VoidCallback onTap;
-
-  const _NavButton({
-    required this.item,
-    required this.active,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final color = active ? AppColors.plum : AppColors.textSecondary;
-    // Task 2.4: screen readers get the full tab name and a
-    // button+selected state, not a raw icon glyph.
-    return Semantics(
-      key: ValueKey('nav-${item.label}'),
-      button: true,
-      selected: active,
-      label: item.label,
-      child: GestureDetector(
-        onTap: onTap,
-        behavior: HitTestBehavior.opaque,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _PetalMark(visible: active),
-            const SizedBox(height: 6),
-            AnimatedScale(
-              scale: active ? 1.08 : 1.0,
-              duration: const Duration(milliseconds: 180),
-              curve: Curves.easeOut,
-              child: SizedBox(
-                height: 24,
-                child: item.lotus
-                    ? Center(child: LotusMark(size: 26, color: color))
-                    : Icon(
-                        active ? item.activeIcon : item.icon,
-                        size: 23,
-                        color: color,
+    // The whole screen slides over (and tilts back a little) to reveal
+    // the side menu underneath.
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: Stack(
+        children: [
+          PositionedDirectional(
+            start: 0,
+            top: 0,
+            bottom: 0,
+            child: FadeTransition(
+              opacity: _menu,
+              child: SideMenuPanel(
+                width: _menuWidth,
+                destinations: _destinations,
+                onClose: _closeMenu,
+              ),
+            ),
+          ),
+          AnimatedBuilder(
+            animation: _menu,
+            child: content,
+            builder: (context, child) {
+              final t = Curves.easeOut.transform(_menu.value);
+              final open = t > 0;
+              // Same widget tree whether open or closed, so the tabs
+              // never lose their state when the menu moves.
+              return GestureDetector(
+                onTap: open ? _closeMenu : null,
+                onHorizontalDragStart: open
+                    ? (d) => _onDragStart(d, rtl)
+                    : null,
+                onHorizontalDragUpdate: open
+                    ? (d) => _onDragUpdate(d, rtl)
+                    : null,
+                onHorizontalDragEnd: open ? (d) => _onDragEnd(d, rtl) : null,
+                child: Transform.translate(
+                  offset: Offset((rtl ? -1 : 1) * _menuWidth * t, 0),
+                  child: Transform.scale(
+                    scale: 1 - 0.12 * t,
+                    alignment: rtl
+                        ? Alignment.centerRight
+                        : Alignment.centerLeft,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(28 * t),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColors.plum.withValues(alpha: 0.2 * t),
+                            blurRadius: 30,
+                          ),
+                        ],
                       ),
-              ),
-            ),
-            const SizedBox(height: 4),
-            // 11sp is the app's readable floor for text (task 2.7).
-            Text(
-              item.label,
-              style: AppTextStyles.sans(
-                size: 11.5,
-                weight: active ? FontWeight.w600 : FontWeight.w500,
-                color: color,
-              ),
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            const SizedBox(height: 4),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// The small gold petal that marks the active destination.
-class _PetalMark extends StatelessWidget {
-  final bool visible;
-  const _PetalMark({required this.visible});
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedOpacity(
-      opacity: visible ? 1 : 0,
-      duration: const Duration(milliseconds: 200),
-      child: Container(
-        width: 22,
-        height: 4,
-        decoration: const BoxDecoration(
-          color: AppColors.highlight,
-          borderRadius: BorderRadius.vertical(bottom: Radius.circular(6)),
-        ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(28 * t),
+                        child: AbsorbPointer(
+                          absorbing: open,
+                          child: BotanicalBackground(child: child!),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
       ),
     );
   }

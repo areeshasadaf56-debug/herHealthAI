@@ -5,6 +5,7 @@ import '../l10n/app_text.dart';
 import 'package:provider/provider.dart';
 import '../providers/cycle_provider.dart';
 import '../theme/app_theme.dart';
+import '../widgets/micro_interactions.dart';
 import '../services/health_profile_service.dart';
 import 'home_shell.dart';
 import 'sign_in_screen.dart';
@@ -40,6 +41,7 @@ class VerifyEmailScreen extends StatefulWidget {
 
 class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
   final _codeController = TextEditingController();
+  final _codeShake = GlobalKey<ShakeOnErrorState>();
   bool _requesting = false;
   bool _verifying = false;
   String? _requestError;
@@ -103,6 +105,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
   Future<void> _verify() async {
     final code = _codeController.text.trim();
     if (code.length != 6) {
+      _codeShake.currentState?.shake();
       setState(() => _verifyError = 'Enter the 6-digit code from your email.');
       return;
     }
@@ -121,6 +124,8 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
     if (!mounted) return;
 
     if (error != null) {
+      // Wrong code: the box shakes and the phone buzzes.
+      _codeShake.currentState?.shake();
       setState(() {
         _verifyError = error;
         _verifying = false;
@@ -144,6 +149,9 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
       } catch (e) {
         debugPrint('consent record after verify failed: $e');
       }
+      if (!mounted) return;
+      // Peak-end rule: the very end of sign-up is a little party.
+      await showAllSetCelebration(context);
       if (!mounted) return;
     }
     Navigator.pushAndRemoveUntil(
@@ -267,36 +275,39 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
                   ),
                   const SizedBox(height: 12),
                 ],
-                TextField(
-                  controller: _codeController,
-                  keyboardType: TextInputType.number,
-                  textAlign: TextAlign.center,
-                  maxLength: 6,
-                  autofocus: true,
-                  cursorColor: AppColors.primary,
-                  style: AppTextStyles.sans(
-                    size: 22,
-                    weight: FontWeight.w700,
-                    color: AppColors.textPrimary,
-                  ).copyWith(letterSpacing: 8),
-                  decoration: InputDecoration(
-                    counterText: '',
-                    hintText: '······',
-                    hintStyle: AppTextStyles.sans(
-                      size: 20,
-                      color: AppColors.textSecondary,
+                ShakeOnError(
+                  key: _codeShake,
+                  child: TextField(
+                    controller: _codeController,
+                    keyboardType: TextInputType.number,
+                    textAlign: TextAlign.center,
+                    maxLength: 6,
+                    autofocus: true,
+                    cursorColor: AppColors.primary,
+                    style: AppTextStyles.sans(
+                      size: 22,
+                      weight: FontWeight.w700,
+                      color: AppColors.textPrimary,
+                    ).copyWith(letterSpacing: 8),
+                    decoration: InputDecoration(
+                      counterText: '',
+                      hintText: '······',
+                      hintStyle: AppTextStyles.sans(
+                        size: 20,
+                        color: AppColors.textSecondary,
+                      ),
+                      filled: true,
+                      fillColor: AppColors.surface,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: BorderSide(color: AppColors.cardBorder),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: BorderSide(color: AppColors.cardBorder),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(vertical: 14),
                     ),
-                    filled: true,
-                    fillColor: AppColors.surface,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: BorderSide(color: AppColors.cardBorder),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: BorderSide(color: AppColors.cardBorder),
-                    ),
-                    contentPadding: const EdgeInsets.symmetric(vertical: 14),
                   ),
                 ),
                 if (_verifyError != null) ...[
