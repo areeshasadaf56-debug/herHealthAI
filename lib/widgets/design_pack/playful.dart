@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -27,16 +28,21 @@ class _PopInState extends State<PopIn> with SingleTickerProviderStateMixin {
     duration: const Duration(milliseconds: 520),
   );
 
+  Timer? _start;
+
   @override
   void initState() {
     super.initState();
-    Future.delayed(Duration(milliseconds: 70 * widget.index), () {
+    // A cancellable timer (not Future.delayed) so a card that leaves the
+    // screen before its turn doesn't leave a timer running.
+    _start = Timer(Duration(milliseconds: 70 * widget.index), () {
       if (mounted) _c.forward();
     });
   }
 
   @override
   void dispose() {
+    _start?.cancel();
     _c.dispose();
     super.dispose();
   }

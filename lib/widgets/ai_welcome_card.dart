@@ -382,12 +382,20 @@ class _HeroGreeting extends StatelessWidget {
                             color: AppColors.plumDeep,
                           ),
                           const SizedBox(width: 10),
-                          Text(
-                            'Talk to Saheli',
-                            style: AppTextStyles.serif(
-                              size: 16,
-                              weight: FontWeight.w600,
-                              color: AppColors.plumDeep,
+                          // Shrinks a little rather than overflow when
+                          // the Urdu label is wider than a small phone.
+                          Flexible(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                'Talk to Saheli',
+                                maxLines: 1,
+                                style: AppTextStyles.serif(
+                                  size: 16,
+                                  weight: FontWeight.w600,
+                                  color: AppColors.plumDeep,
+                                ),
+                              ),
                             ),
                           ),
                         ],
