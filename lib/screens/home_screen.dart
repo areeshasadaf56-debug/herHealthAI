@@ -15,12 +15,13 @@ import '../services/health_profile_service.dart';
 import '../utils/app_dates.dart';
 import '../widgets/month_calendar.dart';
 import '../widgets/tool_page.dart';
+import '../widgets/design_pack/playful.dart';
+import '../services/period_flow.dart' show kCycleSymptoms;
 import 'pcos_screen.dart';
 import 'endo_screen.dart';
 import '../widgets/ai_welcome_card.dart';
 import '../widgets/ai_suggestion_card.dart';
 import '../widgets/daily_checkin_card.dart';
-import 'cycle_data_screen.dart';
 import 'learn_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -163,9 +164,9 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             // Header with title and utility icons
             _buildHeader(context),
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
 
-            // ===== PRIMARY FEATURE: AI Welcome Card =====
+            // ===== HERO: the Good Morning card from the design pack =====
             AiWelcomeCard(
               userName: cycle.userName,
               onTap: _openAiCheckin,
@@ -178,37 +179,17 @@ class _HomeScreenState extends State<HomeScreen> {
                   _profile != null && _profile!.diaryEntries.isNotEmpty
                   ? _profile!.diaryEntries.last.mood
                   : null,
-              daysUntilNextPeriod: cycle.daysUntilNextPeriod,
-              onNextPeriodTap: () => widget.onNavigateToTab?.call(
-                cycle.hasPeriodData ? 'ovulation' : 'cycle_data',
-              ),
               showSaheli: false,
             ),
+            const SizedBox(height: 16),
+
+            // ===== YOUR CYCLE: ring, day + phase, next period =====
+            _buildYourCycleCard(cycle),
             const SizedBox(height: 24),
 
-            // ===== QUICK ACTIONS (redesign): every tool one tap away =====
-            _buildQuickActions(),
-            // The old "How are you today?" banner lived here. The daily
-            // check-in card below asks the same question with one-tap
-            // moods, so Home no longer shows the heading twice.
-            const SizedBox(height: 20),
-
-            // Saheli's personalised opener + Talk to Saheli.
-            AiWelcomeCard(
-              userName: cycle.userName,
-              onTap: _openAiCheckin,
-              currentPhase: cycle.currentPhase,
-              currentCycleDay: cycle.currentCycleDay,
-              lastCheckIn: _profile?.mentalHealth.lastCheckIn,
-              selfReportedStressLevel:
-                  _profile?.mentalHealth.selfReportedStressLevel,
-              latestDiaryMood:
-                  _profile != null && _profile!.diaryEntries.isNotEmpty
-                  ? _profile!.diaryEntries.last.mood
-                  : null,
-              showHero: false,
-            ),
-            const SizedBox(height: 16),
+            // ===== HEALTH TOOLS: PCOS, Endometriosis, Protection =====
+            KeyedSubtree(key: _healthToolsKey, child: _buildHealthTools()),
+            const SizedBox(height: 24),
 
             // ===== DAILY CHECK-IN: one tap for mood, gentle streak =====
             DailyCheckInCard(
@@ -220,19 +201,10 @@ class _HomeScreenState extends State<HomeScreen> {
             _buildContextualSuggestions(cycle),
             const SizedBox(height: 28),
 
-            // ===== HEALTH TOOLS (task 8.2) =====
-            // PCOS and Endo lost their bottom tabs in the Phase 7 nav
-            // decision; these cards are now their primary entry point.
-            KeyedSubtree(key: _healthToolsKey, child: _buildHealthTools()),
+            // Quick actions: every tool one tap away (kept from the
+            // earlier Home, now below the design's dashboard).
+            _buildQuickActions(),
             const SizedBox(height: 24),
-
-            // Cycle dial - moved down (secondary feature now)
-            _buildCycleDial(cycle),
-            const SizedBox(height: 24),
-
-            // Status cards
-            _buildStatusCards(cycle),
-            const SizedBox(height: 12),
 
             // How sure the next-period prediction is, and how it learns
             PredictionCard(onLogPeriod: () => _pickPastPeriod(context)),
@@ -322,6 +294,16 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         const SizedBox(width: 8),
         const LanguageSwitch(),
+        // The design's bell: reminders live in Profile.
+        IconButton(
+          key: const ValueKey('home-bell'),
+          tooltip: tr('Reminders'),
+          onPressed: () => widget.onNavigateToTab?.call('settings'),
+          icon: const Icon(
+            Icons.notifications_none_rounded,
+            color: AppColors.plum,
+          ),
+        ),
       ],
     );
   }
@@ -601,35 +583,149 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  /// Task 8.2: the health tools that used to own bottom tabs.
-  ///
-  /// Owner decision (Phase 7): PCOS and Endometriosis moved under Home
-  /// as cards, with a "More" sheet as the fallback list, so the bottom
-  /// bar stays at six labelled tabs.
+  /// "Your Cycle" from the design: a ring that fills to today's cycle
+  /// day, the day and phase, and the next period date. Opens the Cycle
+  /// Tracker; with no period date yet it invites her to add one.
+  Widget _buildYourCycleCard(CycleProvider cycle) {
+    final day = cycle.currentCycleDay;
+    final phase = cycle.currentPhase;
+    final next = cycle.nextPeriodDate;
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    return PopIn(
+      index: 1,
+      child: SquishTap(
+        key: const ValueKey('home-your-cycle'),
+        onTap: () => widget.onNavigateToTab?.call(
+          cycle.hasPeriodData ? 'ovulation' : 'cycle_data',
+        ),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(16, 16, 12, 16),
+          decoration: blushCard(),
+          child: Row(
+            children: [
+              AnimatedRing(
+                progress: day == null ? 0 : day / cycle.cycleLength,
+                size: 70,
+                center: day == null
+                    ? const Icon(
+                        Icons.water_drop_outlined,
+                        color: AppColors.dustyRose,
+                      )
+                    : Text(
+                        '$day',
+                        style: AppTextStyles.serif(
+                          size: 20,
+                          color: AppColors.plum,
+                        ),
+                      ),
+              ),
+              const SizedBox(width: 18),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Your Cycle',
+                      style: AppTextStyles.serif(
+                        size: 18,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    if (day != null && phase != null) ...[
+                      Text(
+                        tr('Day {n} • {phase} Phase', {
+                          'n': day,
+                          'phase': tr(phase),
+                        }),
+                        style: AppTextStyles.sans(
+                          size: 13,
+                          weight: FontWeight.w500,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      if (next != null)
+                        Text(
+                          tr('Next Period: {date}', {
+                            'date': formatMonthDay(next),
+                          }),
+                          style: AppTextStyles.sans(
+                            size: 13,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                    ] else
+                      Text(
+                        'Add your last period date',
+                        style: AppTextStyles.sans(
+                          size: 13,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              Icon(
+                rtl ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
+                color: AppColors.textPrimary,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Health Tools from the design: three tiles (PCOS, Endometriosis,
+  /// Protection) and "See all" opening the full list.
   Widget _buildHealthTools() {
+    final tools = <(Key, IconData, String, VoidCallback)>[
+      (
+        const ValueKey('home-tool-pcos'),
+        Icons.bubble_chart_outlined,
+        'PCOS',
+        () => _openTool(const PcosScreen()),
+      ),
+      (
+        const ValueKey('home-tool-endo'),
+        Icons.local_florist_outlined,
+        'Endometriosis',
+        () => _openTool(const EndoScreen()),
+      ),
+      (
+        const ValueKey('home-tool-protection'),
+        Icons.shield_outlined,
+        'Protection',
+        () => widget.onNavigateToTab?.call('protection'),
+      ),
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            _sectionLabel('HEALTH TOOLS'),
+            Expanded(
+              child: Text('Health Tools', style: AppTextStyles.serif(size: 19)),
+            ),
             TextButton(
               key: const ValueKey('home-tools-more'),
               onPressed: _showHealthToolsSheet,
               style: TextButton.styleFrom(
-                padding: EdgeInsets.zero,
-                minimumSize: const Size(48, 32),
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                foregroundColor: AppColors.primary,
+                foregroundColor: AppColors.textPrimary,
+                padding: const EdgeInsets.symmetric(horizontal: 4),
               ),
-              child: Text(
-                'More',
-                style: AppTextStyles.sans(
-                  size: 11,
-                  weight: FontWeight.w600,
-                  color: AppColors.primary,
-                ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('See all', style: AppTextStyles.sans(size: 13)),
+                  const SizedBox(width: 4),
+                  Icon(
+                    Directionality.of(context) == TextDirection.rtl
+                        ? Icons.arrow_back_rounded
+                        : Icons.arrow_forward_rounded,
+                    size: 16,
+                  ),
+                ],
               ),
             ),
           ],
@@ -637,25 +733,20 @@ class _HomeScreenState extends State<HomeScreen> {
         const SizedBox(height: 10),
         Row(
           children: [
-            Expanded(
-              child: _toolCard(
-                key: const ValueKey('home-tool-pcos'),
-                icon: Icons.bubble_chart_outlined,
-                title: 'PCOS',
-                subtitle: 'Symptoms & risk check',
-                onTap: () => _openTool(const PcosScreen()),
+            for (var i = 0; i < tools.length; i++) ...[
+              if (i > 0) const SizedBox(width: 12),
+              Expanded(
+                child: PopIn(
+                  index: 2 + i,
+                  child: _toolCard(
+                    key: tools[i].$1,
+                    icon: tools[i].$2,
+                    title: tools[i].$3,
+                    onTap: tools[i].$4,
+                  ),
+                ),
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _toolCard(
-                key: const ValueKey('home-tool-endo'),
-                icon: Icons.local_florist_outlined,
-                title: 'Endometriosis',
-                subtitle: 'Information & detection',
-                onTap: () => _openTool(const EndoScreen()),
-              ),
-            ),
+            ],
           ],
         ),
       ],
@@ -666,47 +757,35 @@ class _HomeScreenState extends State<HomeScreen> {
     required Key key,
     required IconData icon,
     required String title,
-    required String subtitle,
     required VoidCallback onTap,
   }) {
-    return GestureDetector(
+    return SquishTap(
       key: key,
       onTap: onTap,
-      behavior: HitTestBehavior.opaque,
       child: Container(
-        padding: const EdgeInsets.all(14),
+        height: 104,
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
         decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(18),
+          gradient: const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [AppColors.paper, AppColors.blush],
+          ),
+          borderRadius: BorderRadius.circular(20),
           border: Border.all(color: AppColors.cardBorder),
+          boxShadow: AppShadows.soft,
         ),
-        child: Row(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 20, color: AppColors.primary),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: AppTextStyles.sans(
-                      size: 13,
-                      weight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.sans(
-                      size: 11,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
+            IconBubble(icon, size: 44),
+            const SizedBox(height: 10),
+            Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: AppTextStyles.sans(size: 12.5, weight: FontWeight.w500),
             ),
           ],
         ),
@@ -787,218 +866,6 @@ class _HomeScreenState extends State<HomeScreen> {
             const SizedBox(height: 8),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildCycleDial(CycleProvider cycle) {
-    return Center(
-      child: SizedBox(
-        width: 200,
-        height: 200,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Container(
-              width: 200,
-              height: 200,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: AppColors.cardBorder, width: 3),
-              ),
-            ),
-            Positioned(
-              top: -3,
-              child: Container(
-                width: 28,
-                height: 8,
-                decoration: BoxDecoration(
-                  color: AppColors.primary,
-                  borderRadius: BorderRadius.circular(6),
-                ),
-              ),
-            ),
-            Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                // Task 3.2: no period date recorded yet -> no
-                // invented day number; the chip below becomes the way
-                // to set it.
-                Text(
-                  cycle.hasPeriodData ? '${cycle.currentCycleDay}' : '–',
-                  style: AppTextStyles.serif(
-                    size: 42,
-                    color: AppColors.periodRed,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'CYCLE DAY',
-                  style: AppTextStyles.sans(
-                    size: 11,
-                    weight: FontWeight.w600,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                GestureDetector(
-                  // Task 3.2: unset state prompts for the date; once
-                  // set, the chip shows lateness (task 3.3) or phase.
-                  onTap: cycle.hasPeriodData
-                      ? null
-                      : () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => const CycleDataScreen(),
-                            ),
-                          );
-                        },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.periodRed.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      cycle.isLate
-                          ? '${cycle.daysLate} days late'
-                          : cycle.hasPeriodData
-                          ? cycle.currentPhase!
-                          : 'Set period date',
-                      style: AppTextStyles.sans(
-                        size: 11,
-                        color: AppColors.periodRed,
-                        weight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildStatusCards(CycleProvider cycle) {
-    // Calendar-day arithmetic (task 3.4): raw Duration addition can
-    // drift across a DST transition.
-    final now = DateTime.now();
-    String dateLabel(int daysAhead) {
-      final d = DateTime(now.year, now.month, now.day + daysAhead);
-      return formatMonthDay(d);
-    }
-
-    // Task 3.3: the wrapped countdown lies once the period is due or
-    // overdue (it restarts at "28d" on the due day), so those states
-    // get their own honest display. Task 3.2: with no period date at
-    // all, the cards say so instead of showing wrapped garbage.
-    final String nextPeriodValue;
-    final String nextPeriodSub;
-    final String fertilityValue;
-    final String fertilitySub;
-    if (!cycle.hasPeriodData) {
-      nextPeriodValue = '–';
-      nextPeriodSub = 'Not set yet';
-      fertilityValue = '–';
-      fertilitySub = 'Set your period date';
-    } else {
-      final since = cycle.daysSinceLastPeriodStart;
-      final lateDays = cycle.daysLate;
-      if (lateDays > 0) {
-        nextPeriodValue = 'Late';
-        nextPeriodSub = '$lateDays days late';
-      } else if (since != null && since >= cycle.cycleLength) {
-        nextPeriodValue = 'Today';
-        nextPeriodSub = dateLabel(0);
-      } else {
-        nextPeriodValue = '${cycle.daysUntilNextPeriod}d';
-        nextPeriodSub = dateLabel(cycle.daysUntilNextPeriod ?? 0);
-      }
-
-      final isOvulation = cycle.currentPhase == 'Ovulation';
-      final ovu = cycle.daysUntilOvulation;
-      fertilityValue = isOvulation ? 'High' : 'Low';
-      fertilitySub = isOvulation
-          ? 'Fertile window'
-          : ovu == null
-          ? 'Set your period date'
-          : 'Ovulation in ${ovu}d';
-    }
-
-    return Row(
-      children: [
-        Expanded(
-          child: _statusCard(
-            label: 'NEXT PERIOD',
-            value: nextPeriodValue,
-            subLabel: nextPeriodSub,
-            accentColor: AppColors.periodRed,
-            useAccent: true,
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: _statusCard(
-            label: 'FERTILITY',
-            value: fertilityValue,
-            subLabel: fertilitySub,
-            accentColor: AppColors.textPrimary,
-            useAccent: false,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _statusCard({
-    required String label,
-    required String value,
-    required String subLabel,
-    required Color accentColor,
-    required bool useAccent,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: useAccent
-              ? accentColor.withValues(alpha: 0.35)
-              : AppColors.cardBorder,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: AppTextStyles.sans(
-              size: 11,
-              weight: FontWeight.w600,
-              color: AppColors.textSecondary,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            value,
-            style: AppTextStyles.serif(
-              size: 22,
-              color: useAccent ? accentColor : AppColors.textPrimary,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            subLabel,
-            style: AppTextStyles.sans(size: 11, color: AppColors.textSecondary),
-          ),
-        ],
       ),
     );
   }
@@ -1256,16 +1123,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _showSymptomPicker(BuildContext context, DateTime date) {
-    final allSymptoms = [
-      'Cramps',
-      'Headache',
-      'Bloating',
-      'Fatigue',
-      'Nausea',
-      'Back Pain',
-      'Breast Tenderness',
-      'Acne',
-    ];
+    const allSymptoms = kCycleSymptoms;
     final existing = context.read<CycleProvider>().getLogFor(date).symptoms;
     final selected = List<String>.from(existing);
 

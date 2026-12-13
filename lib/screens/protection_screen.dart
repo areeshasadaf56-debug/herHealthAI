@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart' hide Text;
 import '../l10n/app_text.dart';
+import '../widgets/design_pack/protection_landing.dart';
 import '../theme/app_theme.dart';
 import '../utils/app_dates.dart';
 import '../services/eligibility_api_service.dart';
@@ -680,7 +681,11 @@ const List<EffectivenessTier> _effectivenessTiers = [
 ];
 
 class ProtectionScreen extends StatefulWidget {
-  const ProtectionScreen({super.key});
+  /// Start on the design pack's landing (three topic cards) instead of
+  /// going straight into contraception.
+  final bool showLanding;
+
+  const ProtectionScreen({super.key, this.showLanding = true});
 
   @override
   State<ProtectionScreen> createState() => _ProtectionScreenState();
@@ -688,6 +693,8 @@ class ProtectionScreen extends StatefulWidget {
 
 class _ProtectionScreenState extends State<ProtectionScreen> {
   int _activeTab = 0;
+
+  late bool _landing = widget.showLanding;
 
   int _myPlanView = 0;
 
@@ -1347,6 +1354,25 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_landing) {
+      return ProtectionLanding(
+        onContraception: () => setState(() {
+          _landing = false;
+          _activeTab = 0;
+        }),
+      );
+    }
+    return PopScope(
+      // Back from the contraception pages returns to the landing first.
+      canPop: !widget.showLanding,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) setState(() => _landing = true);
+      },
+      child: _buildBody(),
+    );
+  }
+
+  Widget _buildBody() {
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),

@@ -9,6 +9,7 @@ import '../providers/cycle_provider.dart';
 import '../utils/app_dates.dart';
 import '../widgets/app_animations.dart';
 import '../widgets/diary_entry_dialog.dart';
+import '../widgets/design_pack/diary_month_card.dart';
 import '../widgets/profile_sync_badge.dart';
 import 'profile_edit_screen.dart';
 
@@ -329,7 +330,13 @@ class _HealthDiaryScreenState extends State<HealthDiaryScreen> {
                     children: [
                       _buildHeader(context),
                       const ProfileSyncBadge(),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 12),
+                      DiaryMonthCard(
+                        entries: _profile!.diaryEntries,
+                        onAdd: () =>
+                            showDiaryEntryDialog(context, onSaved: _load),
+                      ),
+                      const SizedBox(height: 28),
                       DiaryTodayComposer(profile: _profile!, onSaved: _load),
                       const SizedBox(height: 28),
                       _buildStatsGrid(_profile!, cycle),

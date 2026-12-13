@@ -4,6 +4,7 @@ import '../l10n/language_switch.dart';
 import 'package:provider/provider.dart';
 import '../providers/cycle_provider.dart';
 import '../theme/app_theme.dart';
+import '../widgets/design_pack/playful.dart';
 import 'sign_up_screen.dart';
 import 'home_shell.dart';
 import 'forgot_password_screen.dart';
@@ -96,79 +97,74 @@ class _SignInScreenState extends State<SignInScreen> {
                 alignment: AlignmentDirectional.centerEnd,
                 child: LanguageSwitch(),
               ),
+              const SizedBox(height: 8),
               Center(
-                child: Image.asset(
-                  'assets/brand/mark.png',
-                  width: 78,
-                  height: 78,
-                  filterQuality: FilterQuality.medium,
-                  semanticLabel: tr('Wellness Saheli logo'),
-                ),
-              ),
-              const SizedBox(height: 20),
-              Center(
-                child: RichText(
-                  text: TextSpan(
-                    children: [
-                      TextSpan(
-                        text: tr('Wellness '),
-                        style: AppTextStyles.serif(
-                          size: 24,
-                          weight: FontWeight.w600,
-                          color: AppColors.accent,
-                        ).copyWith(fontStyle: FontStyle.italic),
-                      ),
-                      TextSpan(
-                        text: tr('Saheli'),
-                        style: AppTextStyles.serif(
-                          size: 24,
-                          weight: FontWeight.w600,
-                          color: AppColors.primary,
-                        ),
-                      ),
-                    ],
+                child: PopIn(
+                  child: Image.asset(
+                    'assets/brand/mark.png',
+                    width: 78,
+                    height: 78,
+                    filterQuality: FilterQuality.medium,
+                    semanticLabel: tr('Wellness Saheli logo'),
                   ),
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 14),
+              Center(
+                child: PopIn(
+                  index: 1,
+                  child: Text(
+                    'Wellness Saheli',
+                    style: AppTextStyles.display(
+                      size: 34,
+                      color: AppColors.plumDeep,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 22),
               Center(
                 child: Text(
-                  'Welcome back. Sign in to continue.',
+                  'Welcome Back',
+                  style: AppTextStyles.serif(
+                    size: 26,
+                    color: AppColors.plumDeep,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Center(
+                child: Text(
+                  'Continue your health journey',
                   style: AppTextStyles.sans(
-                    size: 13,
+                    size: 14,
                     color: AppColors.textSecondary,
                   ),
                 ),
               ),
-              const SizedBox(height: 36),
-              Text(
-                'Email',
-                style: AppTextStyles.sans(size: 12, weight: FontWeight.w600),
-              ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 30),
               _buildTextField(
                 controller: _emailController,
-                hint: 'Email address',
+                hint: 'Email',
                 keyboardType: TextInputType.emailAddress,
+                prefixIcon: Icons.person_outline_rounded,
               ),
-              const SizedBox(height: 18),
-              Text(
-                'Password',
-                style: AppTextStyles.sans(size: 12, weight: FontWeight.w600),
-              ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 14),
               _buildTextField(
                 controller: _passwordController,
-                hint: 'Enter your password',
+                hint: 'Password',
                 obscureText: _obscurePassword,
+                prefixIcon: Icons.lock_outline_rounded,
                 suffixIcon: IconButton(
                   tooltip: tr(
                     _obscurePassword ? 'Show password' : 'Hide password',
                   ),
                   icon: Icon(
-                    _obscurePassword ? Icons.visibility_off : Icons.visibility,
-                    size: 18,
-                    color: AppColors.textSecondary,
+                    _obscurePassword
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined,
+                    size: 20,
+                    color: AppColors.plum,
                   ),
                   onPressed: () =>
                       setState(() => _obscurePassword = !_obscurePassword),
@@ -214,12 +210,12 @@ class _SignInScreenState extends State<SignInScreen> {
                 width: double.infinity,
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
+                    backgroundColor: AppColors.dustyRose,
                     foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(18),
-                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 18),
+                    elevation: 4,
+                    shadowColor: AppColors.plum.withValues(alpha: 0.3),
+                    shape: const StadiumBorder(),
                   ),
                   onPressed: _isSubmitting ? null : _handleSignIn,
                   child: _isSubmitting
@@ -232,9 +228,9 @@ class _SignInScreenState extends State<SignInScreen> {
                           ),
                         )
                       : Text(
-                          'Sign In',
+                          'Log In',
                           style: AppTextStyles.sans(
-                            size: 14,
+                            size: 16,
                             weight: FontWeight.w700,
                             color: Colors.white,
                           ),
@@ -247,7 +243,7 @@ class _SignInScreenState extends State<SignInScreen> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      "Don't have an account? ",
+                      'New here? ',
                       style: AppTextStyles.sans(
                         size: 13,
                         color: AppColors.textSecondary,
@@ -263,11 +259,11 @@ class _SignInScreenState extends State<SignInScreen> {
                         );
                       },
                       child: Text(
-                        'Sign Up',
+                        'Create an account',
                         style: AppTextStyles.sans(
                           size: 13,
                           weight: FontWeight.w700,
-                          color: AppColors.primary,
+                          color: AppColors.plumDeep,
                         ),
                       ),
                     ),
@@ -287,12 +283,14 @@ class _SignInScreenState extends State<SignInScreen> {
     bool obscureText = false,
     TextInputType? keyboardType,
     Widget? suffixIcon,
+    IconData? prefixIcon,
   }) {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.cardBorder),
+        boxShadow: AppShadows.soft,
       ),
       child: TextField(
         controller: controller,
@@ -309,8 +307,11 @@ class _SignInScreenState extends State<SignInScreen> {
           border: InputBorder.none,
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 14,
-            vertical: 14,
+            vertical: 18,
           ),
+          prefixIcon: prefixIcon == null
+              ? null
+              : Icon(prefixIcon, color: AppColors.plum, size: 22),
           suffixIcon: suffixIcon,
         ),
       ),
