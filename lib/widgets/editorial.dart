@@ -315,12 +315,16 @@ class SoftPillButton extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                label,
-                style: AppTextStyles.sans(
-                  size: 13,
-                  weight: FontWeight.w500,
-                  color: AppColors.textPrimary,
+              // Flexible: on narrow phones a long label wraps instead of
+              // overflowing the pill.
+              Flexible(
+                child: Text(
+                  label,
+                  style: AppTextStyles.sans(
+                    size: 13,
+                    weight: FontWeight.w500,
+                    color: AppColors.textPrimary,
+                  ),
                 ),
               ),
               const SizedBox(width: 6),

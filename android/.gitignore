@@ -12,5 +12,10 @@ GeneratedPluginRegistrant.java
 key.properties
 **/*.keystore
 **/*.jks
+
 android/key.properties
 *.jks
+
+# Gradle build output (reports included) is never source.
+/build/
+

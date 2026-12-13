@@ -191,38 +191,43 @@ class _MonthCalendarState extends State<MonthCalendar> {
                       width: isToday ? 1.5 : 1,
                     ),
                   ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        weekdayInitials(date.weekday),
-                        style: AppTextStyles.sans(
-                          size: 11,
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '${date.day}',
-                        style: AppTextStyles.sans(
-                          size: 15,
-                          weight: FontWeight.w600,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      if (isPeriodDay)
-                        Container(
-                          width: 5,
-                          height: 5,
-                          decoration: const BoxDecoration(
-                            color: AppColors.periodRed, // solid, fully opaque
-                            shape: BoxShape.circle,
+                  // scaleDown: Urdu's taller script or a large phone
+                  // text size would otherwise overflow the fixed cell.
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          weekdayInitials(date.weekday),
+                          style: AppTextStyles.sans(
+                            size: 11,
+                            color: AppColors.textSecondary,
                           ),
-                        )
-                      else
-                        const SizedBox(height: 5),
-                    ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '${date.day}',
+                          style: AppTextStyles.sans(
+                            size: 15,
+                            weight: FontWeight.w600,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        if (isPeriodDay)
+                          Container(
+                            width: 5,
+                            height: 5,
+                            decoration: const BoxDecoration(
+                              color: AppColors.periodRed, // solid, fully opaque
+                              shape: BoxShape.circle,
+                            ),
+                          )
+                        else
+                          const SizedBox(height: 5),
+                      ],
+                    ),
                   ),
                 ),
               );

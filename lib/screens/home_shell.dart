@@ -398,39 +398,43 @@ class _SideNav extends StatelessWidget {
         border: BorderDirectional(end: BorderSide(color: AppColors.cardBorder)),
       ),
       child: SafeArea(
-        child: Column(
-          crossAxisAlignment: extended
-              ? CrossAxisAlignment.start
-              : CrossAxisAlignment.center,
-          children: [
-            Padding(
-              padding: EdgeInsets.fromLTRB(extended ? 24 : 0, 28, 16, 28),
-              child: extended
-                  ? Row(
-                      children: [
-                        const LotusMark(size: 30),
-                        const SizedBox(width: 10),
-                        Flexible(
-                          child: Text(
-                            'Wellness Saheli',
-                            style: AppTextStyles.serif(
-                              size: 20,
-                              color: AppColors.plum,
+        // Scrolls when the screen is short (a phone turned sideways is
+        // wide enough for the rail but only ~390 px tall).
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: extended
+                ? CrossAxisAlignment.start
+                : CrossAxisAlignment.center,
+            children: [
+              Padding(
+                padding: EdgeInsets.fromLTRB(extended ? 24 : 0, 28, 16, 28),
+                child: extended
+                    ? Row(
+                        children: [
+                          const LotusMark(size: 30),
+                          const SizedBox(width: 10),
+                          Flexible(
+                            child: Text(
+                              'Wellness Saheli',
+                              style: AppTextStyles.serif(
+                                size: 20,
+                                color: AppColors.plum,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
-                    )
-                  : const LotusMark(size: 32),
-            ),
-            for (var i = 0; i < items.length; i++)
-              _SideNavButton(
-                item: items[i],
-                active: selected == i,
-                extended: extended,
-                onTap: () => onSelect(i),
+                        ],
+                      )
+                    : const LotusMark(size: 32),
               ),
-          ],
+              for (var i = 0; i < items.length; i++)
+                _SideNavButton(
+                  item: items[i],
+                  active: selected == i,
+                  extended: extended,
+                  onTap: () => onSelect(i),
+                ),
+            ],
+          ),
         ),
       ),
     );
