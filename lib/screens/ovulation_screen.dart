@@ -176,7 +176,7 @@ class _OvulationScreenState extends State<OvulationScreen> {
   Widget _unsetPeriodPrompt(BuildContext context) {
     return Semantics(
       button: true,
-      label: 'Set period date',
+      label: tr('Set period date'),
       child: GestureDetector(
         onTap: () {
           Navigator.push(

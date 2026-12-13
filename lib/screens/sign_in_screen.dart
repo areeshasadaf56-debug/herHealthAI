@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart' hide Text;
 import '../l10n/app_text.dart';
+import '../l10n/language_switch.dart';
 import 'package:provider/provider.dart';
 import '../providers/cycle_provider.dart';
 import '../theme/app_theme.dart';
@@ -91,7 +92,10 @@ class _SignInScreenState extends State<SignInScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox(height: 20),
+              const Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: LanguageSwitch(),
+              ),
               Center(
                 child: Image.asset(
                   'assets/brand/mark.png',
@@ -158,7 +162,9 @@ class _SignInScreenState extends State<SignInScreen> {
                 hint: 'Enter your password',
                 obscureText: _obscurePassword,
                 suffixIcon: IconButton(
-                  tooltip: _obscurePassword ? 'Show password' : 'Hide password',
+                  tooltip: tr(
+                    _obscurePassword ? 'Show password' : 'Hide password',
+                  ),
                   icon: Icon(
                     _obscurePassword ? Icons.visibility_off : Icons.visibility,
                     size: 18,
@@ -295,7 +301,7 @@ class _SignInScreenState extends State<SignInScreen> {
         style: AppTextStyles.sans(size: 14),
         cursorColor: AppColors.primary,
         decoration: InputDecoration(
-          hintText: hint,
+          hintText: tr(hint),
           hintStyle: AppTextStyles.sans(
             size: 13,
             color: AppColors.textSecondary,

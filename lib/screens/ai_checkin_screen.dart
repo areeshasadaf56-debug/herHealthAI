@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'package:file_picker/file_picker.dart';
 import '../l10n/app_text.dart';
+import '../l10n/language_switch.dart';
 import '../l10n/language_provider.dart';
 import '../theme/app_theme.dart';
 import '../theme/botanical.dart';
@@ -106,11 +107,6 @@ class _AiCheckinScreenState extends State<AiCheckinScreen> {
   static const _openingGreeting =
       "Hi -- I'm here to check in on how you've really been. Take your "
       "time, there's no rush. How have you been feeling lately, overall?";
-
-  static const _openingGreetingUr =
-      'سلام -- میں یہ جاننے اِس لیے آئی ہوں کہ آج آپ حال میں واقعی کیسے '
-      'محسوس کر رہی ہیں۔ آرام سے، کوئی جلدی نہیں۔ آپ حال ہی میں مجموعی '
-      'طور پر کیسا محسوس کر رہی ہیں؟';
 
   @override
   void initState() {
@@ -239,7 +235,11 @@ class _AiCheckinScreenState extends State<AiCheckinScreen> {
       // out the /chat request or exceed the backend's body-size limit.
       const maxBytes = 8 * 1024 * 1024; // 8 MB
       if (file.bytes!.length > maxBytes) {
-        setState(() => _errorText = '${file.name} is too large (max 8 MB).');
+        setState(
+          () => _errorText = tr('{file} is too large (max 8 MB).', {
+            'file': file.name,
+          }),
+        );
         return;
       }
       setState(() {
@@ -315,7 +315,7 @@ class _AiCheckinScreenState extends State<AiCheckinScreen> {
       ConversationEntry(
         timestamp: DateTime.now(),
         role: 'assistant',
-        message: LanguageProvider.urdu ? _openingGreetingUr : _openingGreeting,
+        message: tr(_openingGreeting),
         sessionId: _currentSessionId,
       ),
     );
@@ -660,7 +660,7 @@ class _AiCheckinScreenState extends State<AiCheckinScreen> {
         SnackBar(
           content: const Text('Saheli updated your health profile.'),
           action: SnackBarAction(
-            label: _language == 'ur' ? 'منسوخ کریں' : 'Undo',
+            label: tr('Undo'),
             onPressed: () => _undoProfileUpdates(previous),
           ),
         ),
@@ -813,7 +813,7 @@ class _AiCheckinScreenState extends State<AiCheckinScreen> {
               TextButton(
                 onPressed: _goToSignIn,
                 child: Text(
-                  _language == 'ur' ? 'دوبارہ سائن اِن کریں' : 'Sign in again',
+                  'Sign in again',
                   style: AppTextStyles.sans(
                     size: 13,
                     weight: FontWeight.w600,
@@ -833,7 +833,7 @@ class _AiCheckinScreenState extends State<AiCheckinScreen> {
                     onPressed: _sending ? null : _sendMessage,
                     icon: Icon(Icons.refresh, size: 18, color: _cClay),
                     label: Text(
-                      _language == 'ur' ? 'دوبارہ کوشش کریں' : 'Retry',
+                      'Retry',
                       style: AppTextStyles.sans(
                         size: 13,
                         weight: FontWeight.w600,
@@ -969,9 +969,9 @@ class _AiCheckinScreenState extends State<AiCheckinScreen> {
                 iconSize: 20,
               ),
               const Spacer(),
-              // Trailing clearance so the fixed global language pill
-              // (pinned top-right on every screen) never covers buttons.
-              const SizedBox(width: 94),
+              // The reply language follows this switch.
+              const LanguageSwitch(),
+              const SizedBox(width: 4),
             ],
           ),
           // Centred lotus, name and tagline, as in the design.
@@ -1134,7 +1134,9 @@ class _AiCheckinScreenState extends State<AiCheckinScreen> {
     messenger.showSnackBar(
       SnackBar(
         content: Text(
-          "Couldn't open the link. Visit ${resource.url} in your browser.",
+          tr("Couldn't open the link. Visit {url} in your browser.", {
+            'url': resource.url,
+          }),
         ),
       ),
     );
@@ -1167,12 +1169,7 @@ class _AiCheckinScreenState extends State<AiCheckinScreen> {
     // Claude-style assistant turn: plain, unhurried text on the paper
     // background under a small star + name row -- no boxed bubble, so
     // longer replies read like a letter instead of a chat app.
-    final hour = entry.timestamp.hour % 12 == 0
-        ? 12
-        : entry.timestamp.hour % 12;
-    final stamp =
-        '$hour:${entry.timestamp.minute.toString().padLeft(2, '0')} '
-        '${entry.timestamp.hour >= 12 ? 'pm' : 'am'}';
+    final stamp = formatTime(entry.timestamp).toLowerCase();
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Row(
@@ -1340,9 +1337,7 @@ class _AiCheckinScreenState extends State<AiCheckinScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    isUr
-                        ? '${hint.label(_language)} پر جائیں؟'
-                        : 'Take me to ${hint.label(_language)}?',
+                    tr('Take me to {place}?', {'place': tr(hint.labelEn)}),
                     style: AppTextStyles.sans(
                       size: 13,
                       weight: FontWeight.w700,
@@ -1351,7 +1346,7 @@ class _AiCheckinScreenState extends State<AiCheckinScreen> {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    hint.reason(_language),
+                    tr(hint.reasonEn),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: AppTextStyles.sans(size: 11.5, color: _cMuted),
@@ -1375,7 +1370,7 @@ class _AiCheckinScreenState extends State<AiCheckinScreen> {
                 ),
               ),
               child: Text(
-                isUr ? 'لے جائیں' : tr('Take me there'),
+                'Take me there',
                 style: AppTextStyles.sans(
                   size: 12,
                   weight: FontWeight.w600,
@@ -1384,7 +1379,7 @@ class _AiCheckinScreenState extends State<AiCheckinScreen> {
               ),
             ),
             IconButton(
-              tooltip: isUr ? 'بند کریں' : tr('Dismiss'),
+              tooltip: tr('Dismiss'),
               visualDensity: VisualDensity.compact,
               icon: Icon(Icons.close_rounded, size: 18, color: _cMuted),
               onPressed: () => setState(() => _navHint = null),
@@ -1501,9 +1496,7 @@ class _AiCheckinScreenState extends State<AiCheckinScreen> {
                   decoration: InputDecoration(
                     hintText: _listening
                         ? tr('Listening…')
-                        : (_language == 'ur'
-                              ? 'سہیلی کو پیغام بھیجیں…'
-                              : tr('Type your message…')),
+                        : tr('Message Saheli…'),
                     hintStyle: AppTextStyles.sans(size: 13, color: _cMuted),
                     border: InputBorder.none,
                     enabledBorder: InputBorder.none,

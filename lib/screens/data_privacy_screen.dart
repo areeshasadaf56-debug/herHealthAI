@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart' hide Text;
 import 'package:provider/provider.dart';
 import '../l10n/app_text.dart';
+import '../utils/app_dates.dart';
 import '../theme/app_theme.dart';
 import '../config/disclosures.dart';
 import '../models/health_profile.dart';
@@ -383,7 +384,9 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
               const SizedBox(height: 12),
               Center(
                 child: Text(
-                  'Privacy summary last updated $kPolicyLastUpdated',
+                  tr('Privacy summary last updated {date}', {
+                    'date': formatShortDate(DateTime.parse(kPolicyLastUpdated)),
+                  }),
                   style: AppTextStyles.sans(
                     size: 11,
                     color: AppColors.textSecondary,
@@ -411,9 +414,9 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: AppColors.cardBorder),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.arrow_back,
-              semanticLabel: 'Back',
+              semanticLabel: tr('Back'),
               size: 18,
               color: AppColors.textPrimary,
             ),

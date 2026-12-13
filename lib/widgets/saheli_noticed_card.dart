@@ -97,9 +97,12 @@ class _SaheliNoticedCardState extends State<SaheliNoticedCard> {
           const SizedBox(height: 8),
           if (!p.hasEnoughData && !fresh)
             Text(
-              'Log your mood and symptoms on a few more days '
-              '(${p.loggedDays} of 5 so far) and Saheli will start spotting '
-              'patterns across your cycle.',
+              tr(
+                'Log your mood and symptoms on a few more days '
+                '({n} of 5 so far) and Saheli will start spotting '
+                'patterns across your cycle.',
+                {'n': p.loggedDays},
+              ),
               style: _body,
             )
           else if (fresh) ...[

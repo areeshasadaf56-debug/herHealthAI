@@ -104,8 +104,6 @@ class _HomeShellState extends State<HomeShell>
                 ),
               ),
             ),
-            // Clearance for the fixed language pill (top-right).
-            const SizedBox(width: 100),
           ],
         );
         return;

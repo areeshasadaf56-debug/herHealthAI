@@ -28,6 +28,7 @@ class LanguageProvider extends ChangeNotifier {
       _code = saved!;
       urdu = _code == 'ur';
       notifyListeners();
+      _rebuildEverything();
     }
   }
 
@@ -36,9 +37,26 @@ class LanguageProvider extends ChangeNotifier {
     _code = code;
     urdu = code == 'ur';
     notifyListeners();
+    _rebuildEverything();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_key, code);
     await prefs.setString(_chatKey, code);
+  }
+
+  /// Text set through tr() (hints, tooltips, snackbars, labels built in
+  /// code) does not listen to this provider. Marking every widget for a
+  /// rebuild, the way hot reload does, re-runs those tr() calls so the
+  /// whole screen switches language at once, while keeping each page's
+  /// state (open pages, typed text, scroll position).
+  static void _rebuildEverything() {
+    final root = WidgetsBinding.instance.rootElement;
+    if (root == null) return;
+    void mark(Element e) {
+      e.markNeedsBuild();
+      e.visitChildren(mark);
+    }
+
+    root.visitChildren(mark);
   }
 
   Future<void> toggle() => setLanguage(isUrdu ? 'en' : 'ur');

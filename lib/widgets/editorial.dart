@@ -338,8 +338,7 @@ class SoftPillButton extends StatelessWidget {
 }
 
 /// Page title row for pushed tool screens: back arrow at the start (when
-/// the route can pop) and the title centred, as in the mockups. The
-/// trailing side stays clear for the fixed language pill.
+/// the route can pop) and the title centred, as in the mockups.
 class ScreenTitleBar extends StatelessWidget {
   final String title;
   const ScreenTitleBar({super.key, required this.title});

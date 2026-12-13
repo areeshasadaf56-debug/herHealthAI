@@ -7,32 +7,25 @@ import '../theme/app_theme.dart';
 class ChatNavHint {
   final String target;
   final String labelEn;
-  final String labelUr;
   final String reasonEn;
-  final String reasonUr;
   final IconData icon;
   final Color color;
 
   const ChatNavHint({
     required this.target,
     required this.labelEn,
-    required this.labelUr,
     required this.reasonEn,
-    required this.reasonUr,
     required this.icon,
     required this.color,
   });
 
-  String label(String language) => language == 'ur' ? labelUr : labelEn;
-  String reason(String language) => language == 'ur' ? reasonUr : reasonEn;
+  // Shown through tr(); the Urdu lives in lib/l10n/ur_strings.dart.
 }
 
 const _pcos = ChatNavHint(
   target: 'pcos',
   labelEn: 'PCOS Screening',
-  labelUr: 'پی سی او ایس اسکریننگ',
   reasonEn: 'You can run a quick PCOS screening and see your result.',
-  reasonUr: 'آپ تیزی سے پی سی او ایس اسکریننگ کر کے نتیجہ دیکھ سکتی ہیں۔',
   icon: Icons.bubble_chart_outlined,
   color: AppColors.periodRed,
 );
@@ -40,9 +33,7 @@ const _pcos = ChatNavHint(
 const _endo = ChatNavHint(
   target: 'endo',
   labelEn: 'Endometriosis',
-  labelUr: 'اینڈومیٹریوسس',
   reasonEn: 'Learn about endometriosis signs and check your symptoms.',
-  reasonUr: 'اینڈومیٹریوسس کی علامات کے بارے میں جانیں اور اپنی علامات دیکھیں۔',
   icon: Icons.local_florist_outlined,
   color: AppColors.accent,
 );
@@ -50,9 +41,7 @@ const _endo = ChatNavHint(
 const _diary = ChatNavHint(
   target: 'diary',
   labelEn: 'Health Diary',
-  labelUr: 'ہیلتھ ڈائری',
   reasonEn: 'Log your mood and symptoms so you can spot patterns over time.',
-  reasonUr: 'اپنا موڈ اور علامات درج کریں تاکہ وقت کے ساتھ پیٹرن نظر آئیں۔',
   icon: Icons.edit_note_rounded,
   color: AppColors.primary,
 );
@@ -60,9 +49,7 @@ const _diary = ChatNavHint(
 const _protection = ChatNavHint(
   target: 'protection',
   labelEn: 'Contraception & Protection',
-  labelUr: 'مانعِ حمل اور تحفظ',
   reasonEn: 'Explore contraception options and check which suit you.',
-  reasonUr: 'مانعِ حمل کے طریقے دیکھیں اور جانیں کون سا آپ کے لیے موزوں ہے۔',
   icon: Icons.shield_outlined,
   color: AppColors.ovulationTeal,
 );
@@ -70,9 +57,7 @@ const _protection = ChatNavHint(
 const _ovulation = ChatNavHint(
   target: 'ovulation',
   labelEn: 'Ovulation',
-  labelUr: 'اوولیشن',
   reasonEn: 'See your fertile window and ovulation estimate.',
-  reasonUr: 'اپنی زرخیزی کی مدت اور اوولیشن کا اندازہ دیکھیں۔',
   icon: Icons.egg_outlined,
   color: AppColors.moodYellow,
 );
@@ -80,9 +65,7 @@ const _ovulation = ChatNavHint(
 const _cycle = ChatNavHint(
   target: 'cycle',
   labelEn: 'Cycle Tracker',
-  labelUr: 'ماہواری ٹریکر',
   reasonEn: 'Open your calendar to log or review your cycle.',
-  reasonUr: 'اپنی ماہواری درج کرنے یا دیکھنے کے لیے کیلنڈر کھولیں۔',
   icon: Icons.nightlight_round,
   color: AppColors.primary,
 );
@@ -90,9 +73,7 @@ const _cycle = ChatNavHint(
 const _learn = ChatNavHint(
   target: 'learn',
   labelEn: 'Learn',
-  labelUr: 'سیکھیں',
   reasonEn: 'Read simple guides about your body and cycle.',
-  reasonUr: 'اپنے جسم اور ماہواری کے بارے میں آسان گائیڈز پڑھیں۔',
   icon: Icons.menu_book_outlined,
   color: AppColors.symptomOrange,
 );
