@@ -155,8 +155,10 @@ class ProtectionLanding extends StatelessWidget {
           ),
         ),
         ListView(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 120),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 120),
           children: [
+            const PopIn(child: _StayProtectedHero()),
+            const SizedBox(height: 22),
             for (var i = 0; i < cards.length; i++)
               Padding(
                 padding: const EdgeInsets.only(bottom: 16),
@@ -206,6 +208,62 @@ class ProtectionLanding extends StatelessWidget {
                 ),
               ),
           ],
+        ),
+      ],
+    );
+  }
+}
+
+/// The intro from the enhanced mockup: a shield-and-heart on a blush
+/// circle, "Stay Protected" and a one-line reassurance.
+class _StayProtectedHero extends StatelessWidget {
+  const _StayProtectedHero();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Container(
+          width: 104,
+          height: 104,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: RadialGradient(
+              colors: [
+                AppColors.rosePink.withValues(alpha: 0.75),
+                AppColors.blushPink,
+              ],
+            ),
+          ),
+          child: const Stack(
+            alignment: Alignment.center,
+            children: [
+              Icon(Icons.shield_rounded, size: 60, color: AppColors.plum),
+              Padding(
+                padding: EdgeInsets.only(bottom: 4),
+                child: Icon(
+                  Icons.favorite_rounded,
+                  size: 24,
+                  color: Colors.white,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        Text(
+          'Stay Protected',
+          textAlign: TextAlign.center,
+          style: AppTextStyles.display(size: 28, color: AppColors.plumDeep),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Your health and comfort always come first.',
+          textAlign: TextAlign.center,
+          style: AppTextStyles.sans(
+            size: 14,
+            color: AppColors.textSecondary,
+          ).copyWith(height: 1.45),
         ),
       ],
     );

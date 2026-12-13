@@ -3,6 +3,7 @@ import 'package:flutter/material.dart' hide Text;
 import '../../l10n/app_text.dart';
 import '../../theme/app_theme.dart';
 import 'playful.dart';
+import '../brand_art.dart';
 
 /// The PCOS / Endometriosis intro from the design pack: a centred
 /// illustration on a blush halo, the name, an optional long name, a
@@ -60,12 +61,7 @@ class ConditionIntro extends StatelessWidget {
                     ),
                   ),
                 ),
-                Image.asset(
-                  image,
-                  height: 130,
-                  fit: BoxFit.contain,
-                  excludeFromSemantics: true,
-                ),
+                brandImage(image, height: 130),
               ],
             ),
           ),

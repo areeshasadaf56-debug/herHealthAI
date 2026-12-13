@@ -289,6 +289,10 @@ const Map<String, String> urStrings = {
   'When to See a Doctor': 'ڈاکٹر کو کب دکھائیں',
   "Your Personal\nWomen's Health Companion":
       'خواتین کی صحت کی\nآپ کی ذاتی ساتھی',
+  'Wellness\nSaheli': 'ویلنس\nسہیلی',
+  'Your Health. Our Care.': 'آپ کی صحت، ہماری فکر۔',
+  'Stay Protected': 'محفوظ رہیں',
+  'Your health and comfort always come first.': 'آپ کی صحت اور آرام ہمیشہ سب سے پہلے۔',
   'Get Started': 'شروع کریں',
   'Welcome Back': 'خوش آمدید',
   'Continue your health journey': 'اپنی صحت کا سفر جاری رکھیں',

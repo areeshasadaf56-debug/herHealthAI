@@ -432,14 +432,15 @@ class _FadedIllustration extends StatelessWidget {
             : 260.0;
         // Phones: the trailing half. Wider cards: sized from the height
         // so her face is never cropped.
-        final width = (w < 600 ? w * 0.58 : h * 0.83).toDouble();
+        final width = (w < 600 ? w * 0.56 : h * 0.83).toDouble();
         Widget image = Image.asset(
           'assets/brand/hero_lady.png',
           width: width,
           height: constraints.maxHeight.isFinite ? constraints.maxHeight : null,
           fit: BoxFit.cover,
-          alignment: Alignment.topCenter,
-          filterQuality: FilterQuality.medium,
+          // Anchored at her face, so a narrow card trims hair, not face.
+          alignment: Alignment.topLeft,
+          filterQuality: FilterQuality.high,
           excludeFromSemantics: true,
         );
         if (mirror) {
@@ -451,7 +452,7 @@ class _FadedIllustration extends StatelessWidget {
             begin: mirror ? Alignment.centerRight : Alignment.centerLeft,
             end: mirror ? Alignment.centerLeft : Alignment.centerRight,
             colors: const [Colors.transparent, Colors.black],
-            stops: const [0.0, 0.22],
+            stops: const [0.0, 0.26],
           ).createShader(rect),
           child: ShaderMask(
             blendMode: BlendMode.dstIn,
