@@ -2,6 +2,7 @@ import 'package:flutter/material.dart' hide Text;
 
 import '../l10n/app_text.dart';
 import '../theme/app_theme.dart';
+import 'brand_art.dart';
 
 /// Shared building blocks for the mockup screens: soft paper cards,
 /// "Title ... See more ->" section headers, chevron list rows and the
@@ -236,7 +237,7 @@ class IllustratedHero extends StatelessWidget {
           colors: [Colors.white, Colors.white, Colors.transparent],
           stops: [0, 0.7, 1],
         ).createShader(r),
-        child: Image.asset(imageAsset, fit: BoxFit.contain),
+        child: brandImage(imageAsset),
       ),
     );
 

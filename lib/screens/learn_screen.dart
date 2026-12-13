@@ -5,6 +5,7 @@ import '../widgets/tool_page.dart';
 import '../widgets/design_pack/learn_widgets.dart';
 import 'endo_screen.dart';
 import 'pcos_screen.dart';
+import '../widgets/brand_art.dart';
 
 class QAItem {
   final String question;
@@ -725,10 +726,12 @@ class _LearnScreenState extends State<LearnScreen> {
                 Container(
                   width: 112,
                   color: AppColors.blushPink,
-                  child: Image.asset(
+                  padding: contain ? const EdgeInsets.all(12) : null,
+                  child: brandImage(
                     image,
+                    width: contain ? null : 112,
+                    height: contain ? null : 112,
                     fit: contain ? BoxFit.contain : BoxFit.cover,
-                    excludeFromSemantics: true,
                   ),
                 ),
                 Expanded(

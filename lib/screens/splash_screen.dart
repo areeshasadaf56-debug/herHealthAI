@@ -85,136 +85,131 @@ class _SplashScreenState extends State<SplashScreen> {
     );
   }
 
-  /// The welcome from the design pack: lotus, wordmark, tagline, the
-  /// woman with flowers in her hair (gently floating), and Get Started.
+  /// The welcome from the enhanced mockup: soft leaf sprigs in the
+  /// corners, the plum lotus, a big two-line wordmark, the tagline with a
+  /// heart divider, and a solid plum Get Started pill. Everything is drawn
+  /// in code (no bitmap) so it stays sharp on every screen density.
   @override
   Widget build(BuildContext context) {
     final rtl = Directionality.of(context) == TextDirection.rtl;
     return Scaffold(
       backgroundColor: AppColors.ivory,
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, box) => SingleChildScrollView(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: box.maxHeight),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 460),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(28, 36, 28, 28),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const PopIn(child: LotusMark(size: 70)),
-                        const SizedBox(height: 18),
-                        PopIn(
-                          index: 1,
-                          child: Text(
-                            'Wellness Saheli',
-                            textAlign: TextAlign.center,
-                            style: AppTextStyles.display(
-                              size: 38,
-                              color: AppColors.plumDeep,
+      body: BotanicalBackground(
+        child: SafeArea(
+          child: LayoutBuilder(
+            builder: (context, box) => SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: box.maxHeight),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 460),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(32, 48, 32, 40),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          SizedBox(height: box.maxHeight * 0.12),
+                          const PopIn(
+                            child: _Floating(
+                              child: LotusMark(size: 96, color: AppColors.plum),
                             ),
                           ),
-                        ),
-                        const SizedBox(height: 12),
-                        PopIn(
-                          index: 2,
-                          child: Text(
-                            "Your Personal\nWomen's Health Companion",
-                            textAlign: TextAlign.center,
-                            style: AppTextStyles.sans(
-                              size: 15,
-                              weight: FontWeight.w500,
-                              color: AppColors.plum,
-                            ).copyWith(height: 1.5),
+                          const SizedBox(height: 22),
+                          PopIn(
+                            index: 1,
+                            child: Text(
+                              'Wellness\nSaheli',
+                              textAlign: TextAlign.center,
+                              style: AppTextStyles.display(
+                                size: 52,
+                                color: AppColors.plumDeep,
+                              ).copyWith(height: 1.08),
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 18),
-                        PopIn(
-                          index: 3,
-                          child: _Floating(
-                            child: Transform.flip(
-                              flipX: rtl,
-                              child: Image.asset(
-                                'assets/brand/welcome_lady.png',
-                                height: 300,
-                                fit: BoxFit.contain,
-                                excludeFromSemantics: true,
+                          const SizedBox(height: 16),
+                          PopIn(
+                            index: 2,
+                            child: Text(
+                              'Your Health. Our Care.',
+                              textAlign: TextAlign.center,
+                              style: AppTextStyles.sans(
+                                size: 17,
+                                weight: FontWeight.w500,
+                                color: AppColors.plumDeep,
                               ),
                             ),
                           ),
-                        ),
-                        const SizedBox(height: 24),
-                        AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 300),
-                          child: _next == null
-                              ? const SizedBox(
-                                  key: ValueKey('wait'),
-                                  height: 58,
-                                  child: Center(
-                                    child: SizedBox(
-                                      width: 22,
-                                      height: 22,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        valueColor:
-                                            AlwaysStoppedAnimation<Color>(
-                                              AppColors.rosePink,
-                                            ),
+                          const SizedBox(height: 18),
+                          const PopIn(index: 3, child: _HeartDivider()),
+                          SizedBox(height: box.maxHeight * 0.16),
+                          AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 300),
+                            child: _next == null
+                                ? const SizedBox(
+                                    key: ValueKey('wait'),
+                                    height: 58,
+                                    child: Center(
+                                      child: SizedBox(
+                                        width: 22,
+                                        height: 22,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          valueColor:
+                                              AlwaysStoppedAnimation<Color>(
+                                                AppColors.rosePink,
+                                              ),
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                )
-                              : SquishTap(
-                                  key: const ValueKey('get-started'),
-                                  onTap: () => _go(_next!),
-                                  child: Container(
-                                    height: 58,
-                                    decoration: BoxDecoration(
-                                      gradient: const LinearGradient(
-                                        colors: [
-                                          AppColors.dustyRose,
-                                          AppColors.plum,
+                                  )
+                                : SquishTap(
+                                    key: const ValueKey('get-started'),
+                                    onTap: () => _go(_next!),
+                                    child: Container(
+                                      height: 58,
+                                      constraints: const BoxConstraints(
+                                        maxWidth: 340,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.plum,
+                                        borderRadius: BorderRadius.circular(30),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: AppColors.plum.withValues(
+                                              alpha: 0.28,
+                                            ),
+                                            blurRadius: 18,
+                                            offset: const Offset(0, 8),
+                                          ),
                                         ],
                                       ),
-                                      borderRadius: BorderRadius.circular(30),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: AppColors.plum.withValues(
-                                            alpha: 0.25,
+                                      child: Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          Text(
+                                            'Get Started',
+                                            style: AppTextStyles.sans(
+                                              size: 17,
+                                              weight: FontWeight.w600,
+                                              color: Colors.white,
+                                            ),
                                           ),
-                                          blurRadius: 18,
-                                          offset: const Offset(0, 8),
-                                        ),
-                                      ],
-                                    ),
-                                    child: Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        Text(
-                                          'Get Started',
-                                          style: AppTextStyles.sans(
-                                            size: 17,
-                                            weight: FontWeight.w600,
+                                          const SizedBox(width: 10),
+                                          Icon(
+                                            rtl
+                                                ? Icons.arrow_back_rounded
+                                                : Icons.arrow_forward_rounded,
                                             color: Colors.white,
+                                            size: 20,
                                           ),
-                                        ),
-                                        const SizedBox(width: 12),
-                                        Icon(
-                                          rtl
-                                              ? Icons.arrow_back_rounded
-                                              : Icons.arrow_forward_rounded,
-                                          color: Colors.white,
-                                        ),
-                                      ],
+                                        ],
+                                      ),
                                     ),
                                   ),
-                                ),
-                        ),
-                      ],
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -223,6 +218,35 @@ class _SplashScreenState extends State<SplashScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// A thin line, a small heart, a thin line: sits under the tagline.
+class _HeartDivider extends StatelessWidget {
+  const _HeartDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    final line = Container(
+      width: 64,
+      height: 1,
+      color: AppColors.dustyRose.withValues(alpha: 0.45),
+    );
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        line,
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 10),
+          child: Icon(
+            Icons.favorite_border_rounded,
+            size: 18,
+            color: AppColors.plum,
+          ),
+        ),
+        line,
+      ],
     );
   }
 }
