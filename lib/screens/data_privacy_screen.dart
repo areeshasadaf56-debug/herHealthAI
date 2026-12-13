@@ -8,6 +8,8 @@ import '../models/health_profile.dart';
 import '../providers/cycle_provider.dart';
 import '../services/auth_session.dart';
 import '../services/health_profile_service.dart';
+import '../widgets/collapsing_title.dart';
+import '../widgets/micro_interactions.dart';
 import 'sign_in_screen.dart';
 
 class DataPrivacyScreen extends StatefulWidget {
@@ -186,6 +188,7 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
           'your login details. Your data on this device is removed too and '
           'you\'ll be signed out. This can\'t be undone.',
       confirmLabel: 'Delete my account',
+      slide: true,
     );
     if (confirmed != true || !mounted) return;
     setState(() => _deletingAccount = true);
@@ -213,10 +216,23 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
     }
   }
 
+  /// "Clear memory" -> "clear memory" so it reads well after
+  /// "Hold to" (Urdu has no capitals, so it is left as is).
+  static String _verb(String label) {
+    final t = tr(label);
+    if (isUrdu || t.isEmpty) return t;
+    return t[0].toLowerCase() + t.substring(1);
+  }
+
+  /// Destructive confirmations never use a plain tap: you hold the
+  /// button until it fills ("hold to confirm"), or for the account
+  /// itself you slide to the end ([slide]), so nothing is deleted by an
+  /// accidental tap.
   Future<bool?> _showConfirmDialog({
     required String title,
     required String body,
     required String confirmLabel,
+    bool slide = false,
   }) {
     return showDialog<bool>(
       context: context,
@@ -226,27 +242,36 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
           title,
           style: AppTextStyles.sans(size: 16, weight: FontWeight.w600),
         ),
-        content: Text(
-          body,
-          style: AppTextStyles.sans(
-            size: 13,
-            color: AppColors.textSecondary,
-          ).copyWith(height: 1.5),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              body,
+              style: AppTextStyles.sans(
+                size: 13,
+                color: AppColors.textSecondary,
+              ).copyWith(height: 1.5),
+            ),
+            const SizedBox(height: 18),
+            if (slide)
+              SlideToConfirm(
+                key: const ValueKey('confirm-slide'),
+                label: tr('Slide to {action}', {'action': _verb(confirmLabel)}),
+                onConfirmed: () => Navigator.pop(dialogContext, true),
+              )
+            else
+              HoldToConfirmButton(
+                key: const ValueKey('confirm-hold'),
+                label: tr('Hold to {action}', {'action': _verb(confirmLabel)}),
+                onConfirmed: () => Navigator.pop(dialogContext, true),
+              ),
+          ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
             child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(
-              confirmLabel,
-              style: const TextStyle(
-                color: AppColors.danger,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
           ),
         ],
       ),
@@ -258,13 +283,13 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        top: false,
+        // Big title that collapses into the top bar as you scroll.
+        child: CollapsingTitlePage(
+          title: 'Data & Privacy',
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _backHeader(context, 'Data & Privacy'),
-              const SizedBox(height: 20),
               if (!_loading) ...[
                 _aiPrivacySection(),
                 const SizedBox(height: 24),
@@ -398,33 +423,6 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
           ),
         ),
       ),
-    );
-  }
-
-  Widget _backHeader(BuildContext context, String title) {
-    return Row(
-      children: [
-        GestureDetector(
-          onTap: () => Navigator.pop(context),
-          child: Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.cardBorder),
-            ),
-            child: Icon(
-              Icons.arrow_back,
-              semanticLabel: tr('Back'),
-              size: 18,
-              color: AppColors.textPrimary,
-            ),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Text(title, style: AppTextStyles.serif(size: 20)),
-      ],
     );
   }
 
@@ -649,7 +647,7 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
           ),
         ),
         const SizedBox(width: 8),
-        Switch(value: value, onChanged: onChanged),
+        BouncySwitch(value: value, onChanged: onChanged),
       ],
     );
   }

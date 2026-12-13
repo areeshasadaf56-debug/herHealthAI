@@ -18,6 +18,7 @@ import '../services/chat_profile_updates.dart';
 import '../services/safety_filter.dart';
 import '../services/support_resources.dart';
 import '../utils/app_dates.dart';
+import '../widgets/micro_interactions.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'health_diary_screen.dart';
 import 'sign_in_screen.dart';
@@ -62,6 +63,9 @@ class AiCheckinScreen extends StatefulWidget {
 }
 
 class _AiCheckinScreenState extends State<AiCheckinScreen> {
+  /// Saheli replies the user marked as helpful (this session).
+  final Set<DateTime> _likedReplies = {};
+
   final HealthProfileService _profileService = HealthProfileService();
   final AiService _aiService = AiService();
   final TextEditingController _inputController = TextEditingController();
@@ -1234,6 +1238,27 @@ class _AiCheckinScreenState extends State<AiCheckinScreen> {
                       color: _cText,
                     ).copyWith(height: 1.55),
                   ),
+                  const SizedBox(height: 4),
+                  // Copy flips to "Copied"; the heart pops and buzzes.
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      CopyFlipButton(text: entry.message, color: _cMuted),
+                      PopLikeButton(
+                        key: ValueKey('like-${entry.timestamp}'),
+                        liked: _likedReplies.contains(entry.timestamp),
+                        size: 17,
+                        label: 'Helpful',
+                        onChanged: (v) => setState(() {
+                          if (v) {
+                            _likedReplies.add(entry.timestamp);
+                          } else {
+                            _likedReplies.remove(entry.timestamp);
+                          }
+                        }),
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),
@@ -1699,7 +1724,7 @@ class _PrivacySheetState extends State<_PrivacySheet> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Switch(
+                BouncySwitch(
                   value: settings.aiCanAccessDiary,
                   onChanged: (v) => _toggle(field: 'diary', value: v),
                 ),
@@ -1735,7 +1760,7 @@ class _PrivacySheetState extends State<_PrivacySheet> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Switch(
+                BouncySwitch(
                   value: settings.aiMemoryEnabled,
                   onChanged: (v) => _toggle(field: 'memory', value: v),
                 ),
