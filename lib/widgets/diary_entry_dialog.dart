@@ -5,6 +5,7 @@ import '../models/health_profile.dart';
 import '../services/health_profile_service.dart';
 import '../services/safety_filter.dart';
 import 'support_resources_dialog.dart';
+import 'micro_interactions.dart';
 
 const List<String> _moodOptions = [
   '😊 Happy',
@@ -258,6 +259,12 @@ Future<bool> saveDiaryEntry(
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(const SnackBar(content: Text('Saved to your diary')));
+    // A small burst of petals for writing it down -- but never on a
+    // heavy entry, where a celebration would feel wrong.
+    if (!containsDistressSignal(text)) {
+      Haptics.medium();
+      showConfetti(context, count: 24);
+    }
   }
 
   // A heavy entry gets a gentle, dismissible support card. The entry is

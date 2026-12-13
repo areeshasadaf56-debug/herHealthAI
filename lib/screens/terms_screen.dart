@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart' hide Text;
 import '../l10n/app_text.dart';
 import '../theme/app_theme.dart';
+import '../widgets/collapsing_title.dart';
 
 class TermsScreen extends StatelessWidget {
   const TermsScreen({super.key});
@@ -10,13 +11,12 @@ class TermsScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        top: false,
+        child: CollapsingTitlePage(
+          title: 'Terms & Privacy',
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _backHeader(context, 'Terms & Privacy'),
-              const SizedBox(height: 20),
               Text(
                 'Last updated: 6 December 2026',
                 style: AppTextStyles.sans(
@@ -54,33 +54,6 @@ class TermsScreen extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-
-  Widget _backHeader(BuildContext context, String title) {
-    return Row(
-      children: [
-        GestureDetector(
-          onTap: () => Navigator.pop(context),
-          child: Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.cardBorder),
-            ),
-            child: Icon(
-              Icons.arrow_back,
-              semanticLabel: tr('Back'),
-              size: 18,
-              color: AppColors.textPrimary,
-            ),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Text(title, style: AppTextStyles.serif(size: 20)),
-      ],
     );
   }
 

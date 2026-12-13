@@ -4,6 +4,7 @@ import '../l10n/language_switch.dart';
 import 'package:provider/provider.dart';
 import '../providers/cycle_provider.dart';
 import '../theme/app_theme.dart';
+import '../widgets/micro_interactions.dart';
 import 'data_privacy_screen.dart';
 import 'terms_screen.dart';
 import 'verify_email_screen.dart';
@@ -108,197 +109,153 @@ class _SignUpScreenState extends State<SignUpScreen> {
     );
   }
 
+  // ---------------------------------------------------------------------
+  // Two short steps instead of one long form (Miller's law):
+  //   step 0 = who you are (name, email)
+  //   step 1 = keep it safe (password, terms)
+  // ---------------------------------------------------------------------
+
+  int _step = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    // The button and progress bar react as she types.
+    for (final c in [
+      _nameController,
+      _emailController,
+      _passwordController,
+      _confirmController,
+    ]) {
+      c.addListener(_onTyping);
+    }
+  }
+
+  void _onTyping() {
+    if (mounted) setState(() {});
+  }
+
+  bool get _emailOk {
+    final e = _emailController.text.trim();
+    return e.contains('@') && e.indexOf('@') > 0 && e.contains('.');
+  }
+
+  /// What still stops this step, in plain words; null when ready. The
+  /// main button shows this instead of silently doing nothing.
+  String? get _missing {
+    if (_step == 0) {
+      if (_nameController.text.trim().isEmpty) {
+        return 'Add your name to continue';
+      }
+      if (_emailController.text.trim().isEmpty) {
+        return 'Add your email to continue';
+      }
+      if (!_emailOk) return 'Enter a valid email to continue';
+      return null;
+    }
+    if (_passwordController.text.length < 6) {
+      return 'Password needs at least 6 characters';
+    }
+    if (_confirmController.text != _passwordController.text) {
+      return "Passwords don't match yet";
+    }
+    if (!_acceptedTerms) return 'Accept the terms to continue';
+    return null;
+  }
+
+  /// Starts a little full and grows with every field (goal gradient).
+  double get _progress {
+    var p = 0.2;
+    if (_nameController.text.trim().isNotEmpty) p += 0.15;
+    if (_emailOk) p += 0.15;
+    if (_passwordController.text.length >= 6) p += 0.15;
+    if (_confirmController.text.isNotEmpty &&
+        _confirmController.text == _passwordController.text) {
+      p += 0.15;
+    }
+    if (_acceptedTerms) p += 0.1;
+    if (_isSubmitting) p = 1;
+    return p.clamp(0.0, 1.0);
+  }
+
+  void _next() {
+    if (_step == 0) {
+      setState(() {
+        _step = 1;
+        _errorText = null;
+      });
+    } else {
+      _handleSignUp();
+    }
+  }
+
+  void _back() {
+    if (_step == 1) {
+      setState(() => _step = 0);
+    } else {
+      Navigator.pop(context);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+    return PopScope(
+      canPop: _step == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) setState(() => _step = 0);
+      },
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: SafeArea(
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  GestureDetector(
-                    onTap: () => Navigator.pop(context),
-                    child: Container(
-                      width: 36,
-                      height: 36,
-                      decoration: BoxDecoration(
-                        color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: AppColors.cardBorder),
-                      ),
-                      child: Icon(
-                        Icons.arrow_back,
-                        semanticLabel: tr('Back'),
-                        size: 18,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
+                child: _topBar(),
+              ),
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 20,
                   ),
-                  const Spacer(),
-                  const LanguageSwitch(),
-                ],
-              ),
-              const SizedBox(height: 24),
-              Text('Create Account', style: AppTextStyles.serif(size: 24)),
-              const SizedBox(height: 8),
-              Text(
-                'Join Wellness Saheli to start tracking your cycle.',
-                style: AppTextStyles.sans(
-                  size: 13,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: 32),
-              Text(
-                'Name',
-                style: AppTextStyles.sans(size: 12, weight: FontWeight.w600),
-              ),
-              const SizedBox(height: 8),
-              _buildTextField(controller: _nameController, hint: 'Your name'),
-              const SizedBox(height: 18),
-              Text(
-                'Email',
-                style: AppTextStyles.sans(size: 12, weight: FontWeight.w600),
-              ),
-              const SizedBox(height: 8),
-              _buildTextField(
-                controller: _emailController,
-                hint: 'Email address',
-                keyboardType: TextInputType.emailAddress,
-              ),
-              const SizedBox(height: 18),
-              Text(
-                'Password',
-                style: AppTextStyles.sans(size: 12, weight: FontWeight.w600),
-              ),
-              const SizedBox(height: 8),
-              _buildTextField(
-                controller: _passwordController,
-                hint: 'At least 6 characters',
-                obscureText: _obscurePassword,
-                suffixIcon: IconButton(
-                  tooltip: tr(
-                    _obscurePassword ? 'Show password' : 'Hide password',
-                  ),
-                  icon: Icon(
-                    _obscurePassword ? Icons.visibility_off : Icons.visibility,
-                    size: 18,
-                    color: AppColors.textSecondary,
-                  ),
-                  onPressed: () =>
-                      setState(() => _obscurePassword = !_obscurePassword),
-                ),
-              ),
-              const SizedBox(height: 18),
-              Text(
-                'Confirm Password',
-                style: AppTextStyles.sans(size: 12, weight: FontWeight.w600),
-              ),
-              const SizedBox(height: 8),
-              _buildTextField(
-                controller: _confirmController,
-                hint: 'Re-enter your password',
-                obscureText: _obscurePassword,
-              ),
-              const SizedBox(height: 20),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(
-                    width: 24,
-                    height: 24,
-                    child: Checkbox(
-                      value: _acceptedTerms,
-                      onChanged: (v) =>
-                          setState(() => _acceptedTerms = v ?? false),
-                      activeColor: AppColors.primary,
-                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: RichText(
-                      text: TextSpan(
-                        style: AppTextStyles.sans(
-                          size: 12,
-                          color: AppColors.textSecondary,
-                        ).copyWith(height: 1.4),
-                        children: [
-                          TextSpan(text: tr('I agree to the ')),
-                          _linkSpan(
-                            'Terms of Use',
-                            () => Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const TermsScreen(),
-                              ),
-                            ),
-                          ),
-                          TextSpan(text: tr(' and the ')),
-                          _linkSpan(
-                            'Privacy Policy',
-                            () => Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const DataPrivacyScreen(),
-                              ),
-                            ),
-                          ),
-                          const TextSpan(text: '.'),
-                        ],
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 320),
+                    switchInCurve: Curves.easeOutCubic,
+                    transitionBuilder: (child, anim) => FadeTransition(
+                      opacity: anim,
+                      child: SlideTransition(
+                        position: Tween<Offset>(
+                          begin: const Offset(0.08, 0),
+                          end: Offset.zero,
+                        ).animate(anim),
+                        child: child,
                       ),
                     ),
-                  ),
-                ],
-              ),
-              if (_errorText != null) ...[
-                const SizedBox(height: 10),
-                Text(
-                  _errorText!,
-                  style: AppTextStyles.sans(
-                    size: 12,
-                    color: AppColors.periodRed,
-                  ),
-                ),
-              ],
-              const SizedBox(height: 28),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(18),
+                    child: KeyedSubtree(
+                      key: ValueKey(_step),
+                      child: _step == 0 ? _stepAboutYou() : _stepSecure(),
                     ),
                   ),
-                  onPressed: _isSubmitting ? null : _handleSignUp,
-                  child: _isSubmitting
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : Text(
-                          'Sign Up',
-                          style: AppTextStyles.sans(
-                            size: 14,
-                            weight: FontWeight.w700,
-                            color: Colors.white,
-                          ),
-                        ),
                 ),
               ),
-              const SizedBox(height: 20),
-              Center(
+              // The one main button, big and at the bottom by the thumb
+              // (Hick + Fitts). Grey + says what's missing until ready.
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 4, 24, 8),
+                child: ExplainedButton(
+                  key: const ValueKey('signup-next'),
+                  label: _step == 0 ? 'Continue' : 'Create account',
+                  icon: _step == 0
+                      ? Icons.arrow_forward_rounded
+                      : Icons.favorite_rounded,
+                  missing: _missing,
+                  busy: _isSubmitting,
+                  onPressed: _next,
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -327,6 +284,189 @@ class _SignUpScreenState extends State<SignUpScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _topBar() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            GestureDetector(
+              onTap: _back,
+              child: Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: AppColors.cardBorder),
+                ),
+                child: Icon(
+                  Icons.arrow_back,
+                  semanticLabel: tr('Back'),
+                  size: 18,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Text(
+              tr('Step {n} of 2', {'n': _step + 1}),
+              style: AppTextStyles.sans(
+                size: 12,
+                weight: FontWeight.w600,
+                color: AppColors.textSecondary,
+              ),
+            ),
+            const Spacer(),
+            const LanguageSwitch(),
+          ],
+        ),
+        const SizedBox(height: 14),
+        // Progress starts a little full, so finishing feels close.
+        TweenAnimationBuilder<double>(
+          tween: Tween(end: _progress),
+          duration: const Duration(milliseconds: 420),
+          curve: Curves.easeOutCubic,
+          builder: (context, v, _) => ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: LinearProgressIndicator(
+              key: const ValueKey('signup-progress'),
+              value: v,
+              minHeight: 7,
+              backgroundColor: AppColors.cardBorder,
+              valueColor: const AlwaysStoppedAnimation(AppColors.dustyRose),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _label(String text) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Text(
+      text,
+      style: AppTextStyles.sans(size: 12, weight: FontWeight.w600),
+    ),
+  );
+
+  Widget _stepAboutYou() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Create Account', style: AppTextStyles.serif(size: 24)),
+        const SizedBox(height: 8),
+        Text(
+          'Join Wellness Saheli to start tracking your cycle.',
+          style: AppTextStyles.sans(size: 13, color: AppColors.textSecondary),
+        ),
+        const SizedBox(height: 28),
+        _label('Name'),
+        _buildTextField(controller: _nameController, hint: 'Your name'),
+        const SizedBox(height: 18),
+        _label('Email'),
+        _buildTextField(
+          controller: _emailController,
+          hint: 'Email address',
+          keyboardType: TextInputType.emailAddress,
+        ),
+      ],
+    );
+  }
+
+  Widget _stepSecure() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Keep it safe', style: AppTextStyles.serif(size: 24)),
+        const SizedBox(height: 8),
+        Text(
+          'Almost there! Pick a password only you know.',
+          style: AppTextStyles.sans(size: 13, color: AppColors.textSecondary),
+        ),
+        const SizedBox(height: 28),
+        _label('Password'),
+        _buildTextField(
+          controller: _passwordController,
+          hint: 'At least 6 characters',
+          obscureText: _obscurePassword,
+          suffixIcon: IconButton(
+            tooltip: tr(_obscurePassword ? 'Show password' : 'Hide password'),
+            icon: Icon(
+              _obscurePassword ? Icons.visibility_off : Icons.visibility,
+              size: 18,
+              color: AppColors.textSecondary,
+            ),
+            onPressed: () =>
+                setState(() => _obscurePassword = !_obscurePassword),
+          ),
+        ),
+        const SizedBox(height: 18),
+        _label('Confirm Password'),
+        _buildTextField(
+          controller: _confirmController,
+          hint: 'Re-enter your password',
+          obscureText: _obscurePassword,
+        ),
+        const SizedBox(height: 20),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 24,
+              height: 24,
+              child: Checkbox(
+                value: _acceptedTerms,
+                onChanged: (v) => setState(() => _acceptedTerms = v ?? false),
+                activeColor: AppColors.primary,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: RichText(
+                text: TextSpan(
+                  style: AppTextStyles.sans(
+                    size: 12,
+                    color: AppColors.textSecondary,
+                  ).copyWith(height: 1.4),
+                  children: [
+                    TextSpan(text: tr('I agree to the ')),
+                    _linkSpan(
+                      'Terms of Use',
+                      () => Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const TermsScreen()),
+                      ),
+                    ),
+                    TextSpan(text: tr(' and the ')),
+                    _linkSpan(
+                      'Privacy Policy',
+                      () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const DataPrivacyScreen(),
+                        ),
+                      ),
+                    ),
+                    const TextSpan(text: '.'),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+        if (_errorText != null) ...[
+          const SizedBox(height: 12),
+          Text(
+            _errorText!,
+            style: AppTextStyles.sans(size: 12, color: AppColors.periodRed),
+          ),
+        ],
+      ],
     );
   }
 

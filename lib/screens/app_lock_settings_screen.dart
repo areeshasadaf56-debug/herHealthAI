@@ -4,6 +4,7 @@ import '../l10n/app_text.dart';
 import '../services/app_lock.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_lock_screen.dart';
+import '../widgets/micro_interactions.dart';
 import '../widgets/tool_page.dart';
 
 /// Settings > App lock: turn the PIN lock on or off, change the PIN and
@@ -102,25 +103,31 @@ class _AppLockSettingsScreenState extends State<AppLockSettingsScreen> {
               ),
               const SizedBox(height: 18),
               _card([
-                SwitchListTile(
+                ListTile(
                   key: const ValueKey('app-lock-switch'),
-                  value: lock.enabled,
-                  onChanged: (v) => v ? _turnOn() : _turnOff(),
+                  onTap: () => lock.enabled ? _turnOff() : _turnOn(),
                   title: Text('Lock with a PIN', style: _title),
                   subtitle: Text(
                     'Locks again after 30 seconds in the background.',
                     style: _sub,
                   ),
+                  trailing: BouncySwitch(
+                    value: lock.enabled,
+                    onChanged: (v) => v ? _turnOn() : _turnOff(),
+                  ),
                 ),
                 if (lock.enabled && _bioAvailable)
-                  SwitchListTile(
-                    value: lock.biometricEnabled,
-                    onChanged: (v) => lock.setBiometric(v),
+                  ListTile(
+                    onTap: () => lock.setBiometric(!lock.biometricEnabled),
                     title: Text(
                       'Unlock with fingerprint or face',
                       style: _title,
                     ),
                     subtitle: Text('Your PIN always works too.', style: _sub),
+                    trailing: BouncySwitch(
+                      value: lock.biometricEnabled,
+                      onChanged: (v) => lock.setBiometric(v),
+                    ),
                   ),
                 if (lock.enabled)
                   ListTile(
@@ -175,6 +182,7 @@ class PinSetupScreen extends StatefulWidget {
 }
 
 class _PinSetupScreenState extends State<PinSetupScreen> {
+  final _shakeKey = GlobalKey<ShakeOnErrorState>();
   String _pin = '';
   String? _first;
   String? _error;
@@ -201,6 +209,7 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
     } else if (_first == _pin) {
       Navigator.pop(context, _pin);
     } else {
+      _shakeKey.currentState?.shake();
       setState(() {
         _first = null;
         _pin = '';
@@ -221,26 +230,29 @@ class _PinSetupScreenState extends State<PinSetupScreen> {
             children: [
               Text(_prompt, style: AppTextStyles.serif(size: 22)),
               const SizedBox(height: 18),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (var i = 0; i < kPinLength; i++)
-                    Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 9),
-                      width: 14,
-                      height: 14,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: i < _pin.length
-                            ? AppColors.primary
-                            : Colors.transparent,
-                        border: Border.all(
-                          color: AppColors.primary,
-                          width: 1.5,
+              ShakeOnError(
+                key: _shakeKey,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (var i = 0; i < kPinLength; i++)
+                      Container(
+                        margin: const EdgeInsets.symmetric(horizontal: 9),
+                        width: 14,
+                        height: 14,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: i < _pin.length
+                              ? AppColors.primary
+                              : Colors.transparent,
+                          border: Border.all(
+                            color: AppColors.primary,
+                            width: 1.5,
+                          ),
                         ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
               SizedBox(
                 height: 32,
