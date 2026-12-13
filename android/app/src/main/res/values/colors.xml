@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#D98BA8</color>
+    <!-- Behind the launcher icon on the Android 12+ splash (AppColors.plumDeep). -->
+    <color name="ic_launcher_background">#45224B</color>
     <!-- App background (AppColors.ivory), used by the launch screen. -->
     <color name="launch_background">#FCF5F4</color>
 </resources>

@@ -198,10 +198,13 @@ wellness_saheli/                  ← Flutter frontend
    ```bash
    python tool/generate_app_icon.py
    ```
-   This rewrites `assets/app_icon/app_icon.png` (master), the Android
-   mipmaps, iOS/macOS icon sets, the web favicon and maskable icons, the
-   Windows `.ico`, and the transparent `assets/brand/mark.png` used by the
-   sign-in and About screens. It needs `Pillow` and `numpy`.
+   This rewrites `assets/app_icon/app_icon.png` (master: the gold lotus on
+   deep plum), the Android launcher and adaptive icons (background,
+   foreground, monochrome) and launch mark, the iOS app icon and launch
+   image, macOS icons, the web favicon and PWA icons, the Windows `.ico`,
+   the Play Store icon and feature graphic, and `assets/brand/mark.png`
+   used by the sign-in and About screens. `--preview` also renders the
+   other offered styles to `build/icon_preview/`. It needs `Pillow` and `numpy`.
 
 6. **Phones (Android and iPhone)**
 
