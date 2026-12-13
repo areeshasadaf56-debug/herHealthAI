@@ -6,6 +6,8 @@ import '../l10n/language_provider.dart';
 import '../providers/cycle_provider.dart';
 import '../screens/cycle_report_screen.dart';
 import '../services/insights_service.dart';
+import '../services/premium_service.dart';
+import 'premium_lock.dart';
 import '../services/pattern_insights.dart';
 import '../theme/app_theme.dart';
 import '../theme/botanical.dart';
@@ -55,6 +57,13 @@ class _SaheliNoticedCardState extends State<SaheliNoticedCard> {
   Widget build(BuildContext context) {
     final cycle = context.watch<CycleProvider>();
     final lang = context.watch<LanguageProvider>().isUrdu ? 'ur' : 'en';
+    return ListenableBuilder(
+      listenable: PremiumService.instance,
+      builder: (context, _) => _card(cycle, lang),
+    );
+  }
+
+  Widget _card(CycleProvider cycle, String lang) {
     final p = findPatterns(cycle: cycle.cycleData, logs: cycle.dailyLogs);
     final insights = _insights;
     final fresh = insights != null && insights.isFresh(DateTime.now(), lang);
@@ -148,7 +157,20 @@ class _SaheliNoticedCardState extends State<SaheliNoticedCard> {
                 style: _body,
               ),
             const SizedBox(height: 10),
-            if (_note == null || p.patterns.isNotEmpty)
+            if (!PremiumService.instance.isPremium) ...[
+              // Free: what the phone found, then the upsell for
+              // Saheli's weekly write-up (the server also refuses it).
+              if (_note == null)
+                for (final l in p.patterns.take(2)) _item(l.title, l.body),
+              const SizedBox(height: 10),
+              const PremiumLockCard(
+                icon: Icons.auto_awesome,
+                title: "Saheli's weekly insights",
+                message:
+                    'Get a warm weekly write-up of your patterns, with tips '
+                    'and a nudge when something is worth a check-up.',
+              ),
+            ] else if (_note == null || p.patterns.isNotEmpty)
               FilledButton.icon(
                 key: const ValueKey('saheli-noticed-fetch'),
                 onPressed: _loading ? null : () => _fetch(p, lang),

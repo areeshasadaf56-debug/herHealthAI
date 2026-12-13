@@ -6,6 +6,8 @@ import '../services/health_profile_service.dart';
 import '../services/safety_filter.dart';
 import 'support_resources_dialog.dart';
 import 'micro_interactions.dart';
+import '../services/mascot_moments.dart';
+import 'mascot/mascot_moments_host.dart';
 
 const List<String> _moodOptions = [
   '😊 Happy',
@@ -236,8 +238,10 @@ Future<bool> saveDiaryEntry(
     symptomTags: symptoms,
   );
 
+  var firstEntry = false;
   try {
     await HealthProfileService().updateProfile((p) {
+      firstEntry = p.diaryEntries.isEmpty;
       final updated = List<DiaryEntry>.from(p.diaryEntries)..add(entry);
       return p.copyWith(diaryEntries: updated);
     });
@@ -271,6 +275,9 @@ Future<bool> saveDiaryEntry(
   // already saved; this only offers resources.
   if (containsDistressSignal(text) && context.mounted) {
     await showSupportResourcesDialog(context);
+  } else if (firstEntry && context.mounted) {
+    // Her very first entry: Kali cheers (once per account).
+    await offerMascotMoment(context, MascotMoment.firstDiaryEntry());
   }
   return true;
 }

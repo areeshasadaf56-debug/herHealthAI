@@ -7,6 +7,8 @@ import '../providers/cycle_provider.dart';
 import '../theme/app_theme.dart';
 import '../widgets/micro_interactions.dart';
 import '../services/health_profile_service.dart';
+import '../services/mascot_moments.dart';
+import '../widgets/mascot/mascot_moments_host.dart';
 import 'home_shell.dart';
 import 'sign_in_screen.dart';
 
@@ -151,7 +153,16 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
       }
       if (!mounted) return;
       // Peak-end rule: the very end of sign-up is a little party.
-      await showAllSetCelebration(context);
+      // Kali welcomes her in (the plain celebration when Kali is off).
+      if (MascotMoments.enabled) {
+        final name = context.read<CycleProvider>().userName;
+        await offerMascotMoment(
+          context,
+          MascotMoment.signUpFinished(name: name == 'Your Name' ? null : name),
+        );
+      } else {
+        await showAllSetCelebration(context);
+      }
       if (!mounted) return;
     }
     Navigator.pushAndRemoveUntil(

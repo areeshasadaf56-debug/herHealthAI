@@ -1,23 +1,22 @@
 import 'package:flutter/material.dart' hide Text;
 import '../l10n/app_text.dart';
-import '../l10n/language_switch.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../providers/cycle_provider.dart';
 import '../services/app_lock.dart';
 import '../services/auth_session.dart';
-import '../services/reminder_service.dart';
 import '../theme/app_theme.dart';
 import 'cycle_data_screen.dart';
 import 'cycle_report_screen.dart';
-import 'app_lock_settings_screen.dart';
-import 'about_screen.dart';
-import 'terms_screen.dart';
 import 'data_privacy_screen.dart';
 import 'sign_in_screen.dart';
 import 'health_diary_screen.dart'; // ← NEW IMPORT
 import 'profile_edit_screen.dart';
 import '../widgets/micro_interactions.dart';
+import '../widgets/settings_tiles.dart';
+import '../widgets/settings_extras.dart';
+import 'premium_screen.dart';
+import 'settings_pages.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -59,6 +58,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     context.read<CycleProvider>().updateUserName(name);
   }
 
+  void _open(Widget page) =>
+      Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+
   @override
   Widget build(BuildContext context) {
     final cycle = context.watch<CycleProvider>();
@@ -67,9 +69,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       backgroundColor: Colors.transparent,
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               SizedBox(
                 height: 48,
@@ -85,174 +87,96 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               const SizedBox(height: 14),
               _profileCard(),
-
-              const SizedBox(height: 20),
-              _sectionHeading('HEALTH'),
-              const SizedBox(height: 10),
-              _settingsRow(
-                context,
-                Icons.auto_stories_outlined,
-                'My Health Diary',
-                'View',
-                () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const HealthDiaryScreen(),
+              const SizedBox(height: 16),
+              PremiumBanner(onGetStarted: () => _open(const PremiumScreen())),
+              const SizedBox(height: 16),
+              SettingsGroup(
+                children: [
+                  SettingsTile(
+                    key: const ValueKey('settings-gift'),
+                    icon: Icons.card_giftcard_outlined,
+                    title: 'Gift Premium',
+                    onTap: () => _open(const PremiumScreen(gift: true)),
+                  ),
+                  SettingsTile(
+                    key: const ValueKey('settings-refer'),
+                    icon: Icons.person_add_alt_1_outlined,
+                    title: 'Refer a friend',
+                    onTap: () => showReferFriendSheet(context),
+                  ),
+                ],
+              ),
+              SettingsGroup(
+                children: [
+                  SettingsTile(
+                    icon: Icons.settings_outlined,
+                    title: 'App settings',
+                    value: isUrdu ? 'اردو' : 'English',
+                    onTap: () => _open(const AppSettingsScreen()),
+                  ),
+                  ListenableBuilder(
+                    listenable: AppLock.instance,
+                    builder: (context, _) => SettingsTile(
+                      icon: Icons.visibility_off_outlined,
+                      title: 'Hide content',
+                      value: AppLock.instance.enabled ? 'On' : null,
+                      onTap: () => _open(const HideContentScreen()),
                     ),
-                  );
-                },
-              ),
-              // SRS FR-84: direct profile editor (the Diary's Profile
-              // tab links here too).
-              _settingsRow(
-                context,
-                Icons.person_outline,
-                'Health Profile',
-                'Edit',
-                () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const ProfileEditScreen(),
+                  ),
+                  SettingsTile(
+                    icon: Icons.show_chart_rounded,
+                    title: 'Graphs & reports',
+                    subtitle: 'Doctor report (PDF)',
+                    onTap: () => _open(const CycleReportScreen()),
+                  ),
+                  SettingsTile(
+                    icon: Icons.donut_large_rounded,
+                    title: 'Cycle and ovulation',
+                    onTap: () => _open(const CycleDataScreen()),
+                  ),
+                  SettingsTile(
+                    icon: Icons.notifications_none_rounded,
+                    title: 'Reminders',
+                    value: cycle.remindersEnabled ? 'On' : 'Off',
+                    onTap: () => _open(const RemindersScreen()),
+                  ),
+                  SettingsTile(
+                    icon: Icons.shield_outlined,
+                    title: 'Privacy settings',
+                    onTap: () => _open(const DataPrivacyScreen()),
+                  ),
+                  SettingsTile(
+                    icon: Icons.help_outline_rounded,
+                    title: 'Help',
+                    onTap: () => _open(
+                      HelpScreen(onRate: () => _showRateDialog(context)),
                     ),
-                  );
-                },
+                  ),
+                ],
               ),
-
-              _settingsRow(
-                context,
-                Icons.picture_as_pdf_outlined,
-                'Doctor report',
-                'PDF',
-                () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const CycleReportScreen(),
-                    ),
-                  );
-                },
+              SettingsGroup(
+                children: [
+                  SettingsTile(
+                    icon: Icons.auto_stories_outlined,
+                    title: 'My Health Diary',
+                    onTap: () => _open(const HealthDiaryScreen()),
+                  ),
+                  SettingsTile(
+                    icon: Icons.person_outline_rounded,
+                    title: 'Health Profile',
+                    onTap: () => _open(const ProfileEditScreen()),
+                  ),
+                ],
               ),
-
-              const SizedBox(height: 20),
-              _sectionHeading('LANGUAGE'),
-              const SizedBox(height: 10),
-              _languageRow(),
-
-              const SizedBox(height: 20),
-              _sectionHeading('CYCLE'),
-              const SizedBox(height: 10),
-              _settingsRow(
-                context,
-                Icons.water_drop_outlined,
-                'Cycle Data',
-                'Edit',
-                () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const CycleDataScreen(),
-                    ),
-                  );
-                },
+              DataProtectedCard(
+                onLearnMore: () => _open(const DataPrivacyScreen()),
               ),
-              _reminderToggleRow(context, cycle),
-              if (cycle.remindersEnabled) const _ReminderOptions(),
-
-              const SizedBox(height: 20),
-              // Task 2.5: Data & Privacy is an app-wide privacy surface,
-              // not a cycle setting -- its own group now.
-              _sectionHeading('PRIVACY & DATA'),
-              const SizedBox(height: 10),
-              _settingsRow(
-                context,
-                Icons.privacy_tip_outlined,
-                'Data & Privacy',
-                'Manage',
-                () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const DataPrivacyScreen(),
-                    ),
-                  );
-                },
-              ),
-              ListenableBuilder(
-                listenable: AppLock.instance,
-                builder: (context, _) => _settingsRow(
-                  context,
-                  Icons.lock_outline,
-                  'App lock',
-                  AppLock.instance.enabled ? 'On' : 'Off',
-                  () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const AppLockSettingsScreen(),
-                      ),
-                    );
-                  },
-                ),
-              ),
-
-              const SizedBox(height: 20),
-              _sectionHeading('ABOUT'),
-              const SizedBox(height: 10),
-              _settingsRow(
-                context,
-                Icons.info_outline,
-                'About Wellness Saheli',
-                '',
-                () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const AboutScreen(),
-                    ),
-                  );
-                },
-              ),
-              _settingsRow(
-                context,
-                Icons.description_outlined,
-                'Terms & Privacy',
-                '',
-                () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const TermsScreen(),
-                    ),
-                  );
-                },
-              ),
-              _settingsRow(
-                context,
-                Icons.star_outline,
-                'Rate the App',
-                '',
-                () => _showRateDialog(context),
-              ),
-
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
               _logoutButton(context),
               const SizedBox(height: 16),
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _sectionHeading(String text) {
-    return Text(
-      text,
-      style: AppTextStyles.sans(
-        size: 11,
-        weight: FontWeight.w600,
-        color: AppColors.textSecondary,
       ),
     );
   }
@@ -409,191 +333,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _settingsRow(
-    BuildContext context,
-    IconData icon,
-    String title,
-    String value,
-    VoidCallback? onTap,
-  ) {
-    // Task 2.5: real icon chips instead of emoji glyphs, plus button
-    // semantics so screen readers announce these as actions. The chip
-    // matches the reminders row (task 2.2) so the screen has one row
-    // language.
-    return Semantics(
-      button: true,
-      label: title,
-      // The tapped row is where the next page grows out from.
-      child: Builder(
-        builder: (rowContext) => GestureDetector(
-          onTapDown: (_) => GrowOrigin.mark(rowContext),
-          onTap: onTap,
-          child: Container(
-            margin: const EdgeInsets.only(bottom: 10),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-            decoration: BoxDecoration(
-              color: AppColors.paper.withValues(alpha: 0.92),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.cardBorder),
-              boxShadow: AppShadows.soft,
-            ),
-            child: Row(
-              children: [
-                Icon(icon, size: 21, color: AppColors.primary),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: AppTextStyles.sans(
-                      size: 14,
-                      weight: FontWeight.w500,
-                    ),
-                  ),
-                ),
-                if (value.isNotEmpty) ...[
-                  Text(
-                    value,
-                    style: AppTextStyles.sans(
-                      size: 12,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                ],
-                Icon(
-                  Directionality.of(context) == TextDirection.rtl
-                      ? Icons.chevron_left
-                      : Icons.chevron_right,
-                  color: AppColors.textPrimary,
-                  size: 22,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// "App language": the full-size English / Urdu switch. Saheli's
-  /// replies follow the same setting.
-  Widget _languageRow() {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: AppColors.paper.withValues(alpha: 0.92),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.cardBorder),
-        boxShadow: AppShadows.soft,
-      ),
-      child: Row(
-        children: [
-          const Icon(
-            Icons.translate_rounded,
-            size: 21,
-            color: AppColors.primary,
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'App language',
-                  style: AppTextStyles.sans(size: 14, weight: FontWeight.w600),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'Saheli replies in this language too.',
-                  style: AppTextStyles.sans(
-                    size: 11,
-                    color: AppColors.textSecondary,
-                  ).copyWith(height: 1.3),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          const LanguageSwitch(large: true),
-        ],
-      ),
-    );
-  }
-
-  Widget _reminderToggleRow(BuildContext context, CycleProvider cycle) {
-    // Task 2.2: a real settings row instead of an emoji + a bare switch.
-    // The whole row is the tap target (not just the 48dp switch), the
-    // switch renders through the app's single switchTheme, and the
-    // subtitle is honest: the preference is persisted per account, but
-    // nothing schedules notifications yet. (Whether the default should
-    // stay ON is with the owner -- docs/OPEN_QUESTIONS.md.)
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      decoration: BoxDecoration(
-        color: AppColors.paper.withValues(alpha: 0.92),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.cardBorder),
-        boxShadow: AppShadows.soft,
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: () => context.read<CycleProvider>().toggleReminders(
-          !cycle.remindersEnabled,
-        ),
-        child: Semantics(
-          toggled: cycle.remindersEnabled,
-          label: tr('Reminders'),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.notifications_outlined,
-                  size: 21,
-                  color: AppColors.primary,
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Reminders',
-                        style: AppTextStyles.sans(
-                          size: 14,
-                          weight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        ReminderService.supported
-                            ? 'Gentle nudges, at most one or two a day. Choose '
-                                  'which ones below.'
-                            : 'Reminders work in the Android and iPhone app.',
-                        style: AppTextStyles.sans(
-                          size: 11,
-                          color: AppColors.textSecondary,
-                        ).copyWith(height: 1.3),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                BouncySwitch(
-                  value: cycle.remindersEnabled,
-                  onChanged: (val) {
-                    context.read<CycleProvider>().toggleReminders(val);
-                  },
-                ),
-              ],
-            ),
-          ),
-        ),
       ),
     );
   }
@@ -782,168 +521,6 @@ class _RateDialogState extends State<_RateDialog> {
           child: const Text('Close'),
         ),
       ],
-    );
-  }
-}
-
-/// The individual reminders under the master switch. Each change saves
-/// and re-plans the scheduled notifications (main.dart listens).
-class _ReminderOptions extends StatelessWidget {
-  const _ReminderOptions();
-
-  @override
-  Widget build(BuildContext context) {
-    if (!ReminderService.supported) return const SizedBox.shrink();
-    final service = ReminderService.instance;
-    return ValueListenableBuilder<ReminderSettings>(
-      valueListenable: service.settings,
-      builder: (context, s, _) {
-        Future<void> pickTime(
-          int hour,
-          int minute,
-          ReminderSettings Function(TimeOfDay t) apply,
-        ) async {
-          final picked = await showTimePicker(
-            context: context,
-            initialTime: TimeOfDay(hour: hour, minute: minute),
-          );
-          if (picked != null) await service.saveSettings(apply(picked));
-        }
-
-        String fmt(int h, int m) {
-          if (!isUrdu) return TimeOfDay(hour: h, minute: m).format(context);
-          final h12 = h % 12 == 0 ? 12 : h % 12;
-          final mm = m.toString().padLeft(2, '0');
-          final part = h < 12
-              ? 'صبح'
-              : h < 16
-              ? 'دوپہر'
-              : h < 19
-              ? 'شام'
-              : 'رات';
-          return '$h12:$mm $part';
-        }
-
-        return Container(
-          margin: const EdgeInsets.only(bottom: 10),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.cardBorder),
-          ),
-          child: Column(
-            children: [
-              _option(
-                title: 'Daily check-in',
-                subtitle: 'Skipped on days you have already logged',
-                value: s.dailyLog,
-                onChanged: (v) => service.saveSettings(s.copyWith(dailyLog: v)),
-                trailingTime: s.dailyLog
-                    ? fmt(s.dailyLogHour, s.dailyLogMinute)
-                    : null,
-                onTimeTap: () => pickTime(
-                  s.dailyLogHour,
-                  s.dailyLogMinute,
-                  (t) => s.copyWith(
-                    dailyLogHour: t.hour,
-                    dailyLogMinute: t.minute,
-                  ),
-                ),
-              ),
-              _option(
-                title: 'Period heads-up',
-                subtitle: '2 days before your predicted period',
-                value: s.periodHeadsUp,
-                onChanged: (v) =>
-                    service.saveSettings(s.copyWith(periodHeadsUp: v)),
-              ),
-              _option(
-                title: 'Fertile window',
-                subtitle: 'The evening before it starts',
-                value: s.fertileHeadsUp,
-                onChanged: (v) =>
-                    service.saveSettings(s.copyWith(fertileHeadsUp: v)),
-              ),
-              _option(
-                title: 'Pill reminder',
-                subtitle: 'Same time every day',
-                value: s.pill,
-                onChanged: (v) => service.saveSettings(s.copyWith(pill: v)),
-                trailingTime: s.pill ? fmt(s.pillHour, s.pillMinute) : null,
-                onTimeTap: () => pickTime(
-                  s.pillHour,
-                  s.pillMinute,
-                  (t) => s.copyWith(pillHour: t.hour, pillMinute: t.minute),
-                ),
-              ),
-              _option(
-                title: 'Discreet notifications',
-                subtitle:
-                    "Hide words like 'period' and 'pill' in notifications",
-                value: s.discreet,
-                onChanged: (v) => service.saveSettings(s.copyWith(discreet: v)),
-                last: true,
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _option({
-    required String title,
-    required String subtitle,
-    required bool value,
-    required ValueChanged<bool> onChanged,
-    String? trailingTime,
-    VoidCallback? onTimeTap,
-    bool last = false,
-  }) {
-    return Container(
-      decoration: BoxDecoration(
-        border: last
-            ? null
-            : const Border(bottom: BorderSide(color: AppColors.cardBorder)),
-      ),
-      padding: const EdgeInsets.fromLTRB(14, 6, 8, 6),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: AppTextStyles.sans(size: 13, weight: FontWeight.w600),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  style: AppTextStyles.sans(
-                    size: 11,
-                    color: AppColors.textSecondary,
-                  ).copyWith(height: 1.3),
-                ),
-              ],
-            ),
-          ),
-          if (trailingTime != null)
-            TextButton(
-              onPressed: onTimeTap,
-              style: TextButton.styleFrom(foregroundColor: AppColors.primary),
-              child: Text(
-                trailingTime,
-                style: AppTextStyles.sans(
-                  size: 12,
-                  weight: FontWeight.w600,
-                  color: AppColors.primary,
-                ),
-              ),
-            ),
-          Switch(value: value, onChanged: onChanged),
-        ],
-      ),
     );
   }
 }

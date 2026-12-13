@@ -34,6 +34,12 @@ class ChatServerException implements Exception {
   String toString() => message;
 }
 
+/// Today's free Saheli chats are used up (HTTP 429, code chat_limit).
+/// Premium has no limit.
+class ChatLimitException extends ChatServerException {
+  const ChatLimitException(super.message);
+}
+
 /// A file/image the user attached to a chat message, sent to the
 /// backend as a base64 blob alongside the text. NOTE: the backend's
 /// /chat endpoint must be updated to read `attachment` from the
@@ -134,13 +140,23 @@ class AiService {
       // previously this was flattened to a generic "couldn't reach the
       // assistant" line that hid the actual cause.
       String detail = '';
+      String? code;
       try {
         final parsed = jsonDecode(response.body);
         if (parsed is Map && parsed['detail'] is String) {
           detail = parsed['detail'] as String;
         }
+        if (parsed is Map && parsed['code'] is String) {
+          code = parsed['code'] as String;
+        }
       } catch (_) {
         // Body wasn't JSON -- fall through to the generic message.
+      }
+      if (response.statusCode == 429 && code == 'chat_limit') {
+        throw const ChatLimitException(
+          "You've used today's free chats with Saheli. They refresh "
+          'tomorrow, or get unlimited chats with Premium.',
+        );
       }
       // Upstream failures ("AI service error: Connection error.") are
       // internal wording; say it in plain words instead.

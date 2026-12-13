@@ -16,6 +16,12 @@ import 'package:wellness_saheli/screens/pcos_screen.dart';
 import 'package:wellness_saheli/screens/profile_edit_screen.dart';
 import 'package:wellness_saheli/screens/protection_screen.dart';
 import 'package:wellness_saheli/screens/settings_screen.dart';
+import 'package:wellness_saheli/screens/settings_pages.dart';
+import 'package:wellness_saheli/screens/premium_screen.dart';
+import 'package:wellness_saheli/widgets/premium_lock.dart';
+import 'package:wellness_saheli/services/mascot_moments.dart';
+import 'package:wellness_saheli/widgets/mascot/mascot_moment_card.dart';
+import 'package:wellness_saheli/widgets/settings_extras.dart';
 import 'package:wellness_saheli/screens/sign_in_screen.dart';
 import 'package:wellness_saheli/screens/sign_up_screen.dart';
 import 'package:wellness_saheli/screens/terms_screen.dart';
@@ -38,6 +44,18 @@ void main() {
     'Saheli chat': () => const AiCheckinScreen(),
     'Diary': () => const HealthDiaryScreen(),
     'Settings': () => const SettingsScreen(),
+    'App settings': () => const AppSettingsScreen(),
+    'Hide content': () => const HideContentScreen(),
+    'Reminders': () => const RemindersScreen(),
+    'Help': () => const HelpScreen(),
+    'Premium': () => const PremiumScreen(),
+    'Gift Premium': () => const PremiumScreen(gift: true),
+    'Premium lock card': () => const PremiumLockCard(
+      title: 'The doctor report is a Premium feature',
+      message:
+          'Preview what your doctor will see above for free. '
+          'Creating and sharing the PDF comes with Premium.',
+    ),
     'Cycle tracker': () => const OvulationScreen(),
     'Cycle data': () => const CycleDataScreen(),
     'Protection': () => const ProtectionScreen(),
@@ -81,6 +99,20 @@ void main() {
       current: HealthProfile.empty('u1'),
       onSaved: () {},
     ),
+    'Refer a friend sheet': showReferFriendSheet,
+    for (final m in [
+      MascotMoment.dailyCheckIn(DateTime(2026, 1, 5)),
+      MascotMoment.periodSoon(1, DateTime(2026, 1, 6)),
+      MascotMoment.periodSoon(3, DateTime(2026, 1, 8)),
+      MascotMoment.periodDue(DateTime(2026, 1, 5)),
+      MascotMoment.periodStarted(DateTime(2026, 1, 5)),
+      MascotMoment.streak(7, DateTime(2026, 1, 1)),
+      MascotMoment.firstDiaryEntry(),
+      MascotMoment.signUpFinished(name: 'Ayesha'),
+      MascotMoment.signUpFinished(),
+      MascotMoment.weeklyInsights(DateTime(2026, 1, 5)),
+    ])
+      'Kali card ${m.key}': (c) => showMascotMomentCard(c, m, animate: false),
   };
   for (final entry in dialogs.entries) {
     testWidgets('${entry.key}: no English left', (tester) async {

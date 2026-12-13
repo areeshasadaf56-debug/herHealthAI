@@ -9,6 +9,7 @@ import '../services/cycle_report.dart';
 import '../services/cycle_report_pdf.dart';
 import '../services/health_profile_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/premium_lock.dart';
 import '../widgets/tool_page.dart';
 
 /// "Doctor report": turns what she has logged into a one-to-two page PDF
@@ -189,20 +190,30 @@ class _CycleReportScreenState extends State<CycleReportScreen> {
             ),
           ],
           const SizedBox(height: 20),
-          FilledButton.icon(
-            key: const ValueKey('cycle-report-share'),
-            onPressed: _busy ? null : () => _share(cycle),
-            icon: _busy
-                ? const SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+          PremiumBuilder(
+            builder: (context, premium) => premium
+                ? FilledButton.icon(
+                    key: const ValueKey('cycle-report-share'),
+                    onPressed: _busy ? null : () => _share(cycle),
+                    icon: _busy
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.picture_as_pdf_outlined),
+                    label: Text(_busy ? 'Creating…' : 'Create and share PDF'),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(50),
+                    ),
                   )
-                : const Icon(Icons.picture_as_pdf_outlined),
-            label: Text(_busy ? 'Creating…' : 'Create and share PDF'),
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(50),
-            ),
+                : const PremiumLockCard(
+                    icon: Icons.picture_as_pdf_rounded,
+                    title: 'The doctor report is a Premium feature',
+                    message:
+                        'Preview what your doctor will see above for free. '
+                        'Creating and sharing the PDF comes with Premium.',
+                  ),
           ),
           const SizedBox(height: 10),
           Text(
