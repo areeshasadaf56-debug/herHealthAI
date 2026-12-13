@@ -203,6 +203,13 @@ wellness_saheli/                  ← Flutter frontend
    Windows `.ico`, and the transparent `assets/brand/mark.png` used by the
    sign-in and About screens. It needs `Pillow` and `numpy`.
 
+6. **Phones (Android and iPhone)**
+
+   Every push builds an installable Android APK and an iOS build on
+   GitHub Actions (**Phone builds** workflow). How to download them, and
+   what a real iPhone or App Store install needs, is in
+   [docs/MOBILE_BUILDS.md](docs/MOBILE_BUILDS.md).
+
 ---
 
 ### Backend Setup (Python)

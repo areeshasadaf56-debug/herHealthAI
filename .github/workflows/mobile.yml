@@ -1,0 +1,97 @@
+name: Phone builds (Android + iOS)
+
+# Builds the app for phones on every change, so there is always a
+# ready-to-install Android APK and an iOS build to download from the
+# run's "Artifacts" section. No signing secrets or Apple account needed.
+#
+#  - Android: an APK you can install on any Android phone (allow
+#    "Install unknown apps" when asked). Without key.properties it is
+#    signed with Flutter's debug key: fine for testing, not for Play.
+#    The signed Play Store build is "Build release artifacts" (build.yml).
+#  - iOS: an unsigned .ipa (for Xcode / a signing service / sideloading
+#    tools to sign) and a simulator .app (drag onto an iOS Simulator on
+#    a Mac). A real iPhone install always needs Apple signing; see
+#    docs/MOBILE_BUILDS.md.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      # Same Java and Flutter pins as build.yml (see the notes there).
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.41.7'
+          channel: stable
+          cache: true
+      - run: flutter config --jdk-dir "$JAVA_HOME"
+      - run: flutter pub get
+
+      - name: Build APK
+        run: flutter build apk --release
+
+      - name: Name the APK
+        run: cp build/app/outputs/flutter-apk/app-release.apk wellness-saheli-test.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: wellness-saheli-test.apk
+          retention-days: 30
+
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.41.7'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+
+      # Device build without code signing: proves the iOS project,
+      # plugins and Info.plist all compile for a real iPhone.
+      - name: Build iOS (unsigned)
+        run: flutter build ios --release --no-codesign
+
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qr wellness-saheli-unsigned.ipa Payload
+
+      - name: Build for iOS Simulator
+        run: flutter build ios --simulator --debug
+
+      - name: Package simulator app
+        run: |
+          cd build/ios/iphonesimulator
+          zip -qr "$GITHUB_WORKSPACE/wellness-saheli-simulator.zip" Runner.app
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-unsigned-ipa
+          path: wellness-saheli-unsigned.ipa
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-simulator-app
+          path: wellness-saheli-simulator.zip
+          retention-days: 30

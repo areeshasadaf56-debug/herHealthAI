@@ -1445,14 +1445,18 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
           children: [
             emojiText(emoji, size: 14),
             const SizedBox(width: 6),
-            Text(
-              label,
-              style: AppTextStyles.sans(
-                size: 13,
-                weight: FontWeight.w600,
-                color: isActive
-                    ? AppColors.textPrimary
-                    : AppColors.textSecondary,
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.sans(
+                  size: 13,
+                  weight: FontWeight.w600,
+                  color: isActive
+                      ? AppColors.textPrimary
+                      : AppColors.textSecondary,
+                ),
               ),
             ),
           ],
@@ -1571,10 +1575,7 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
               Expanded(
                 child: Text(
                   title,
-                  style: AppTextStyles.sans(
-                    size: 14,
-                    weight: FontWeight.w700,
-                  ),
+                  style: AppTextStyles.sans(size: 14, weight: FontWeight.w700),
                 ),
               ),
             ],

@@ -14,8 +14,13 @@
 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>ur</string>
+	</array>
 	<key>CFBundleName</key>
-	<string>wellness_saheli</string>
+	<string>Wellness Saheli</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -24,15 +29,25 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<!-- The app only uses Apple's built-in HTTPS, so App Store Connect
+	     can skip the export-compliance question on every upload. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
-	<!-- speech_to_text (AI check-in speak-to-type input): iOS shows a
-	     permission prompt only when these strings are present. Kept
-	     short and factual about app behavior only. -->
+	<!-- iOS shows a permission prompt only when these strings are
+	     present, and App Store review rejects a build that links an API
+	     without its string. Kept short and factual.
+	     Face ID: app lock (local_auth).
+	     Microphone / speech: speak-to-type in the AI check-in.
+	     Photo library: file_picker links the photo picker when a file
+	     is attached to a chat message. -->
 	<key>NSFaceIDUsageDescription</key>
 	<string>Use Face ID to unlock Wellness Saheli when app lock is on.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Needed so you can use speak-to-type in the AI check-in.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Lets you attach a photo of a report or document to a message in the AI check-in.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Needed to turn your speech into text for the AI check-in.</string>
 	<key>UIApplicationSceneManifest</key>
