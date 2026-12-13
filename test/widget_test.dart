@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show ValueKey;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -38,8 +39,18 @@ void main() {
     await tester.pump(const Duration(milliseconds: 950));
     await tester.pump();
 
-    // Fresh state (no saved login) must land on Sign In -- the splash
-    // only skips it with BOTH the flag and a valid session.
+    // Fresh state (no saved login) shows the welcome's Get Started,
+    // which leads to Sign In -- the splash only skips straight in with
+    // BOTH the flag and a valid session.
+    expect(find.byType(HomeShell), findsNothing);
+    // Let the button fade in, scroll it into view and tap it.
+    await tester.pump(const Duration(milliseconds: 400));
+    final getStarted = find.byKey(const ValueKey('get-started'));
+    await tester.ensureVisible(getStarted);
+    await tester.pump();
+    await tester.tap(getStarted);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
     expect(find.byType(SignInScreen), findsOneWidget);
     expect(find.byType(HomeShell), findsNothing);
   });

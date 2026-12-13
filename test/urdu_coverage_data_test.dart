@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:wellness_saheli/screens/ai_checkin_screen.dart';
@@ -25,7 +27,25 @@ void main() {
         start.month,
         start.day,
       ).millisecondsSinceEpoch;
+      // Flow logged on the last few days, so the Period Flow graph and
+      // its summary line show up too.
+      String key(int back) {
+        final d = DateTime.now().subtract(Duration(days: back));
+        return '${d.year}-${d.month.toString().padLeft(2, '0')}-'
+            '${d.day.toString().padLeft(2, '0')}';
+      }
+
+      final logs = jsonEncode({
+        key(9): {'isPeriodDay': true, 'flowIntensity': 'Medium'},
+        key(8): {'flowIntensity': 'Heavy'},
+        key(7): {'flowIntensity': 'Light', 'symptoms': []},
+        key(0): {
+          'symptoms': ['Cramps', 'Mood Swings'],
+        },
+      });
       setUpUrduTest({
+        'dailyLogs': logs,
+        'dailyLogs:u1': logs,
         'lastPeriodStart': millis,
         'lastPeriodStart:u1': millis,
         'cycleLength': 28,

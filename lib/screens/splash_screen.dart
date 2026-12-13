@@ -3,6 +3,7 @@ import '../l10n/app_text.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
 import '../theme/botanical.dart';
+import '../widgets/design_pack/playful.dart';
 import '../providers/cycle_provider.dart';
 import 'sign_in_screen.dart';
 import 'home_shell.dart';
@@ -60,6 +61,19 @@ class _SplashScreenState extends State<SplashScreen> {
         ? VerifyEmailScreen(email: pendingEmail)
         : const SignInScreen();
 
+    // Signed-in people go straight in. Everyone else sees the welcome
+    // and taps Get Started.
+    if (destination is HomeShell || destination is VerifyEmailScreen) {
+      _go(destination);
+    } else {
+      setState(() => _next = destination);
+    }
+  }
+
+  /// Where Get Started leads (Sign In); null until saved state is read.
+  Widget? _next;
+
+  void _go(Widget destination) {
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
@@ -71,58 +85,187 @@ class _SplashScreenState extends State<SplashScreen> {
     );
   }
 
-  /// Minimal welcome: ivory, the gold lotus, the wordmark and tagline.
-  /// It still moves on by itself once saved login state is read.
+  /// The welcome from the design pack: lotus, wordmark, tagline, the
+  /// woman with flowers in her hair (gently floating), and Get Started.
   @override
   Widget build(BuildContext context) {
+    final rtl = Directionality.of(context) == TextDirection.rtl;
     return Scaffold(
       backgroundColor: AppColors.ivory,
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const LotusMark(size: 64),
-              const SizedBox(height: 22),
-              Text(
-                'Wellness Saheli',
-                textAlign: TextAlign.center,
-                style: AppTextStyles.display(size: 38, color: AppColors.plum),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'HEALTH  •  HARMONY  •  YOU',
-                textAlign: TextAlign.center,
-                style: AppTextStyles.label(
-                  size: 11,
-                  color: AppColors.textSecondary,
-                ).copyWith(letterSpacing: 2.4),
-              ),
-              const SizedBox(height: 26),
-              Container(width: 40, height: 1, color: AppColors.highlight),
-              const SizedBox(height: 22),
-              Text(
-                'Your wellness companion ♡',
-                textAlign: TextAlign.center,
-                style: AppTextStyles.serifItalic(
-                  size: 17,
-                  weight: FontWeight.w500,
-                  color: AppColors.dustyRose,
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, box) => SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: box.maxHeight),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 460),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(28, 36, 28, 28),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const PopIn(child: LotusMark(size: 70)),
+                        const SizedBox(height: 18),
+                        PopIn(
+                          index: 1,
+                          child: Text(
+                            'Wellness Saheli',
+                            textAlign: TextAlign.center,
+                            style: AppTextStyles.display(
+                              size: 38,
+                              color: AppColors.plumDeep,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        PopIn(
+                          index: 2,
+                          child: Text(
+                            "Your Personal\nWomen's Health Companion",
+                            textAlign: TextAlign.center,
+                            style: AppTextStyles.sans(
+                              size: 15,
+                              weight: FontWeight.w500,
+                              color: AppColors.plum,
+                            ).copyWith(height: 1.5),
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                        PopIn(
+                          index: 3,
+                          child: _Floating(
+                            child: Transform.flip(
+                              flipX: rtl,
+                              child: Image.asset(
+                                'assets/brand/welcome_lady.png',
+                                height: 300,
+                                fit: BoxFit.contain,
+                                excludeFromSemantics: true,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 300),
+                          child: _next == null
+                              ? const SizedBox(
+                                  key: ValueKey('wait'),
+                                  height: 58,
+                                  child: Center(
+                                    child: SizedBox(
+                                      width: 22,
+                                      height: 22,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        valueColor:
+                                            AlwaysStoppedAnimation<Color>(
+                                              AppColors.rosePink,
+                                            ),
+                                      ),
+                                    ),
+                                  ),
+                                )
+                              : SquishTap(
+                                  key: const ValueKey('get-started'),
+                                  onTap: () => _go(_next!),
+                                  child: Container(
+                                    height: 58,
+                                    decoration: BoxDecoration(
+                                      gradient: const LinearGradient(
+                                        colors: [
+                                          AppColors.dustyRose,
+                                          AppColors.plum,
+                                        ],
+                                      ),
+                                      borderRadius: BorderRadius.circular(30),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: AppColors.plum.withValues(
+                                            alpha: 0.25,
+                                          ),
+                                          blurRadius: 18,
+                                          offset: const Offset(0, 8),
+                                        ),
+                                      ],
+                                    ),
+                                    child: Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Text(
+                                          'Get Started',
+                                          style: AppTextStyles.sans(
+                                            size: 17,
+                                            weight: FontWeight.w600,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 12),
+                                        Icon(
+                                          rtl
+                                              ? Icons.arrow_back_rounded
+                                              : Icons.arrow_forward_rounded,
+                                          color: Colors.white,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
-              const SizedBox(height: 40),
-              const SizedBox(
-                width: 22,
-                height: 22,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  valueColor: AlwaysStoppedAnimation<Color>(AppColors.rosePink),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Bobs its child up and down a few pixels, slowly.
+class _Floating extends StatefulWidget {
+  final Widget child;
+  const _Floating({required this.child});
+
+  @override
+  State<_Floating> createState() => _FloatingState();
+}
+
+class _FloatingState extends State<_Floating>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2600),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _c.repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+      return widget.child;
+    }
+    return AnimatedBuilder(
+      animation: _c,
+      child: widget.child,
+      builder: (context, child) => Transform.translate(
+        offset: Offset(0, -6 * Curves.easeInOut.transform(_c.value)),
+        child: child,
       ),
     );
   }

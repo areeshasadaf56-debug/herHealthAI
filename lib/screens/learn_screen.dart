@@ -2,6 +2,7 @@ import 'package:flutter/material.dart' hide Text;
 import '../l10n/app_text.dart';
 import '../theme/app_theme.dart';
 import '../widgets/tool_page.dart';
+import '../widgets/design_pack/learn_widgets.dart';
 import 'endo_screen.dart';
 import 'pcos_screen.dart';
 
@@ -477,6 +478,9 @@ class _LearnScreenState extends State<LearnScreen> {
 
   String _filter = 'All';
   bool _searching = false;
+
+  /// Articles / Videos toggle from the design pack.
+  bool _videos = false;
   final _searchController = TextEditingController();
 
   bool _inFilter(TopicItem t) {
@@ -534,39 +538,49 @@ class _LearnScreenState extends State<LearnScreen> {
                 ),
               ),
             ],
-            const SizedBox(height: 14),
-            _buildFilterChips(),
-            const SizedBox(height: 18),
-            if (_filter == 'PCOS' && showConditions) ...[
-              _conditionCard(
-                'PCOS Guide',
-                'Symptoms, care and a PCOS check',
-                'assets/brand/pcos_uterus.png',
-                () => _openCondition(const PcosScreen()),
-              ),
-              _conditionCard(
-                'Endometriosis Guide',
-                'Learn, detect and get support',
-                'assets/brand/endo_ribbon.png',
-                () => _openCondition(const EndoScreen()),
-              ),
+            const SizedBox(height: 12),
+            LearnSegment(
+              videos: _videos,
+              onChanged: (v) => setState(() => _videos = v),
+            ),
+            if (_videos) ...[
+              const SizedBox(height: 18),
+              const LearnVideoList(),
+            ] else ...[
+              const SizedBox(height: 14),
+              _buildFilterChips(),
+              const SizedBox(height: 18),
+              if (_filter == 'PCOS' && showConditions) ...[
+                _conditionCard(
+                  'PCOS Guide',
+                  'Symptoms, care and a PCOS check',
+                  'assets/brand/pcos_uterus.png',
+                  () => _openCondition(const PcosScreen()),
+                ),
+                _conditionCard(
+                  'Endometriosis Guide',
+                  'Learn, detect and get support',
+                  'assets/brand/endo_ribbon.png',
+                  () => _openCondition(const EndoScreen()),
+                ),
+              ],
+              for (final t in items) _articleCard(context, t),
+              if (_filter == 'All' && showConditions) ...[
+                _conditionCard(
+                  'PCOS Guide',
+                  'Symptoms, care and a PCOS check',
+                  'assets/brand/pcos_uterus.png',
+                  () => _openCondition(const PcosScreen()),
+                ),
+                _conditionCard(
+                  'Endometriosis Guide',
+                  'Learn, detect and get support',
+                  'assets/brand/endo_ribbon.png',
+                  () => _openCondition(const EndoScreen()),
+                ),
+              ],
             ],
-            for (final t in items) _articleCard(context, t),
-            if (_filter == 'All' && showConditions) ...[
-              _conditionCard(
-                'PCOS Guide',
-                'Symptoms, care and a PCOS check',
-                'assets/brand/pcos_uterus.png',
-                () => _openCondition(const PcosScreen()),
-              ),
-              _conditionCard(
-                'Endometriosis Guide',
-                'Learn, detect and get support',
-                'assets/brand/endo_ribbon.png',
-                () => _openCondition(const EndoScreen()),
-              ),
-            ],
-            if (items.isEmpty && !showConditions)
+            if (items.isEmpty && !showConditions && !_videos)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 40),
                 child: Center(
@@ -655,11 +669,17 @@ class _LearnScreenState extends State<LearnScreen> {
     final art = _periodArt.contains(topic.title)
         ? 'assets/brand/learn_drop.png'
         : 'assets/brand/learn_leaf.png';
+    // Reading time at ~180 words a minute, at least one minute.
+    final words = topic.qa.fold<int>(
+      0,
+      (n, q) => n + '${q.question} ${q.answer}'.split(RegExp(r'\s+')).length,
+    );
     return _cardShell(
       onTap: () => _showTopicSheet(context, topic),
       image: art,
       title: topic.title,
       subtitle: topic.subtitle,
+      minutes: (words / 180).ceil().clamp(1, 60),
     );
   }
 
@@ -684,6 +704,7 @@ class _LearnScreenState extends State<LearnScreen> {
     required String title,
     required String subtitle,
     bool contain = false,
+    int? minutes,
   }) {
     final rtl = Directionality.of(context) == TextDirection.rtl;
     return Padding(
@@ -740,7 +761,9 @@ class _LearnScreenState extends State<LearnScreen> {
                         Row(
                           children: [
                             Text(
-                              'Read More',
+                              minutes == null
+                                  ? 'Read More'
+                                  : tr('Read • {n} min', {'n': minutes}),
                               style: AppTextStyles.sans(
                                 size: 12.5,
                                 weight: FontWeight.w500,

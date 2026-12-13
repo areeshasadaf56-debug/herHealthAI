@@ -107,6 +107,8 @@ flutter:
     - assets/brand/endo_ribbon.png
     - assets/brand/learn_drop.png
     - assets/brand/learn_leaf.png
+    - assets/brand/welcome_lady.png
+    - assets/brand/endo_bloom.png
     - assets/fonts/Montserrat-Bold.ttf
     - assets/fonts/Montserrat-Medium.ttf
     - assets/fonts/Montserrat-Regular.ttf

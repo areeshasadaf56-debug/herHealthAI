@@ -10,6 +10,8 @@ import 'package:wellness_saheli/screens/health_diary_screen.dart';
 import 'package:wellness_saheli/screens/home_screen.dart';
 import 'package:wellness_saheli/screens/learn_screen.dart';
 import 'package:wellness_saheli/screens/ovulation_screen.dart';
+import 'package:wellness_saheli/screens/ovulation_detail_screen.dart';
+import 'package:wellness_saheli/screens/splash_screen.dart';
 import 'package:wellness_saheli/screens/pcos_screen.dart';
 import 'package:wellness_saheli/screens/profile_edit_screen.dart';
 import 'package:wellness_saheli/screens/protection_screen.dart';
@@ -39,6 +41,9 @@ void main() {
     'Cycle tracker': () => const OvulationScreen(),
     'Cycle data': () => const CycleDataScreen(),
     'Protection': () => const ProtectionScreen(),
+    'Protection options': () => const ProtectionScreen(showLanding: false),
+    'Ovulation': () => const OvulationDetailScreen(),
+    'Welcome': () => const SplashScreen(),
     'PCOS': () => const PcosScreen(),
     'Endometriosis': () => const EndoScreen(),
     'Edit profile': () => const ProfileEditScreen(),
