@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../l10n/app_text.dart';
 import '../theme/app_theme.dart';
+import '../services/premium_service.dart';
 import 'micro_interactions.dart';
 
 /// The gradient Premium banner at the top of Settings.
@@ -13,6 +14,14 @@ class PremiumBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: PremiumService.instance,
+      builder: (context, _) => _banner(context, PremiumService.instance),
+    );
+  }
+
+  Widget _banner(BuildContext context, PremiumService premium) {
+    final active = premium.isPremium;
     return GlowPressable(
       onTap: onGetStarted,
       child: Container(
@@ -52,7 +61,11 @@ class PremiumBanner extends StatelessWidget {
                       ),
                       const SizedBox(width: 6),
                       Text(
-                        'Premium',
+                        active
+                            ? (premium.isDemo
+                                  ? 'Premium is on (demo)'
+                                  : 'Premium is on')
+                            : 'Premium',
                         style: AppTextStyles.sans(
                           size: 12,
                           weight: FontWeight.w700,
@@ -66,8 +79,11 @@ class PremiumBanner extends StatelessWidget {
                     widthFactor: 0.82,
                     alignment: AlignmentDirectional.centerStart,
                     child: Text(
-                      "Build a better picture of what's happening inside "
-                      'your body with Premium.',
+                      active
+                          ? 'Weekly insights, the doctor report and '
+                                'unlimited chats are unlocked.'
+                          : "Build a better picture of what's happening "
+                                'inside your body with Premium.',
                       style: AppTextStyles.sans(
                         size: 17,
                         weight: FontWeight.w500,
@@ -93,7 +109,7 @@ class PremiumBanner extends StatelessWidget {
                       ],
                     ),
                     child: Text(
-                      'Get started',
+                      active ? 'Manage' : 'Get started',
                       style: AppTextStyles.sans(
                         size: 14,
                         weight: FontWeight.w700,

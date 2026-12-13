@@ -18,6 +18,7 @@ import '../services/chat_profile_updates.dart';
 import '../services/safety_filter.dart';
 import '../services/support_resources.dart';
 import '../utils/app_dates.dart';
+import '../widgets/premium_lock.dart';
 import '../widgets/micro_interactions.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'health_diary_screen.dart';
@@ -81,6 +82,9 @@ class _AiCheckinScreenState extends State<AiCheckinScreen> {
   // Suggestion banner shown above the input ("Take me to PCOS / Endo / Diary").
   ChatNavHint? _navHint;
   String? _errorText;
+
+  /// Today's free chats are used up: show the Premium card, not Retry.
+  bool _chatLimited = false;
   bool _needsSignIn = false;
 
   /// True right after a send failed, so the "Retry" affordance appears
@@ -511,6 +515,7 @@ class _AiCheckinScreenState extends State<AiCheckinScreen> {
       _sending = true;
       _errorText = null;
       _needsSignIn = false;
+      _chatLimited = false;
       _sendFailed = false;
       _navHint = null;
       _pendingAttachment = null;
@@ -631,6 +636,7 @@ class _AiCheckinScreenState extends State<AiCheckinScreen> {
         _messages.remove(userEntry);
         _sending = false;
         _needsSignIn = e is AuthRequiredException;
+        _chatLimited = e is ChatLimitException;
         _sendFailed = true;
         _pendingAttachment = attachment;
         _errorText = e is AuthRequiredException
@@ -828,7 +834,21 @@ class _AiCheckinScreenState extends State<AiCheckinScreen> {
             // Task 1.7: after a failed send the user's text and
             // attachment are back in the input -- this just re-sends
             // them as-is.
-            if (_sendFailed && _errorText != null && !_needsSignIn)
+            if (_chatLimited && _errorText != null)
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 4, 16, 4),
+                child: PremiumLockCard(
+                  icon: Icons.spa_rounded,
+                  title: 'Unlimited chats with Saheli',
+                  message:
+                      'Premium removes the daily limit, so Saheli is there '
+                      'whenever you need her.',
+                ),
+              ),
+            if (_sendFailed &&
+                _errorText != null &&
+                !_needsSignIn &&
+                !_chatLimited)
               Padding(
                 padding: const EdgeInsets.only(left: 16),
                 child: Align(

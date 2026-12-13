@@ -5,6 +5,7 @@ import '../theme/botanical.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
 import '../widgets/micro_interactions.dart';
 import '../widgets/mascot/mascot_moments_host.dart';
+import '../services/premium_service.dart';
 import '../widgets/pill_tab_bar.dart';
 import '../widgets/tool_page.dart';
 import 'about_screen.dart';
@@ -275,6 +276,8 @@ class _HomeShellState extends State<HomeShell> with TickerProviderStateMixin {
       vsync: this,
       duration: const Duration(milliseconds: 320),
     );
+    // Whose Premium status to show: the signed-in account's.
+    PremiumService.instance.load();
   }
 
   /// Where the current horizontal drag started (edge = side menu).

@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config/api_config.dart';
 import 'auth_session.dart';
+import 'premium_service.dart';
 
 class WeeklyInsight {
   final String title;
@@ -121,6 +122,12 @@ class InsightsService {
       );
     } finally {
       if (_testClient == null) client.close();
+    }
+    if (r.statusCode == 402) {
+      // Premium ended (or was never on): resync the flag so the card
+      // shows the upsell.
+      unawaited(PremiumService.instance.refresh());
+      throw const InsightsException('Weekly insights are part of Premium.');
     }
     if (r.statusCode != 200) {
       throw const InsightsException(

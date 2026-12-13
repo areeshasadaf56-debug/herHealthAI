@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart' hide Text;
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../l10n/app_text.dart';
+import '../services/premium_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/mascot/kali_mascot.dart';
 import '../widgets/micro_interactions.dart';
@@ -45,75 +45,131 @@ class PremiumScreen extends StatefulWidget {
 
   final bool gift;
 
-  static const waitlistKey = 'premium_waitlist';
-
   @override
   State<PremiumScreen> createState() => _PremiumScreenState();
 }
 
 class _PremiumScreenState extends State<PremiumScreen> {
   String _plan = 'yearly';
-  bool _onWaitlist = false;
+  bool _busy = false;
+  final _premium = PremiumService.instance;
 
   @override
   void initState() {
     super.initState();
-    SharedPreferences.getInstance().then((p) {
-      final saved = p.getString(PremiumScreen.waitlistKey);
-      if (mounted && saved != null) {
-        setState(() {
-          _onWaitlist = true;
-          _plan = saved;
-        });
-      }
-    });
+    _premium.addListener(_changed);
+    _premium.refresh();
   }
 
-  Future<void> _joinWaitlist() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(PremiumScreen.waitlistKey, _plan);
+  @override
+  void dispose() {
+    _premium.removeListener(_changed);
+    super.dispose();
+  }
+
+  void _changed() {
+    if (mounted) setState(() {});
+  }
+
+  void _snack(String text) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  Future<void> _subscribe() async {
+    if (widget.gift) {
+      _snack("Gifting is coming soon. We'll let you know when it's ready.");
+      return;
+    }
+    setState(() => _busy = true);
+    final outcome = await _premium.buy(_plan);
     if (!mounted) return;
-    setState(() => _onWaitlist = true);
+    setState(() => _busy = false);
+    switch (outcome) {
+      case PurchaseOutcome.purchased:
+        _celebrate();
+      case PurchaseOutcome.cancelled:
+        break;
+      case PurchaseOutcome.failed:
+        _snack("The payment didn't go through. Nothing was charged.");
+      case PurchaseOutcome.notLive:
+        await _offerDemo();
+    }
+  }
+
+  void _celebrate() {
     Haptics.medium();
-    showConfetti(context, count: 30);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          widget.gift
-              ? "Gifting is coming soon. We'll let you know when it's ready."
-              : "You're on the list! We'll let you know when Premium launches.",
+    showConfetti(context, count: 40);
+    _snack('Premium is on. Enjoy!');
+  }
+
+  /// Payments aren't live: explain, and offer the labelled test switch.
+  Future<void> _offerDemo() async {
+    final demo = _premium.demoAvailable;
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: Text(
+          'Payments are coming soon',
+          style: AppTextStyles.sans(size: 16, weight: FontWeight.w600),
         ),
+        content: Text(
+          demo
+              ? "Real payments aren't set up yet, so nothing can be charged. "
+                    'You can try Premium in demo mode instead. It is for '
+                    'testing only and is free.'
+              : "Real payments aren't set up yet, so nothing can be charged.",
+          style: AppTextStyles.sans(size: 13, color: AppColors.textSecondary),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Close'),
+          ),
+          if (demo)
+            TextButton(
+              key: const ValueKey('premium-try-demo'),
+              onPressed: () => Navigator.pop(c, true),
+              child: const Text('Try demo Premium'),
+            ),
+        ],
       ),
     );
+    if (yes == true) await _setDemo(true);
+  }
+
+  Future<void> _setDemo(bool on) async {
+    setState(() => _busy = true);
+    final ok = await _premium.setDemo(on, plan: _plan);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (!ok) {
+      _snack("Couldn't reach the server. Please try again.");
+    } else if (on) {
+      _celebrate();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final active = _premium.isPremium && !widget.gift;
     final features = <(IconData, String, String)>[
       (
-        Icons.insights_rounded,
-        'Deeper cycle insights',
-        'Trends across months for your cycle length, mood and symptoms.',
+        Icons.auto_awesome,
+        "Saheli's weekly insights",
+        'A warm weekly write-up of your patterns, with tips and a nudge '
+            'when something is worth a check-up.',
       ),
       (
         Icons.picture_as_pdf_rounded,
-        'Detailed doctor reports',
-        'Longer history and charts in the PDF you take to appointments.',
+        'Doctor report PDF',
+        'A clear report of your cycles, symptoms and contraception to '
+            'share with your doctor.',
       ),
       (
         Icons.spa_rounded,
-        'More time with Saheli',
-        'Longer chats and personalised weekly check-ins.',
-      ),
-      (
-        Icons.health_and_safety_rounded,
-        'PCOS and endometriosis tracking',
-        'Follow your symptoms over time and see what helps.',
-      ),
-      (
-        Icons.lock_rounded,
-        'Always private',
-        'No ads, and your data is never sold. That never changes.',
+        'Unlimited chats with Saheli',
+        'Free accounts get {n} chats a day. Premium has no limit.',
       ),
     ];
 
@@ -129,49 +185,187 @@ class _PremiumScreenState extends State<PremiumScreen> {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      if (active) _activeCard(),
                       Text(
-                        'What you get',
+                        active ? 'Unlocked for you' : 'What you get',
                         style: AppTextStyles.serif(size: 20),
                       ),
                       const SizedBox(height: 12),
-                      for (final f in features) _feature(f.$1, f.$2, f.$3),
-                      const SizedBox(height: 18),
-                      Text(
-                        'Choose a plan',
-                        style: AppTextStyles.serif(size: 20),
-                      ),
-                      const SizedBox(height: 12),
-                      for (final p in kPremiumPlans) _planCard(p),
-                      const SizedBox(height: 14),
-                      GlowButton(
-                        label: _onWaitlist
-                            ? "You're on the waitlist"
-                            : widget.gift
-                            ? 'Gift Premium: coming soon'
-                            : 'Join the waitlist',
-                        icon: _onWaitlist
-                            ? Icons.check_rounded
-                            : Icons.arrow_forward_rounded,
-                        onPressed: _onWaitlist ? null : _joinWaitlist,
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        "Payments aren't live yet, so nothing is charged. "
-                        'Prices are a preview and may change. Everything '
-                        'you use today stays free.',
-                        textAlign: TextAlign.center,
-                        style: AppTextStyles.sans(
-                          size: 12,
-                          color: AppColors.textSecondary,
-                        ).copyWith(height: 1.45),
-                      ),
+                      for (final f in features)
+                        _feature(
+                          f.$1,
+                          f.$2,
+                          tr(f.$3, {'n': _premium.freeChatPerDay}),
+                          unlocked: active,
+                        ),
+                      _freeNote(),
+                      if (!active) ...[
+                        const SizedBox(height: 18),
+                        Text(
+                          'Choose a plan',
+                          style: AppTextStyles.serif(size: 20),
+                        ),
+                        const SizedBox(height: 12),
+                        for (final p in kPremiumPlans) _planCard(p),
+                        const SizedBox(height: 14),
+                        GlowButton(
+                          key: const ValueKey('premium-subscribe'),
+                          label: widget.gift
+                              ? 'Gift Premium: coming soon'
+                              : 'Get Premium',
+                          icon: Icons.arrow_forward_rounded,
+                          busy: _busy,
+                          onPressed: _subscribe,
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          "Payments aren't live yet, so nothing is charged. "
+                          'Prices are a preview and may change.',
+                          textAlign: TextAlign.center,
+                          style: AppTextStyles.sans(
+                            size: 12,
+                            color: AppColors.textSecondary,
+                          ).copyWith(height: 1.45),
+                        ),
+                      ],
+                      if (_premium.demoAvailable && !widget.gift) _demoSwitch(),
                     ],
                   ),
                 ),
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _activeCard() {
+    final demo = _premium.isDemo;
+    return Container(
+      key: const ValueKey('premium-active'),
+      margin: const EdgeInsets.only(bottom: 18),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.blushPink,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.highlight),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.workspace_premium_rounded,
+            color: AppColors.highlight,
+            size: 30,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'You have Premium',
+                  style: AppTextStyles.sans(
+                    size: 15,
+                    weight: FontWeight.w700,
+                    color: AppColors.plum,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  demo
+                      ? 'Demo mode: for testing only, nothing was charged.'
+                      : 'Thank you for supporting Wellness Saheli.',
+                  style: AppTextStyles.sans(
+                    size: 12.5,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _freeNote() {
+    return Container(
+      margin: const EdgeInsets.only(top: 4),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.paper,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.cardBorder),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.favorite_rounded, color: AppColors.dustyRose),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              tr(
+                'Always free: period and cycle tracking, predictions, your '
+                'diary, PCOS and endometriosis checks, the protection guide, '
+                'reminders, app lock, and {n} chats with Saheli a day.',
+                {'n': _premium.freeChatPerDay},
+              ),
+              style: AppTextStyles.sans(
+                size: 12.5,
+                color: AppColors.textSecondary,
+              ).copyWith(height: 1.45),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// The clearly labelled test switch (only where the server allows it).
+  Widget _demoSwitch() {
+    return Container(
+      key: const ValueKey('premium-demo'),
+      margin: const EdgeInsets.only(top: 22),
+      padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: AppColors.textSecondary.withValues(alpha: 0.4),
+        ),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.science_outlined, color: AppColors.textSecondary),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Demo Premium (testing only)',
+                  style: AppTextStyles.sans(
+                    size: 13.5,
+                    weight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Turns Premium on or off without paying, to try the '
+                  'locked features. Not available once payments are live.',
+                  style: AppTextStyles.sans(
+                    size: 11.5,
+                    color: AppColors.textSecondary,
+                  ).copyWith(height: 1.35),
+                ),
+              ],
+            ),
+          ),
+          Switch(
+            value: _premium.isPremium && _premium.isDemo,
+            onChanged: _busy ? null : _setDemo,
           ),
         ],
       ),
@@ -260,7 +454,12 @@ class _PremiumScreenState extends State<PremiumScreen> {
     );
   }
 
-  Widget _feature(IconData icon, String title, String body) {
+  Widget _feature(
+    IconData icon,
+    String title,
+    String body, {
+    bool unlocked = false,
+  }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Row(
@@ -298,6 +497,12 @@ class _PremiumScreenState extends State<PremiumScreen> {
               ],
             ),
           ),
+          const SizedBox(width: 8),
+          Icon(
+            unlocked ? Icons.check_circle_rounded : Icons.lock_rounded,
+            size: 18,
+            color: unlocked ? AppColors.ovulationTeal : AppColors.highlight,
+          ),
         ],
       ),
     );
@@ -310,7 +515,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
       button: true,
       label: tr(p.name),
       child: GlowPressable(
-        onTap: _onWaitlist
+        onTap: _busy
             ? null
             : () {
                 Haptics.light();

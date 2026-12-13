@@ -18,6 +18,7 @@ import 'package:wellness_saheli/screens/protection_screen.dart';
 import 'package:wellness_saheli/screens/settings_screen.dart';
 import 'package:wellness_saheli/screens/settings_pages.dart';
 import 'package:wellness_saheli/screens/premium_screen.dart';
+import 'package:wellness_saheli/widgets/premium_lock.dart';
 import 'package:wellness_saheli/services/mascot_moments.dart';
 import 'package:wellness_saheli/widgets/mascot/mascot_moment_card.dart';
 import 'package:wellness_saheli/widgets/settings_extras.dart';
@@ -49,6 +50,12 @@ void main() {
     'Help': () => const HelpScreen(),
     'Premium': () => const PremiumScreen(),
     'Gift Premium': () => const PremiumScreen(gift: true),
+    'Premium lock card': () => const PremiumLockCard(
+      title: 'The doctor report is a Premium feature',
+      message:
+          'Preview what your doctor will see above for free. '
+          'Creating and sharing the PDF comes with Premium.',
+    ),
     'Cycle tracker': () => const OvulationScreen(),
     'Cycle data': () => const CycleDataScreen(),
     'Protection': () => const ProtectionScreen(),
