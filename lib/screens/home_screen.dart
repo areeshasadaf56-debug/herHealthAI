@@ -4,6 +4,8 @@ import '../l10n/language_switch.dart';
 import '../config/disclosures.dart';
 import 'package:provider/provider.dart';
 import '../theme/app_theme.dart';
+import '../services/pattern_insights.dart' show moodLabel;
+import '../widgets/saheli_noticed_card.dart';
 import '../widgets/editorial.dart';
 import '../theme/botanical.dart';
 import '../providers/cycle_provider.dart';
@@ -17,6 +19,7 @@ import 'pcos_screen.dart';
 import 'endo_screen.dart';
 import '../widgets/ai_welcome_card.dart';
 import '../widgets/ai_suggestion_card.dart';
+import '../widgets/daily_checkin_card.dart';
 import 'cycle_data_screen.dart';
 import 'learn_screen.dart';
 
@@ -185,8 +188,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
             // ===== QUICK ACTIONS (redesign): every tool one tap away =====
             _buildQuickActions(),
-            const SizedBox(height: 16),
-            _buildEncouragement(cycle),
+            // The old "How are you today?" banner lived here. The daily
+            // check-in card below asks the same question with one-tap
+            // moods, so Home no longer shows the heading twice.
             const SizedBox(height: 20),
 
             // Saheli's personalised opener + Talk to Saheli.
@@ -203,6 +207,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   ? _profile!.diaryEntries.last.mood
                   : null,
               showHero: false,
+            ),
+            const SizedBox(height: 16),
+
+            // ===== DAILY CHECK-IN: one tap for mood, gentle streak =====
+            DailyCheckInCard(
+              onAddSymptoms: () => _showSymptomPicker(context, DateTime.now()),
             ),
             const SizedBox(height: 24),
 
@@ -222,13 +232,21 @@ class _HomeScreenState extends State<HomeScreen> {
 
             // Status cards
             _buildStatusCards(cycle),
-            const SizedBox(height: 24),
+            const SizedBox(height: 12),
+
+            // How sure the next-period prediction is, and how it learns
+            PredictionCard(onLogPeriod: () => _pickPastPeriod(context)),
+            if (cycle.hasPeriodData) const SizedBox(height: 24),
 
             // Today's mood + recent symptoms
             ..._withGap(_buildTodaySnapshot(cycle)),
 
             // Symptom/mood trends from the last 30 days
             ..._withGap(_buildTrendsCard(cycle)),
+
+            // Weekly "Saheli noticed" pattern insights
+            const SaheliNoticedCard(),
+            const SizedBox(height: 24),
 
             // Calendar
             _sectionLabel('THIS WEEK'),
@@ -250,6 +268,38 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  /// "Log a past period": adds an earlier start date to the history
+  /// predictions learn from, without moving the current cycle.
+  Future<void> _pickPastPeriod(BuildContext context) async {
+    final cycle = context.read<CycleProvider>();
+    final messenger = ScaffoldMessenger.of(context);
+    final now = DateTime.now();
+    final current = cycle.cycleData.lastPeriodStart ?? now;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate:
+          DateTime(
+            current.year,
+            current.month,
+            current.day - cycle.cycleLength,
+          ).isBefore(DateTime(now.year - 1, now.month, now.day))
+          ? now
+          : DateTime(
+              current.year,
+              current.month,
+              current.day - cycle.cycleLength,
+            ),
+      firstDate: DateTime(now.year - 1, now.month, now.day),
+      lastDate: now,
+      helpText: tr('When did that period start?'),
+    );
+    if (picked == null) return;
+    cycle.addPastPeriodStart(picked);
+    messenger.showSnackBar(
+      SnackBar(content: Text('Period start saved. Predictions updated.')),
     );
   }
 
@@ -330,73 +380,6 @@ class _HomeScreenState extends State<HomeScreen> {
           },
         ),
       ],
-    );
-  }
-
-  /// Soft lilac banner under Quick Actions. It reflects whether today is
-  /// logged instead of showing a fixed message.
-  Widget _buildEncouragement(CycleProvider cycle) {
-    final today = cycle.getLogFor(DateTime.now());
-    final loggedToday =
-        today.mood != null || today.symptoms.isNotEmpty || today.isPeriodDay;
-    final title = loggedToday ? "You're doing great!" : 'How are you today?';
-    final body = loggedToday
-        ? 'Keep going on your wellness journey.'
-        : 'Log your mood or talk to Saheli in a tap.';
-    return Material(
-      color: AppColors.blushPink,
-      borderRadius: BorderRadius.circular(22),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: _openAiCheckin,
-        child: Stack(
-          children: [
-            const Positioned.fill(child: _BannerFlorals()),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-              child: Row(
-                children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: AppColors.paper,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: AppColors.highlight.withValues(alpha: 0.6),
-                      ),
-                    ),
-                    child: const Center(child: LotusMark(size: 22)),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          style: AppTextStyles.serif(
-                            size: 16,
-                            color: AppColors.plum,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          body,
-                          style: AppTextStyles.sans(
-                            size: 12,
-                            color: AppColors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -562,7 +545,7 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Text(
                 tr('You most often felt {mood} ({n} of {total} logged days).', {
                   'mood': () {
-                    final word = topMood.key.split(' ').skip(1).join(' ');
+                    final word = moodLabel(topMood.key);
                     return isUrdu ? tr(word) : word.toLowerCase();
                   }(),
                   'n': topMood.value,
@@ -1597,19 +1580,6 @@ class _QuickActionTile extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// Faint florals on the trailing edge of the encouragement banner.
-class _BannerFlorals extends StatelessWidget {
-  const _BannerFlorals();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Align(
-      alignment: AlignmentDirectional.centerEnd,
-      child: FractionallySizedBox(widthFactor: 0.45, child: HeroFlorals()),
     );
   }
 }

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/cycle_data.dart';
+import '../models/cycle_insights.dart';
 import '../models/daily_log.dart';
 import '../config/api_config.dart';
 import '../services/api_error.dart';
@@ -39,6 +40,11 @@ class CycleProvider extends ChangeNotifier {
 
   Map<String, DailyLog> _dailyLogs = {};
 
+  /// Every period start she has logged, oldest first. The daily logs
+  /// only keep the CURRENT start flagged (selectPeriodDate clears the
+  /// old flag), so this list is what predictions learn from.
+  List<DateTime> _periodStarts = [];
+
   DateTime? _selectedPeriodDate;
 
   CycleData get cycleData => _cycleData;
@@ -71,6 +77,27 @@ class CycleProvider extends ChangeNotifier {
   bool get hasPeriodData => _cycleData.hasPeriodData;
 
   bool get remindersEnabled => _remindersEnabled;
+
+  List<DateTime> get periodStarts => List.unmodifiable(_periodStarts);
+
+  /// What the app has learned from her logged cycles (feature: predictions
+  /// that learn). Cheap to compute, so it is derived on every read.
+  CyclePrediction get prediction => CyclePrediction.fromStarts(_periodStarts);
+
+  /// Gentle logging streak for the Home check-in card.
+  LoggingStreak get streak =>
+      LoggingStreak.fromLogs(_dailyLogs, DateTime.now());
+
+  /// Expected next period start, null while no period date is set.
+  /// Once a period is due or late this is today, never a past date.
+  DateTime? get nextPeriodDate {
+    final start = _cycleData.lastPeriodStart;
+    if (start == null) return null;
+    final due = DateTime(start.year, start.month, start.day + cycleLength);
+    final today = DateTime.now();
+    final t = DateTime(today.year, today.month, today.day);
+    return due.isBefore(t) ? t : due;
+  }
 
   bool get isLoggedIn => _isLoggedIn;
   String get userName => _userName;
@@ -125,6 +152,7 @@ class CycleProvider extends ChangeNotifier {
     'dailyLogs',
     'remindersEnabled',
     'userName',
+    'periodStarts',
   ];
 
   static const String _legacyMigratedMarker = 'cycleLegacyMigratedBy';
@@ -217,6 +245,100 @@ class CycleProvider extends ChangeNotifier {
     }
 
     _remindersEnabled = prefs.getBool(_scopedKey('remindersEnabled')) ?? true;
+    _periodStarts = _decodeStarts(prefs.getString(_scopedKey('periodStarts')));
+    _seedPeriodStarts();
+    _repairFutureStart();
+  }
+
+  static List<DateTime> _decodeStarts(String? raw) {
+    if (raw == null) return [];
+    try {
+      final list = (jsonDecode(raw) as List).cast<String>();
+      return list.map(DateTime.parse).toList()..sort();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  /// Older saves have no start history: seed it from what they do have
+  /// (the current start plus any day still flagged as a period day), so
+  /// existing users don't start learning from zero.
+  void _seedPeriodStarts() {
+    if (_periodStarts.isNotEmpty) return;
+    final seeds = <DateTime>{};
+    final start = _cycleData.lastPeriodStart;
+    if (start != null) seeds.add(DateTime(start.year, start.month, start.day));
+    _dailyLogs.forEach((key, log) {
+      if (!log.isPeriodDay) return;
+      final d = DateTime.tryParse(key);
+      if (d != null) seeds.add(d);
+    });
+    _periodStarts = seeds.toList()..sort();
+  }
+
+  /// Older builds turned any tap on Home's week strip into the "last
+  /// period start", future days included. A start after today breaks
+  /// every prediction, so drop future starts and fall back to the latest
+  /// real one. Daily logs are left untouched.
+  void _repairFutureStart() {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final start = _cycleData.lastPeriodStart;
+    final futureStart = start != null && start.isAfter(today);
+    final hadFuture = _periodStarts.any((d) => d.isAfter(today));
+    if (!futureStart && !hadFuture) return;
+    _periodStarts.removeWhere((d) => d.isAfter(today));
+    if (futureStart) {
+      _cycleData.lastPeriodStart = _periodStarts.isEmpty
+          ? null
+          : _periodStarts.last;
+      _selectedPeriodDate = _cycleData.lastPeriodStart;
+      _saveCycleData();
+    }
+    _savePeriodStarts();
+  }
+
+  Future<void> _savePeriodStarts() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _scopedKey('periodStarts'),
+      jsonEncode(_periodStarts.map(_keyFor).toList()),
+    );
+  }
+
+  /// A start within this many days of an existing one is treated as a
+  /// correction of that period, not a new cycle.
+  static const int _sameCycleWindow = 10;
+
+  void _recordPeriodStart(DateTime day) {
+    _periodStarts.removeWhere(
+      (d) => (d.difference(day).inHours / 24).round().abs() < _sameCycleWindow,
+    );
+    _periodStarts.add(day);
+    _periodStarts.sort();
+    _savePeriodStarts();
+    _applyLearnedLength();
+  }
+
+  void _forgetPeriodStart(DateTime day) {
+    _periodStarts.removeWhere((d) => _isSameDay(d, day));
+    _savePeriodStarts();
+    _applyLearnedLength();
+  }
+
+  /// Once enough cycles are logged, her real average replaces the
+  /// typed-in cycle length, so every screen's math (calendar, phases,
+  /// next period, reminders) improves without any extra step. A manual
+  /// change on the Cycle Data screen still works; the next logged
+  /// period re-learns.
+  void _applyLearnedLength() {
+    final p = prediction;
+    if (!p.isLearned) return;
+    final learned = p.learnedLength!
+        .clamp(_minCycleLength, _maxCycleLength)
+        .toInt();
+    if (learned == _cycleData.cycleLength) return;
+    updateCycleLength(learned);
   }
 
   Future<void> _loadData() async {
@@ -241,6 +363,12 @@ class CycleProvider extends ChangeNotifier {
       _isLoggedIn = false;
       await prefs.setBool('isLoggedIn', false);
     }
+
+    // An account created on this device whose email isn't verified yet:
+    // Splash sends the user back to the code screen instead of Sign In.
+    _emailNeedingVerification = _isLoggedIn
+        ? null
+        : prefs.getString(_pendingVerificationEmailKey);
 
     // One-time inheritance of pre-accounts data for a restored session:
     // the first account that appears after this change claims the
@@ -291,6 +419,9 @@ class CycleProvider extends ChangeNotifier {
 
     _remindersEnabled = prefs.getBool(keyFor('remindersEnabled')) ?? true;
     _userName = prefs.getString(keyFor('userName')) ?? '';
+    _periodStarts = _decodeStarts(prefs.getString(keyFor('periodStarts')));
+    _seedPeriodStarts();
+    _repairFutureStart();
 
     _isLoaded = true;
     notifyListeners();
@@ -319,12 +450,12 @@ class CycleProvider extends ChangeNotifier {
     if (userId != null) _userId = userId;
     if (token != null) _authToken = token;
     if (tokenExpiresAt != null) _tokenExpiresAt = tokenExpiresAt;
-    _emailNeedingVerification =
-        null; // only ever set by a failed-at-verify sign-in
+    _emailNeedingVerification = null;
     notifyListeners();
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('isLoggedIn', true);
+    await prefs.remove(_pendingVerificationEmailKey);
     // Secrets go through the shared AuthSession accessor, which keeps
     // its in-memory mirror AND the encrypted store (Android Keystore /
     // iOS Keychain) in sync, never plain SharedPreferences.
@@ -358,9 +489,34 @@ class CycleProvider extends ChangeNotifier {
 
   String _normalizeEmail(String email) => email.trim().toLowerCase();
 
-  /// Creates a new account on the server. Returns null on success, or
-  /// an error message string on failure (e.g. email already taken, or
-  /// no internet connection).
+  static const String _pendingVerificationEmailKey = 'pendingVerificationEmail';
+
+  /// Records (or clears, with null) the email of an account that exists
+  /// but must verify its email before it can sign in. Persisted so a
+  /// relaunch mid-verification returns to the code screen.
+  Future<void> _setEmailNeedingVerification(String? email) async {
+    _emailNeedingVerification = email;
+    final prefs = await SharedPreferences.getInstance();
+    if (email == null) {
+      await prefs.remove(_pendingVerificationEmailKey);
+    } else {
+      await prefs.setString(_pendingVerificationEmailKey, email);
+    }
+  }
+
+  /// Abandons a pending verification (e.g. "back" from the code screen
+  /// to Sign In) so the next launch doesn't reopen the code screen.
+  Future<void> cancelPendingVerification() =>
+      _setEmailNeedingVerification(null);
+
+  /// Creates a new, UNVERIFIED account on the server. Returns null on
+  /// success, or an error message string on failure (e.g. email already
+  /// taken, or no internet connection).
+  ///
+  /// Success does NOT sign the user in: the server issues no session
+  /// until the emailed code is confirmed, so the user only counts as
+  /// logged in once [confirmVerificationCode] succeeds. The email is
+  /// recorded in [emailNeedingVerification] for the code screen.
   Future<String?> signUp({
     required String name,
     required String email,
@@ -390,14 +546,8 @@ class CycleProvider extends ChangeNotifier {
             : 'Something went wrong. Please try again.';
       }
 
-      await login(
-        body['name'] ?? name,
-        userId: body['user_id']?.toString(),
-        token: body['token'] as String?,
-        tokenExpiresAt: body['expires_at'] != null
-            ? DateTime.tryParse(body['expires_at'] as String)
-            : null,
-      );
+      await _setEmailNeedingVerification(_normalizeEmail(email));
+      notifyListeners();
       return null;
     } catch (e) {
       debugPrint('signUp error: $e');
@@ -411,6 +561,9 @@ class CycleProvider extends ChangeNotifier {
     required String email,
     required String password,
   }) async {
+    // Forget any earlier attempt's pending email, so a later failure
+    // (e.g. a wrong password) can't be mistaken for needs_verification.
+    await _setEmailNeedingVerification(null);
     try {
       final response = await http
           .post(
@@ -429,7 +582,7 @@ class CycleProvider extends ChangeNotifier {
       // was never verified. Stash the email so the sign-in screen can
       // route to the verification-code screen instead of Home.
       if (response.statusCode == 403 && body['needs_verification'] == true) {
-        _emailNeedingVerification = _normalizeEmail(email);
+        await _setEmailNeedingVerification(_normalizeEmail(email));
         return body['detail'] is String
             ? body['detail'] as String
             : 'Please verify your email first.';
@@ -528,7 +681,8 @@ class CycleProvider extends ChangeNotifier {
       }
 
       if (purpose == 'signup') {
-        _emailNeedingVerification = null;
+        // Only now does the user count as logged in: the confirm
+        // response carries the account's first session token.
         await login(
           body['name'] ?? '',
           userId: body['user_id']?.toString(),
@@ -595,6 +749,7 @@ class CycleProvider extends ChangeNotifier {
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('isLoggedIn', false);
+    await prefs.remove(_pendingVerificationEmailKey);
     // Wipes AuthSession's memory mirror and the encrypted store (and any
     // legacy plain-text copies) in one place.
     await AuthSession.clear();
@@ -623,6 +778,7 @@ class CycleProvider extends ChangeNotifier {
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('isLoggedIn', false);
+    await prefs.remove(_pendingVerificationEmailKey);
 
     if (removeData) {
       // "Remove cycle data & log out": wipe scoped keys for this
@@ -641,7 +797,8 @@ class CycleProvider extends ChangeNotifier {
       // removed account's cache can never resurface its data after a
       // "remove" logout (accounts re-fetch their remote copy on sign-in).
       for (final key in prefs.getKeys().toList()) {
-        if (key.startsWith('health_profile_cache_')) {
+        if (key.startsWith('health_profile_cache_') ||
+            key.startsWith('weekly_insights_')) {
           await prefs.remove(key);
         }
       }
@@ -650,6 +807,7 @@ class CycleProvider extends ChangeNotifier {
       _cycleData = CycleData();
       _selectedPeriodDate = null;
       _dailyLogs = {};
+      _periodStarts = [];
       _remindersEnabled = true;
       _userName = '';
       HealthProfileService().discardCachedProfile();
@@ -716,6 +874,7 @@ class CycleProvider extends ChangeNotifier {
   void updateLastPeriodStart(DateTime date) {
     _cycleData.lastPeriodStart = date;
     _saveCycleData();
+    _recordPeriodStart(DateTime(date.year, date.month, date.day));
     notifyListeners();
   }
 
@@ -769,6 +928,22 @@ class CycleProvider extends ChangeNotifier {
     );
   }
 
+  /// Adds an earlier period start to the history the predictions learn
+  /// from, without moving the current cycle. A date newer than the
+  /// current start becomes the current start.
+  void addPastPeriodStart(DateTime date) {
+    final day = DateTime(date.year, date.month, date.day);
+    final current = _cycleData.lastPeriodStart;
+    if (current == null ||
+        day.isAfter(current) ||
+        (current.difference(day).inHours / 24).round() < _sameCycleWindow) {
+      updateLastPeriodStart(day);
+      return;
+    }
+    _recordPeriodStart(day);
+    notifyListeners();
+  }
+
   void logPeriodStartToday() {
     selectPeriodDate(DateTime.now());
   }
@@ -786,6 +961,7 @@ class CycleProvider extends ChangeNotifier {
     if (_selectedPeriodDate != null &&
         _isSameDay(_selectedPeriodDate!, normalized)) {
       _selectedPeriodDate = null;
+      _forgetPeriodStart(normalized);
     } else {
       _selectedPeriodDate = normalized;
       final newKey = _keyFor(normalized);
@@ -795,6 +971,7 @@ class CycleProvider extends ChangeNotifier {
 
       _cycleData.lastPeriodStart = normalized;
       _saveCycleData();
+      _recordPeriodStart(normalized);
     }
 
     _saveDailyLogs();

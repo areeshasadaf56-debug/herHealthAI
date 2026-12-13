@@ -41,6 +41,9 @@ The app is designed with South Asian users in mind, offering culturally sensitiv
 - Visual cycle dial showing current phase
 - Fertility window and ovulation day predictions
 - Detailed phase-by-phase educational content (Menstrual → Follicular → Ovulation → Luteal)
+- Predictions that learn: after two logged cycles the next-period date uses her own average, with a ± range that narrows over time
+- 10-second daily check-in on Home with a gentle streak ("5 of the last 7 days", never reset to zero)
+- Reminders (Android/iOS): daily check-in, period heads-up 2 days ahead, fertile window, pill time, and a discreet mode that hides cycle words
 
 ### 🔬 PCOS Detection
 - Symptom-based risk screening form

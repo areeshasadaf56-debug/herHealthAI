@@ -4,9 +4,13 @@ import '../l10n/language_switch.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../providers/cycle_provider.dart';
+import '../services/app_lock.dart';
 import '../services/auth_session.dart';
+import '../services/reminder_service.dart';
 import '../theme/app_theme.dart';
 import 'cycle_data_screen.dart';
+import 'cycle_report_screen.dart';
+import 'app_lock_settings_screen.dart';
 import 'about_screen.dart';
 import 'terms_screen.dart';
 import 'data_privacy_screen.dart';
@@ -115,6 +119,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 },
               ),
 
+              _settingsRow(
+                context,
+                Icons.picture_as_pdf_outlined,
+                'Doctor report',
+                'PDF',
+                () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const CycleReportScreen(),
+                    ),
+                  );
+                },
+              ),
+
               const SizedBox(height: 20),
               _sectionHeading('LANGUAGE'),
               const SizedBox(height: 10),
@@ -138,6 +157,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 },
               ),
               _reminderToggleRow(context, cycle),
+              if (cycle.remindersEnabled) const _ReminderOptions(),
 
               const SizedBox(height: 20),
               // Task 2.5: Data & Privacy is an app-wide privacy surface,
@@ -157,6 +177,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                   );
                 },
+              ),
+              ListenableBuilder(
+                listenable: AppLock.instance,
+                builder: (context, _) => _settingsRow(
+                  context,
+                  Icons.lock_outline,
+                  'App lock',
+                  AppLock.instance.enabled ? 'On' : 'Off',
+                  () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const AppLockSettingsScreen(),
+                      ),
+                    );
+                  },
+                ),
               ),
 
               const SizedBox(height: 20),
@@ -526,8 +563,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        "Saved on this device. Notification delivery isn't "
-                        'set up yet.',
+                        ReminderService.supported
+                            ? 'Gentle nudges, at most one or two a day. Choose '
+                                  'which ones below.'
+                            : 'Reminders work in the Android and iPhone app.',
                         style: AppTextStyles.sans(
                           size: 11,
                           color: AppColors.textSecondary,
@@ -645,6 +684,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     // The server token invalidation inside logout() is best-effort, but
     // the local session/data wipe completes before we navigate on.
     await provider.logout(removeData: removeData);
+    // With the data gone there's nothing left to lock.
+    if (removeData) await AppLock.instance.disable();
 
     if (context.mounted) {
       navigator.pushAndRemoveUntil(
@@ -672,6 +713,168 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onPressed: () => Navigator.pop(dialogContext),
             child: const Text('Close'),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The individual reminders under the master switch. Each change saves
+/// and re-plans the scheduled notifications (main.dart listens).
+class _ReminderOptions extends StatelessWidget {
+  const _ReminderOptions();
+
+  @override
+  Widget build(BuildContext context) {
+    if (!ReminderService.supported) return const SizedBox.shrink();
+    final service = ReminderService.instance;
+    return ValueListenableBuilder<ReminderSettings>(
+      valueListenable: service.settings,
+      builder: (context, s, _) {
+        Future<void> pickTime(
+          int hour,
+          int minute,
+          ReminderSettings Function(TimeOfDay t) apply,
+        ) async {
+          final picked = await showTimePicker(
+            context: context,
+            initialTime: TimeOfDay(hour: hour, minute: minute),
+          );
+          if (picked != null) await service.saveSettings(apply(picked));
+        }
+
+        String fmt(int h, int m) {
+          if (!isUrdu) return TimeOfDay(hour: h, minute: m).format(context);
+          final h12 = h % 12 == 0 ? 12 : h % 12;
+          final mm = m.toString().padLeft(2, '0');
+          final part = h < 12
+              ? 'صبح'
+              : h < 16
+              ? 'دوپہر'
+              : h < 19
+              ? 'شام'
+              : 'رات';
+          return '$h12:$mm $part';
+        }
+
+        return Container(
+          margin: const EdgeInsets.only(bottom: 10),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppColors.cardBorder),
+          ),
+          child: Column(
+            children: [
+              _option(
+                title: 'Daily check-in',
+                subtitle: 'Skipped on days you have already logged',
+                value: s.dailyLog,
+                onChanged: (v) => service.saveSettings(s.copyWith(dailyLog: v)),
+                trailingTime: s.dailyLog
+                    ? fmt(s.dailyLogHour, s.dailyLogMinute)
+                    : null,
+                onTimeTap: () => pickTime(
+                  s.dailyLogHour,
+                  s.dailyLogMinute,
+                  (t) => s.copyWith(
+                    dailyLogHour: t.hour,
+                    dailyLogMinute: t.minute,
+                  ),
+                ),
+              ),
+              _option(
+                title: 'Period heads-up',
+                subtitle: '2 days before your predicted period',
+                value: s.periodHeadsUp,
+                onChanged: (v) =>
+                    service.saveSettings(s.copyWith(periodHeadsUp: v)),
+              ),
+              _option(
+                title: 'Fertile window',
+                subtitle: 'The evening before it starts',
+                value: s.fertileHeadsUp,
+                onChanged: (v) =>
+                    service.saveSettings(s.copyWith(fertileHeadsUp: v)),
+              ),
+              _option(
+                title: 'Pill reminder',
+                subtitle: 'Same time every day',
+                value: s.pill,
+                onChanged: (v) => service.saveSettings(s.copyWith(pill: v)),
+                trailingTime: s.pill ? fmt(s.pillHour, s.pillMinute) : null,
+                onTimeTap: () => pickTime(
+                  s.pillHour,
+                  s.pillMinute,
+                  (t) => s.copyWith(pillHour: t.hour, pillMinute: t.minute),
+                ),
+              ),
+              _option(
+                title: 'Discreet notifications',
+                subtitle:
+                    "Hide words like 'period' and 'pill' in notifications",
+                value: s.discreet,
+                onChanged: (v) => service.saveSettings(s.copyWith(discreet: v)),
+                last: true,
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _option({
+    required String title,
+    required String subtitle,
+    required bool value,
+    required ValueChanged<bool> onChanged,
+    String? trailingTime,
+    VoidCallback? onTimeTap,
+    bool last = false,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        border: last
+            ? null
+            : const Border(bottom: BorderSide(color: AppColors.cardBorder)),
+      ),
+      padding: const EdgeInsets.fromLTRB(14, 6, 8, 6),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: AppTextStyles.sans(size: 13, weight: FontWeight.w600),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: AppTextStyles.sans(
+                    size: 11,
+                    color: AppColors.textSecondary,
+                  ).copyWith(height: 1.3),
+                ),
+              ],
+            ),
+          ),
+          if (trailingTime != null)
+            TextButton(
+              onPressed: onTimeTap,
+              style: TextButton.styleFrom(foregroundColor: AppColors.primary),
+              child: Text(
+                trailingTime,
+                style: AppTextStyles.sans(
+                  size: 12,
+                  weight: FontWeight.w600,
+                  color: AppColors.primary,
+                ),
+              ),
+            ),
+          Switch(value: value, onChanged: onChanged),
         ],
       ),
     );

@@ -5,7 +5,9 @@ import '../l10n/app_text.dart';
 import 'package:provider/provider.dart';
 import '../providers/cycle_provider.dart';
 import '../theme/app_theme.dart';
+import '../services/health_profile_service.dart';
 import 'home_shell.dart';
+import 'sign_in_screen.dart';
 
 /// The code-entry step used right after sign-up: the account exists on
 /// the server, but it can't be used until the 6-digit code emailed to
@@ -18,9 +20,19 @@ import 'home_shell.dart';
 /// chip instead of being emailed. On a configured production server this
 /// chip can never appear.
 class VerifyEmailScreen extends StatefulWidget {
-  const VerifyEmailScreen({super.key, required this.email});
+  const VerifyEmailScreen({
+    super.key,
+    required this.email,
+    this.recordConsentOnSuccess = false,
+  });
 
   final String email;
+
+  /// True when arriving straight from sign-up, where the user just
+  /// accepted the Terms/Privacy Policy. The acceptance is recorded once
+  /// verification succeeds, because before that there is no signed-in
+  /// account to record it against.
+  final bool recordConsentOnSuccess;
 
   @override
   State<VerifyEmailScreen> createState() => _VerifyEmailScreenState();
@@ -118,12 +130,46 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
 
     // Verified + signed in -- the confirm response carried the account's
     // first session token, so go straight to the app like a sign-in.
+    if (widget.recordConsentOnSuccess) {
+      // Best-effort: if this write can't complete, the one-time Home
+      // dialog asks again, so no path leaves the acceptance unrecorded.
+      try {
+        await HealthProfileService().updateProfile(
+          (p) => p.copyWith(
+            privacySettings: p.privacySettings.copyWith(
+              consentAcceptedAt: DateTime.now(),
+            ),
+          ),
+        );
+      } catch (e) {
+        debugPrint('consent record after verify failed: $e');
+      }
+      if (!mounted) return;
+    }
     Navigator.pushAndRemoveUntil(
       context,
       MaterialPageRoute(
         settings: const RouteSettings(name: HomeShell.routeName),
         builder: (context) => const HomeShell(),
       ),
+      (route) => false,
+    );
+  }
+
+  /// Leaving the code screen abandons the pending verification, so the
+  /// next launch doesn't reopen it (signing in with the unverified
+  /// account brings the user back here). After sign-up, or a relaunch
+  /// mid-verification, this screen is the only route, so a plain pop
+  /// would leave a blank screen: go to Sign In instead.
+  void _goBack() {
+    context.read<CycleProvider>().cancelPendingVerification();
+    if (Navigator.canPop(context)) {
+      Navigator.pop(context);
+      return;
+    }
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (context) => const SignInScreen()),
       (route) => false,
     );
   }
@@ -139,7 +185,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               GestureDetector(
-                onTap: () => Navigator.pop(context),
+                onTap: _goBack,
                 child: Container(
                   width: 36,
                   height: 36,
