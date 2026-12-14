@@ -659,12 +659,16 @@ class _DoctorVisitNotesCardState extends State<DoctorVisitNotesCard> {
   }
 
   Widget _switchRow(String text, bool value, ValueChanged<bool> onChanged) {
-    return SwitchListTile(
-      contentPadding: EdgeInsets.zero,
-      dense: true,
-      title: Text(text, style: AppTextStyles.sans(size: 13)),
-      value: value,
-      onChanged: onChanged,
+    // Own Material so the row's ink splash shows above the card colour.
+    return Material(
+      type: MaterialType.transparency,
+      child: SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        dense: true,
+        title: Text(text, style: AppTextStyles.sans(size: 13)),
+        value: value,
+        onChanged: onChanged,
+      ),
     );
   }
 
