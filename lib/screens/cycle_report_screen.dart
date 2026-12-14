@@ -234,7 +234,8 @@ class _CycleReportScreenState extends State<CycleReportScreen> {
       borderRadius: BorderRadius.circular(20),
       border: Border.all(color: AppColors.cardBorder),
     ),
-    child: child,
+    // Own Material so the switch row's ink splash shows above the card.
+    child: Material(type: MaterialType.transparency, child: child),
   );
 
   Widget _label(String t) => Text(

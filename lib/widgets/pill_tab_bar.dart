@@ -690,7 +690,11 @@ class _SheetSurface extends StatelessWidget {
                   borderRadius: BorderRadius.circular(4),
                 ),
               ),
-              Flexible(child: child),
+              // Own Material so list rows can paint their ink splashes
+              // above the sheet's coloured background.
+              Flexible(
+                child: Material(type: MaterialType.transparency, child: child),
+              ),
             ],
           ),
         ),
