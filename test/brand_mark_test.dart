@@ -3,12 +3,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:wellness_saheli/l10n/language_provider.dart';
 import 'package:wellness_saheli/screens/sign_in_screen.dart';
+import 'package:wellness_saheli/theme/botanical.dart';
 
 /// The sign-in header used to draw a 🌸 emoji. Emoji fonts are missing on
 /// some platforms (notably Flutter web without a fallback font), so the
-/// brand mark rendered as a "tofu" box. It now uses the generated asset.
+/// brand mark rendered as a "tofu" box. It is now drawn in code
+/// ([BrandMark]), so it is sharp at any size, with no bitmap behind it.
 void main() {
-  testWidgets('sign-in header uses the brand mark asset', (tester) async {
+  testWidgets('sign-in header draws the vector brand mark', (tester) async {
     tester.view.physicalSize = const Size(800, 1000);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -22,14 +24,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final marks = tester
-        .widgetList<Image>(find.byType(Image))
-        .where(
-          (image) =>
-              image.image is AssetImage &&
-              (image.image as AssetImage).assetName == 'assets/brand/mark.png',
-        );
-    expect(marks, isNotEmpty);
+    expect(find.byType(BrandMark), findsOneWidget);
+    expect(find.byType(Image), findsNothing);
     expect(find.text('🌸'), findsNothing);
   });
 }

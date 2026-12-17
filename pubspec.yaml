@@ -101,8 +101,6 @@ flutter:
   # the app renders its type immediately, even offline, and tests never
   # need the network for fonts.
   assets:
-    - assets/brand/mark.png
-    - assets/brand/hero_lady.png
     - assets/fonts/Montserrat-Bold.ttf
     - assets/fonts/Montserrat-Medium.ttf
     - assets/fonts/Montserrat-Regular.ttf
