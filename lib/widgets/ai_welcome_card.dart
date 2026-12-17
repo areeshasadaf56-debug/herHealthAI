@@ -2,6 +2,7 @@ import 'package:flutter/material.dart' hide Text;
 import '../l10n/app_text.dart';
 import '../theme/app_theme.dart';
 import '../theme/botanical.dart';
+import 'hero_portrait.dart';
 
 /// AI Welcome Card
 ///
@@ -433,19 +434,13 @@ class _FadedIllustration extends StatelessWidget {
         // Phones: the trailing half. Wider cards: sized from the height
         // so her face is never cropped.
         final width = (w < 600 ? w * 0.56 : h * 0.83).toDouble();
-        Widget image = Image.asset(
-          'assets/brand/hero_lady.png',
+        // Drawn in code (see HeroPortrait), so it stays crisp however
+        // wide the card gets. Mirrored in RTL so she faces the greeting.
+        final image = HeroPortrait(
+          mirror: mirror,
           width: width,
-          height: constraints.maxHeight.isFinite ? constraints.maxHeight : null,
-          fit: BoxFit.cover,
-          // Anchored at her face, so a narrow card trims hair, not face.
-          alignment: Alignment.topLeft,
-          filterQuality: FilterQuality.high,
-          excludeFromSemantics: true,
+          height: constraints.maxHeight.isFinite ? constraints.maxHeight : h,
         );
-        if (mirror) {
-          image = Transform.flip(flipX: true, child: image);
-        }
         return ShaderMask(
           blendMode: BlendMode.dstIn,
           shaderCallback: (rect) => LinearGradient(

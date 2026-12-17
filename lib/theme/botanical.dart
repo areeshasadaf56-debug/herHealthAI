@@ -324,3 +324,125 @@ class _LotusPainter extends CustomPainter {
   @override
   bool shouldRepaint(_LotusPainter old) => old.color != color;
 }
+
+/// The app's logo tile: a gold five-petal lotus with a small star above it
+/// on a rounded plum square, matching the launcher icon.
+///
+/// Drawn in code rather than shown from `mark.png`, so it stays crisp at
+/// any size and screen density.
+class BrandMark extends StatelessWidget {
+  final double size;
+  final String? semanticLabel;
+  const BrandMark({super.key, this.size = 72, this.semanticLabel});
+
+  @override
+  Widget build(BuildContext context) {
+    final mark = SizedBox.square(
+      dimension: size,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(size * 0.23),
+          gradient: const RadialGradient(
+            center: Alignment(-0.35, -0.55),
+            radius: 1.25,
+            colors: [Color(0xFF6E3573), Color(0xFF45224B), Color(0xFF2F1735)],
+            stops: [0.0, 0.6, 1.0],
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.plumDeep.withValues(alpha: 0.28),
+              blurRadius: size * 0.22,
+              offset: Offset(0, size * 0.08),
+            ),
+          ],
+        ),
+        child: const CustomPaint(painter: BrandMarkPainter()),
+      ),
+    );
+    if (semanticLabel == null) return ExcludeSemantics(child: mark);
+    return Semantics(image: true, label: semanticLabel, child: mark);
+  }
+}
+
+/// Paints the gold lotus and star of [BrandMark] (in a 512 unit box).
+class BrandMarkPainter extends CustomPainter {
+  const BrandMarkPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.shortestSide / 512;
+    canvas.save();
+    canvas.scale(s);
+    const gold = Color(0xFFD6B577);
+    final line = Paint()
+      ..color = gold
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 14
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    const base = Offset(256, 352);
+    // Centre petal.
+    canvas.drawPath(
+      Path()
+        ..moveTo(base.dx, base.dy)
+        ..cubicTo(200, 300, 196, 210, 256, 156)
+        ..cubicTo(316, 210, 312, 300, base.dx, base.dy),
+      line,
+    );
+    // Inner side petals.
+    for (final dir in const [-1.0, 1.0]) {
+      canvas.drawPath(
+        Path()
+          ..moveTo(base.dx, base.dy)
+          ..cubicTo(
+            256 + dir * 20,
+            300,
+            256 + dir * 60,
+            236,
+            256 + dir * 124,
+            216,
+          )
+          ..cubicTo(
+            256 + dir * 128,
+            272,
+            256 + dir * 84,
+            336,
+            base.dx,
+            base.dy,
+          ),
+        line,
+      );
+      // Outer sweep.
+      canvas.drawPath(
+        Path()
+          ..moveTo(256 + dir * 152, 300)
+          ..cubicTo(
+            256 + dir * 110,
+            340,
+            256 + dir * 60,
+            356,
+            base.dx,
+            base.dy,
+          ),
+        line,
+      );
+    }
+    // Four-point star.
+    const c = Offset(256, 112);
+    const r = 22.0;
+    canvas.drawPath(
+      Path()
+        ..moveTo(c.dx, c.dy - r)
+        ..quadraticBezierTo(c.dx + 3, c.dy - 3, c.dx + r, c.dy)
+        ..quadraticBezierTo(c.dx + 3, c.dy + 3, c.dx, c.dy + r)
+        ..quadraticBezierTo(c.dx - 3, c.dy + 3, c.dx - r, c.dy)
+        ..quadraticBezierTo(c.dx - 3, c.dy - 3, c.dx, c.dy - r)
+        ..close(),
+      Paint()..color = gold,
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(BrandMarkPainter oldDelegate) => false;
+}

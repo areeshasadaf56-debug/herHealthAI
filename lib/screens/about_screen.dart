@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart' hide Text;
 import '../l10n/app_text.dart';
 import '../theme/app_theme.dart';
+import '../theme/botanical.dart';
 import '../widgets/collapsing_title.dart';
 
 class AboutScreen extends StatelessWidget {
@@ -17,13 +18,7 @@ class AboutScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Image.asset(
-                'assets/brand/mark.png',
-                width: 72,
-                height: 72,
-                filterQuality: FilterQuality.medium,
-                semanticLabel: tr('Wellness Saheli logo'),
-              ),
+              BrandMark(size: 72, semanticLabel: tr('Wellness Saheli logo')),
               const SizedBox(height: 14),
               Text('Wellness Saheli', style: AppTextStyles.serif(size: 20)),
               const SizedBox(height: 4),

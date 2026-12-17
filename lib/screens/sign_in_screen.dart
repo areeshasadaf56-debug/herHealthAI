@@ -4,6 +4,7 @@ import '../l10n/language_switch.dart';
 import 'package:provider/provider.dart';
 import '../providers/cycle_provider.dart';
 import '../theme/app_theme.dart';
+import '../theme/botanical.dart';
 import '../widgets/design_pack/playful.dart';
 import 'sign_up_screen.dart';
 import 'home_shell.dart';
@@ -100,11 +101,8 @@ class _SignInScreenState extends State<SignInScreen> {
               const SizedBox(height: 8),
               Center(
                 child: PopIn(
-                  child: Image.asset(
-                    'assets/brand/mark.png',
-                    width: 78,
-                    height: 78,
-                    filterQuality: FilterQuality.medium,
+                  child: BrandMark(
+                    size: 78,
                     semanticLabel: tr('Wellness Saheli logo'),
                   ),
                 ),

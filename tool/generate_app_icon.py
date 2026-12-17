@@ -10,7 +10,7 @@ Style "golden_lotus" (current): the in-app LotusMark (lib/theme/botanical.dart)
 drawn in muted gold on a deep plum gradient. The other two styles that were
 offered ("blush_bloom", "moon_lotus") stay here so switching is one line.
 
-Writes: assets/app_icon/app_icon.png (1024 master), assets/brand/mark.png,
+Writes: assets/app_icon/app_icon.png (1024 master),
 Android launcher + adaptive (foreground, background, monochrome) + launch
 mark, iOS AppIcon + LaunchImage, macOS, web (favicon, PWA, maskable), Windows.
 Palette: AppColors in lib/theme/app_theme.dart.
@@ -301,8 +301,8 @@ def main() -> None:
     art = down(full, 1024).convert("RGB")
 
     write_png(art, ROOT / "assets" / "app_icon" / "app_icon.png")
-    # In-app badge (sign-in, About): the icon with rounded corners.
-    write_png(rounded(full, 512), ROOT / "assets" / "brand" / "mark.png")
+    # The in-app badge (sign-in, About) is drawn in code: BrandMark in
+    # lib/theme/botanical.dart. Keep its colours in step with this icon.
 
     # ---- Android -------------------------------------------------------
     res = ROOT / "android" / "app" / "src" / "main" / "res"

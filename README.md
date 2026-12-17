@@ -202,8 +202,8 @@ wellness_saheli/                  ← Flutter frontend
    deep plum), the Android launcher and adaptive icons (background,
    foreground, monochrome) and launch mark, the iOS app icon and launch
    image, macOS icons, the web favicon and PWA icons, the Windows `.ico`,
-   the Play Store icon and feature graphic, and `assets/brand/mark.png`
-   used by the sign-in and About screens. `--preview` also renders the
+   and the Play Store icon and feature graphic. (The in-app logo on the
+   sign-in and About screens is drawn in code by `BrandMark`.) `--preview` also renders the
    other offered styles to `build/icon_preview/`. It needs `Pillow` and `numpy`.
 
 6. **Phones (Android and iPhone)**

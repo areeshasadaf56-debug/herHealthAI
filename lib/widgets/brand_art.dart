@@ -12,7 +12,8 @@ import '../theme/app_theme.dart';
 enum BrandArtKind { pcosUterus, endoBloom, endoRibbon, learnDrop, learnLeaf }
 
 /// Maps the old asset paths to the vector art, so call sites keep passing
-/// a single string. Unknown paths fall back to [Image.asset].
+/// a single string. The app ships no bitmap art any more, so an unknown
+/// path is a bug: it asserts in debug and draws nothing in release.
 Widget brandImage(
   String path, {
   double? width,
@@ -28,14 +29,8 @@ Widget brandImage(
     _ => null,
   };
   if (kind == null) {
-    return Image.asset(
-      path,
-      width: width,
-      height: height,
-      fit: fit,
-      filterQuality: FilterQuality.high,
-      excludeFromSemantics: true,
-    );
+    assert(false, 'No vector art for $path');
+    return SizedBox(width: width, height: height);
   }
   return BrandArt(kind, width: width, height: height, fit: fit);
 }
