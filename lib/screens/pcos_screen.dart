@@ -43,7 +43,11 @@ class _PcosScreenState extends State<PcosScreen> {
   final _ageController = TextEditingController();
   final _weightController = TextEditingController();
   final _heightController = TextEditingController();
-  final _cycleLengthController = TextEditingController();
+  // How many days the period lasts (days of bleeding), NOT the cycle
+  // length: the Kerala dataset's "Cycle length(days)" column the model
+  // was trained on holds period length (median 5, range 0-12).
+  final _periodLengthController = TextEditingController();
+  int? _profileCycleLengthDays;
   final _prlController = TextEditingController();
   final _vitD3Controller = TextEditingController();
   final _prgController = TextEditingController();
@@ -105,14 +109,11 @@ class _PcosScreenState extends State<PcosScreen> {
         _cycleRegularity = profile.reproductiveHistory.cycleRegularity!;
         filledSomething = true;
       }
-      if (_cycleLengthController.text.isEmpty &&
-          profile.reproductiveHistory.cycleLengthDays != null) {
-        _cycleLengthController.text = profile
-            .reproductiveHistory
-            .cycleLengthDays
-            .toString();
-        filledSomething = true;
-      }
+      // Not prefilled into the form: the profile stores the cycle
+      // length (period start to period start, ~28 days), but the
+      // model's input is the period length (days of bleeding). Kept
+      // only for the doctor-visit notes.
+      _profileCycleLengthDays = profile.reproductiveHistory.cycleLengthDays;
       if (profile.lifestyle.fastFoodFrequent != null) {
         _fastFood = profile.lifestyle.fastFoodFrequent!;
         filledSomething = true;
@@ -130,7 +131,7 @@ class _PcosScreenState extends State<PcosScreen> {
     _ageController.dispose();
     _weightController.dispose();
     _heightController.dispose();
-    _cycleLengthController.dispose();
+    _periodLengthController.dispose();
     _prlController.dispose();
     _vitD3Controller.dispose();
     _prgController.dispose();
@@ -774,9 +775,9 @@ class _PcosScreenState extends State<PcosScreen> {
             _fieldRow(
               _numberField('Height (cm)', _heightController, hint: 'e.g. 162'),
               _numberField(
-                'Cycle length (days)',
-                _cycleLengthController,
-                hint: 'e.g. 30',
+                'Period length (days)',
+                _periodLengthController,
+                hint: 'e.g. 5',
               ),
             ),
             const SizedBox(height: 12),
@@ -935,7 +936,7 @@ class _PcosScreenState extends State<PcosScreen> {
       weightKg: double.tryParse(_weightController.text.trim()),
       heightCm: double.tryParse(_heightController.text.trim()),
       cycleRegularity: _cycleRegularity,
-      cycleLengthDays: int.tryParse(_cycleLengthController.text.trim()),
+      cycleLengthDays: _profileCycleLengthDays,
       symptoms: symptoms,
       fastFood: _fastFood,
       regularExercise: _regularExercise,
@@ -1059,7 +1060,7 @@ class _PcosScreenState extends State<PcosScreen> {
     if (identical(c, _ageController)) return [10, 100];
     if (identical(c, _weightController)) return [20, 350];
     if (identical(c, _heightController)) return [100, 250];
-    if (identical(c, _cycleLengthController)) return [10, 90];
+    if (identical(c, _periodLengthController)) return [0, 15];
     if (identical(c, _prlController)) return [0, 1000];
     if (identical(c, _vitD3Controller)) return [0, 200];
     if (identical(c, _prgController)) return [0, 1000];
@@ -1381,7 +1382,7 @@ class _PcosScreenState extends State<PcosScreen> {
         weightKg: double.parse(_weightController.text.trim()),
         heightCm: double.parse(_heightController.text.trim()),
         cycleRegularity: _cycleRegularity,
-        cycleLengthDays: double.parse(_cycleLengthController.text.trim()),
+        cycleLengthDays: double.parse(_periodLengthController.text.trim()),
         prl: double.parse(_prlController.text.trim()),
         vitD3: double.parse(_vitD3Controller.text.trim()),
         prg: double.parse(_prgController.text.trim()),
@@ -1472,7 +1473,6 @@ class _PcosScreenState extends State<PcosScreen> {
       final age = int.tryParse(_ageController.text.trim());
       final weight = double.tryParse(_weightController.text.trim());
       final height = double.tryParse(_heightController.text.trim());
-      final cycleLen = int.tryParse(_cycleLengthController.text.trim());
 
       return p.copyWith(
         pcosHistory: updatedHistory,
@@ -1483,7 +1483,6 @@ class _PcosScreenState extends State<PcosScreen> {
         ),
         reproductiveHistory: p.reproductiveHistory.copyWith(
           cycleRegularity: _cycleRegularity,
-          cycleLengthDays: cycleLen,
         ),
         lifestyle: p.lifestyle.copyWith(
           regularExercise: _regularExercise,

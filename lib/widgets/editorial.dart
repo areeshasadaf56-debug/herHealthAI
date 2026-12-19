@@ -2,7 +2,6 @@ import 'package:flutter/material.dart' hide Text;
 
 import '../l10n/app_text.dart';
 import '../theme/app_theme.dart';
-import 'brand_art.dart';
 
 /// Shared building blocks for the mockup screens: soft paper cards,
 /// "Title ... See more ->" section headers, chevron list rows and the
@@ -178,105 +177,6 @@ class ChevronRow extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-/// The illustrated intro from the PCOS / Endometriosis mockups: a big
-/// serif headline ("Understand. Manage. Thrive."), a short explainer
-/// and an illustration sitting in a soft lilac arch.
-class IllustratedHero extends StatelessWidget {
-  final String headline;
-  final String body;
-  final String imageAsset;
-
-  /// true: illustration beside the text (Endometriosis ribbon).
-  /// false: illustration below the text (PCOS uterus).
-  final bool imageBeside;
-  final Widget? action;
-
-  const IllustratedHero({
-    super.key,
-    required this.headline,
-    required this.body,
-    required this.imageAsset,
-    this.imageBeside = false,
-    this.action,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          headline,
-          style: AppTextStyles.serif(
-            size: 30,
-            weight: FontWeight.w600,
-          ).copyWith(height: 1.15),
-        ),
-        const SizedBox(height: 14),
-        Text(
-          body,
-          style: AppTextStyles.sans(
-            size: 13,
-            color: AppColors.textSecondary,
-          ).copyWith(height: 1.55),
-        ),
-        if (action != null) ...[const SizedBox(height: 22), action!],
-      ],
-    );
-
-    final image = ClipRRect(
-      borderRadius: BorderRadius.circular(24),
-      child: ShaderMask(
-        blendMode: BlendMode.dstIn,
-        shaderCallback: (r) => const RadialGradient(
-          radius: 0.75,
-          colors: [Colors.white, Colors.white, Colors.transparent],
-          stops: [0, 0.7, 1],
-        ).createShader(r),
-        child: brandImage(imageAsset),
-      ),
-    );
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(20, 22, 16, 22),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(28),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            AppColors.paper.withValues(alpha: 0.65),
-            AppColors.blushPink.withValues(alpha: 0.85),
-          ],
-        ),
-      ),
-      child: imageBeside
-          ? Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(flex: 3, child: text),
-                const SizedBox(width: 8),
-                Expanded(flex: 2, child: image),
-              ],
-            )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                text,
-                const SizedBox(height: 18),
-                Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 300),
-                    child: image,
-                  ),
-                ),
-              ],
-            ),
     );
   }
 }

@@ -12,8 +12,7 @@ import 'package:wellness_saheli/services/pcos_api_service.dart';
 import 'package:wellness_saheli/theme/app_theme.dart';
 
 /// FR-21 / AC-22: a successful PCOS detection must write the form inputs
-/// back to the profile (age, weight, height, cycle regularity, cycle
-/// length), not just keep the result in widget state. Before the fix the
+/// back to the profile (age, weight, height, cycle regularity), not just keep the result in widget state. Before the fix the
 /// Diary's Profile tab stayed "Not set" no matter how many checks ran.
 class _OfflineProfileClient extends http.BaseClient {
   @override
@@ -84,13 +83,13 @@ void main() {
     await tester.pumpAndSettle();
 
     // Fill every required numeric field, in form order: age, weight,
-    // height, cycle length, PRL, Vit D3, PRG, RBS, systolic, diastolic,
+    // height, period length, PRL, Vit D3, PRG, RBS, systolic, diastolic,
     // follicle L, follicle R, average size L, average size R, endometrium.
     const values = [
       '24',
       '58',
       '162',
-      '30',
+      '5',
       '18.5',
       '32',
       '1.2',
@@ -138,7 +137,9 @@ void main() {
     expect(saved.demographics.weightKg, 58);
     expect(saved.demographics.heightCm, 162);
     expect(saved.reproductiveHistory.cycleRegularity, 'Irregular');
-    expect(saved.reproductiveHistory.cycleLengthDays, 30);
+    // The form asks for period length (days of bleeding), which is not
+    // the profile's cycle length, so it must not overwrite it.
+    expect(saved.reproductiveHistory.cycleLengthDays, isNull);
     expect(saved.pcosHistory, hasLength(1));
     expect(saved.pcosHistory.single.prediction, 'PCOS');
   });
