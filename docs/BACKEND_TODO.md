@@ -23,6 +23,7 @@ changes here need an owner/backend decision and are recorded as gaps.
 | `GET /profile/<user_id>` | Fetch the account's whole profile document |
 | `PUT /profile/<user_id>` | Newest-wins whole-document upload (client caps payloads at 250 KB, see `OPEN_QUESTIONS.md` §1) |
 | `DELETE /profile/<user_id>` | **Wired from task 4.3** ("Delete my data from the server") — the backend already implements it with an owner check (`health_profile_api.py`) |
+| `GET /cycle`, `PUT /cycle` | Period dates and cycle settings (`lib/services/cycle_sync.dart`). `PUT` combines the phone's copy with the stored one, newest change to each date wins, and returns the result. Deleted together with the profile |
 
 The document includes: demographics, lifestyle, reproductive history,
 PCOS + eligibility history, mental-health flags, AI conversation log,

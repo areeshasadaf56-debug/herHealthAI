@@ -8,7 +8,7 @@
 | Browser test cases | 28 | 27 | 1 | 96.4% | 3.6% |
 | **Total** | **732** | **731** | **1** | **99.9%** | **0.1%** |
 
-Pass % = passed / executed x 100. The one failure is TC-E26 (BUG-A23, open).
+Pass % = passed / executed x 100. The one failure is TC-E26 (BUG-A23). It was fixed and passed after the audit; see Final_SQA_Report.md.
 
 ## Test cycles
 | Cycle | Code | App tests | Server tests |
