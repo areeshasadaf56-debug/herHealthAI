@@ -25,6 +25,8 @@ library;
 
 import 'package:flutter/foundation.dart';
 
+import '../config/disclosures.dart';
+
 // ---------------------------------------------------------------------------
 // Tolerant parsing helpers (review task 1.6).
 //
@@ -283,21 +285,36 @@ class PrivacySettings {
   /// recorded; the Home screen keeps asking until it is.
   final DateTime? consentAcceptedAt;
 
+  /// Which edition of the notice she accepted ([kConsentVersion]).
+  /// 0 = accepted before editions were recorded.
+  final int consentVersion;
+
+  /// Whether she has accepted the notice as it reads today.
+  bool get hasCurrentConsent =>
+      consentAcceptedAt != null && consentVersion >= kConsentVersion;
+
   const PrivacySettings({
     this.aiMemoryEnabled = true,
     this.aiCanAccessDiary = false,
     this.consentAcceptedAt,
+    this.consentVersion = 0,
   });
+
+  /// Records that she accepted the current notice.
+  PrivacySettings withConsent(DateTime at) =>
+      copyWith(consentAcceptedAt: at, consentVersion: kConsentVersion);
 
   PrivacySettings copyWith({
     bool? aiMemoryEnabled,
     bool? aiCanAccessDiary,
     DateTime? consentAcceptedAt,
+    int? consentVersion,
   }) {
     return PrivacySettings(
       aiMemoryEnabled: aiMemoryEnabled ?? this.aiMemoryEnabled,
       aiCanAccessDiary: aiCanAccessDiary ?? this.aiCanAccessDiary,
       consentAcceptedAt: consentAcceptedAt ?? this.consentAcceptedAt,
+      consentVersion: consentVersion ?? this.consentVersion,
     );
   }
 
@@ -307,6 +324,7 @@ class PrivacySettings {
     // Always written (even when null) so an accepted-then-cleared
     // consent round-trips as "not accepted", not as "absent field".
     'consent_accepted_at': consentAcceptedAt?.toIso8601String(),
+    'consent_version': consentVersion,
   };
 
   factory PrivacySettings.fromJson(Map<String, dynamic> json) {
@@ -315,6 +333,7 @@ class PrivacySettings {
       aiCanAccessDiary: _asBool(json['ai_can_access_diary']) ?? false,
       // Tolerant: absent or unparsable just means "not recorded yet".
       consentAcceptedAt: _asDateTime(json['consent_accepted_at']),
+      consentVersion: _asInt(json['consent_version']) ?? 0,
     );
   }
 }

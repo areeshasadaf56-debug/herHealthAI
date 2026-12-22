@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/cycle_data.dart';
@@ -9,6 +9,7 @@ import '../models/daily_log.dart';
 import '../config/api_config.dart';
 import '../services/api_error.dart';
 import '../services/auth_session.dart';
+import '../services/cycle_sync.dart';
 import '../services/health_profile_service.dart';
 
 class CycleProvider extends ChangeNotifier {
@@ -117,7 +118,15 @@ class CycleProvider extends ChangeNotifier {
       (_tokenExpiresAt == null || _tokenExpiresAt!.isAfter(DateTime.now()));
 
   CycleProvider() {
+    HealthProfileService().profileUpdated.addListener(_onProfileUpdated);
     _loadData();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    HealthProfileService().profileUpdated.removeListener(_onProfileUpdated);
+    super.dispose();
   }
 
   String _keyFor(DateTime date) {
@@ -154,6 +163,7 @@ class CycleProvider extends ChangeNotifier {
     'remindersEnabled',
     'userName',
     'periodStarts',
+    'cycleSync',
   ];
 
   static const String _legacyMigratedMarker = 'cycleLegacyMigratedBy';
@@ -203,6 +213,7 @@ class CycleProvider extends ChangeNotifier {
     await copyInt('periodDuration');
     await copyString('dailyLogs');
     await copyString('periodStarts');
+    await copyString('cycleSync');
     await copyBool('remindersEnabled');
     await copyString('userName');
     if (copied) {
@@ -240,6 +251,7 @@ class CycleProvider extends ChangeNotifier {
     _remindersEnabled = prefs.getBool(_scopedKey('remindersEnabled')) ?? true;
     _periodStarts = _decodeStarts(prefs.getString(_scopedKey('periodStarts')));
     _seedPeriodStarts();
+    _loadRecord(prefs.getString(_scopedKey('cycleSync')));
     _repairFutureStart();
   }
 
@@ -312,7 +324,175 @@ class CycleProvider extends ChangeNotifier {
     _savePeriodStarts();
   }
 
+  // ---- Period dates on the server --------------------------------------
+
+  /// When each date and setting was last changed; see cycle_sync.dart.
+  CycleRecord _record = CycleRecord();
+
+  /// Whose [_record] it is. While someone signs in, the previous person's
+  /// is still loaded for a moment and must not be sent.
+  String? _recordUserId;
+
+  Future<void>? _syncing;
+  bool _syncAgain = false;
+  bool _syncPaused = false;
+  bool _disposed = false;
+
+  /// The account known to have accepted the current data notice.
+  String? _consentedUserId;
+
+  /// Compares the app's current dates and settings with the record.
+  bool _noteChanges(DateTime? now) => _record.note(
+    marked: _periodStarts.map(_keyFor).toSet(),
+    cycleLength: _cycleData.cycleLength
+        .clamp(_minCycleLength, _maxCycleLength)
+        .toInt(),
+    periodLength: _cycleData.periodDuration
+        .clamp(_minPeriodDuration, _maxPeriodDuration)
+        .toInt(),
+    now: now,
+  );
+
+  void _loadRecord(String? raw) {
+    _record = CycleRecord.decode(raw);
+    _recordUserId = _userId;
+    if (_noteChanges(null)) _saveRecord();
+  }
+
+  Future<void> _saveRecord() async {
+    // Read both now: she may sign out while the storage opens.
+    final key = _scopedKey('cycleSync');
+    final value = _record.encode();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(key, value);
+  }
+
+  /// Called on every save of the period dates or cycle settings.
+  void _trackChanges() {
+    if (!_noteChanges(DateTime.now())) return;
+    _saveRecord();
+    unawaited(syncPeriodDates());
+  }
+
+  void _onProfileUpdated() {
+    final profile = HealthProfileService().profileUpdated.value;
+    if (profile == null || profile.userId != _userId) return;
+    if (_consentedUserId == _userId) return;
+    // She has just accepted the notice, here or on another phone.
+    if (profile.privacySettings.hasCurrentConsent) {
+      unawaited(syncPeriodDates());
+    }
+  }
+
+  /// Sends new changes to her account and picks up those made on another
+  /// phone. Does nothing while signed out, and nothing is sent before she
+  /// has accepted the notice that says period dates are uploaded. Never
+  /// throws: if the server can't be reached, everything stays on the phone
+  /// and is sent at the next change or the next time the app opens.
+  Future<void> syncPeriodDates() {
+    final running = _syncing;
+    if (running != null) {
+      _syncAgain = true;
+      return running;
+    }
+    // Braces matter: the callback must not return a future to wait for.
+    return _syncing = _runSync().whenComplete(() {
+      _syncing = null;
+    });
+  }
+
+  Future<void> _runSync() async {
+    do {
+      _syncAgain = false;
+      try {
+        await _syncOnce();
+      } catch (e) {
+        debugPrint('Period date sync error: $e');
+      }
+    } while (_syncAgain);
+  }
+
+  Future<void> _syncOnce() async {
+    final userId = _userId;
+    bool stillHere() =>
+        !_disposed &&
+        !_syncPaused &&
+        _userId == userId &&
+        _recordUserId == userId &&
+        AuthSession.isValid &&
+        AuthSession.userId == userId;
+    if (!_isLoaded || userId == null || userId.isEmpty || !stillHere()) return;
+
+    if (_consentedUserId != userId) {
+      final profile = await HealthProfileService().loadProfile();
+      if (!stillHere() || profile.userId != userId) return;
+      if (!profile.privacySettings.hasCurrentConsent) return;
+      _consentedUserId = userId;
+    }
+
+    final sent = _record.copy();
+    final remote = await CycleSyncApi.exchange(sent);
+    if (remote == null || !stillHere()) return;
+    _applyRemote(remote, sent);
+  }
+
+  void _applyRemote(CycleRecord remote, CycleRecord sent) {
+    final now = DateTime.now();
+    final before = _record.marked;
+    final changedMeanwhile = _record.encode() != sent.encode();
+    _record.adopt(remote, sent, _keyFor(now));
+    _record.dirty = changedMeanwhile;
+    _record.dropDoubles(
+      _record.marked.difference(before),
+      _sameCycleWindow,
+      now,
+    );
+    final marked = _record.marked;
+    final datesChanged = !setEquals(marked, before);
+    final length = _record.cycleLength?.value ?? _cycleData.cycleLength;
+    final duration = _record.periodLength?.value ?? _cycleData.periodDuration;
+    final settingsChanged =
+        length != _cycleData.cycleLength ||
+        duration != _cycleData.periodDuration;
+    _saveRecord();
+    if (_record.dirty) _syncAgain = true;
+    if (!datesChanged && !settingsChanged) return;
+
+    _cycleData.cycleLength = length;
+    _cycleData.periodDuration = duration;
+    if (datesChanged) {
+      for (final day in before.difference(marked)) {
+        _dailyLogs[day]?.isPeriodDay = false;
+      }
+      _periodStarts = marked.map(DateTime.parse).toList()..sort();
+      _savePeriodStarts();
+      _saveDailyLogs();
+      _useLatestStart();
+      // A length set on any phone is kept; without one, learn it from the
+      // combined dates.
+      if (_record.cycleLength == null) _applyLearnedLength();
+    } else {
+      _saveCycleData();
+    }
+    notifyListeners();
+  }
+
+  /// Before "delete my data" or "delete my account": stops syncing and
+  /// waits for a running upload, which could otherwise arrive after the
+  /// delete and put the dates back. [logout] ends the pause.
+  Future<void> pausePeriodSync() async {
+    _syncPaused = true;
+    await _syncing;
+  }
+
+  /// The delete didn't go through, so carry on as before.
+  void resumePeriodSync() {
+    _syncPaused = false;
+    unawaited(syncPeriodDates());
+  }
+
   Future<void> _savePeriodStarts() async {
+    _trackChanges();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
       _scopedKey('periodStarts'),
@@ -438,10 +618,12 @@ class CycleProvider extends ChangeNotifier {
     _userName = prefs.getString(keyFor('userName')) ?? '';
     _periodStarts = _decodeStarts(prefs.getString(keyFor('periodStarts')));
     _seedPeriodStarts();
+    _loadRecord(prefs.getString(keyFor('cycleSync')));
     _repairFutureStart();
 
     _isLoaded = true;
     notifyListeners();
+    unawaited(syncPeriodDates());
   }
 
   void toggleReminders(bool value) async {
@@ -502,6 +684,7 @@ class CycleProvider extends ChangeNotifier {
     // account's -- make sure the UI hears about that too, not just the
     // initial identity flip notified at the top.
     notifyListeners();
+    unawaited(syncPeriodDates());
   }
 
   String _normalizeEmail(String email) => email.trim().toLowerCase();
@@ -825,6 +1008,7 @@ class CycleProvider extends ChangeNotifier {
       _selectedPeriodDate = null;
       _dailyLogs = {};
       _periodStarts = [];
+      _record = CycleRecord();
       _remindersEnabled = true;
       _userName = '';
       HealthProfileService().discardCachedProfile();
@@ -836,6 +1020,8 @@ class CycleProvider extends ChangeNotifier {
     // Single source of truth: AuthSession wipes its memory mirror AND
     // the encrypted store (plus legacy plain-text copies).
     await AuthSession.clear();
+    _syncPaused = false;
+    _consentedUserId = null;
 
     if (tokenToInvalidate != null) {
       try {
@@ -861,6 +1047,7 @@ class CycleProvider extends ChangeNotifier {
   }
 
   Future<void> _saveCycleData() async {
+    _trackChanges();
     final prefs = await SharedPreferences.getInstance();
     // Scoped per account (falls back to the bare key when signed out),
     // so a second account signing in never reads the first one's dates.

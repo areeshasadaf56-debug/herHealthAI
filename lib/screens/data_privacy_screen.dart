@@ -134,17 +134,19 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
       title: 'Delete my data from the server?',
       body:
           'This permanently deletes the server copy of your health '
-          'profile — including your diary entries, AI conversation '
-          'history, PCOS and eligibility check results, and the profile '
-          'details you\'ve entered. The app\'s local data is removed too, '
-          'and you\'ll be signed out. Your account itself stays '
-          'registered. This can\'t be undone.',
+          'profile — including your period dates, diary entries, AI '
+          'conversation history, PCOS and eligibility check results, and '
+          'the profile details you\'ve entered. The app\'s local data is '
+          'removed too, and you\'ll be signed out. Your account itself '
+          'stays registered. This can\'t be undone.',
       confirmLabel: 'Delete my data',
     );
     if (confirmed != true || !mounted) return;
     setState(() => _deletingServerData = true);
     try {
+      await provider.pausePeriodSync();
       final error = await _service.deleteServerProfile();
+      if (error != null) provider.resumePeriodSync();
       if (!mounted) return;
       if (error != null) {
         setState(() => _deletingServerData = false);
@@ -183,17 +185,19 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
       title: 'Delete my account?',
       body:
           'This permanently deletes your account and everything stored on '
-          'the Wellness Saheli server: your profile, diary entries, AI '
-          'conversation history, PCOS and eligibility check results, and '
-          'your login details. Your data on this device is removed too and '
-          'you\'ll be signed out. This can\'t be undone.',
+          'the Wellness Saheli server: your profile, period dates, diary '
+          'entries, AI conversation history, PCOS and eligibility check '
+          'results, and your login details. Your data on this device is '
+          'removed too and you\'ll be signed out. This can\'t be undone.',
       confirmLabel: 'Delete my account',
       slide: true,
     );
     if (confirmed != true || !mounted) return;
     setState(() => _deletingAccount = true);
     try {
+      await provider.pausePeriodSync();
       final error = await _service.deleteAccount();
+      if (error != null) provider.resumePeriodSync();
       if (!mounted) return;
       if (error != null) {
         setState(() => _deletingAccount = false);
@@ -309,10 +313,10 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        'Your daily period, symptom, and mood logs stay on '
-                        'this device. Some other data — like your profile '
-                        'and AI conversations — syncs to the Wellness '
-                        'Saheli server when you\'re signed in, and check-in '
+                        'The symptoms, moods and flow you log each day stay '
+                        'on this device. Your period dates, profile and AI '
+                        'conversations are saved on the Wellness Saheli '
+                        'server when you\'re signed in, and check-in '
                         'messages are processed by $kAiProviderName. '
                         'Exactly what goes where is described below.',
                         style: AppTextStyles.sans(
@@ -327,8 +331,8 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
               const SizedBox(height: 24),
               _section(
                 'What Stays on This Device',
-                'Your daily logs — period dates, symptoms, moods, and '
-                    'reminder preferences — are saved only in the app\'s own '
+                'Your daily logs — symptoms, moods, flow, and reminder '
+                    'preferences — are saved only in the app\'s own '
                     'storage on your phone, the same way notes or offline '
                     'apps keep data on your device. They are not uploaded '
                     'anywhere.',
@@ -337,7 +341,9 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
                 'What Syncs to the Server',
                 'When you\'re signed in, the app keeps a private copy of '
                     'your health profile on the Wellness Saheli server so '
-                    'your data follows you across devices. That copy '
+                    'your data follows you across devices. Your period '
+                    'dates, cycle length and period length are saved there '
+                    'too, once you have accepted the data notice. The copy '
                     'includes: the profile details you enter (name, age, '
                     'demographics), lifestyle and contraception history, '
                     'cycle settings, your PCOS check results, your '

@@ -143,9 +143,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
       try {
         await HealthProfileService().updateProfile(
           (p) => p.copyWith(
-            privacySettings: p.privacySettings.copyWith(
-              consentAcceptedAt: DateTime.now(),
-            ),
+            privacySettings: p.privacySettings.withConsent(DateTime.now()),
           ),
         );
       } catch (e) {
