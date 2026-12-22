@@ -56,7 +56,7 @@ The owner chose to store period dates on the server, so BUG-A23 is now fixed: 44
 | Not tested on real phones | Medium | Try the test build on one Android phone and one iPhone |
 | Symptoms, moods and flow are lost if the phone is lost | Medium | They stay on the phone by design; decide whether to store them too |
 | Editing the diary or profile on two phones at once can overwrite changes (period dates are combined safely) | Medium | Combine diary entries the same way |
-| Health data is not encrypted in storage | Medium | See Security_Audit.md |
+| Health data on the server is encrypted only once its key is set | Medium | See Security_Audit.md |
 | Free hosting: one worker, little space, no monitoring | Medium | Move to paid hosting before real use |
 | Chat depends on one outside AI company | Medium | Have a plan for outages |
 | Very large histories (over 250 KB) stop syncing | Low | Archive old entries later |

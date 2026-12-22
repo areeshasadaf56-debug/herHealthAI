@@ -30,8 +30,7 @@ All checks ran on test copies. The live server and other people's systems were n
 ## Still open
 | Risk | Level | Advice |
 |---|---|---|
-| Health data is not encrypted in the app's storage or in the server database | Medium | Plan encryption before wide release |
+| Health data in the server database is encrypted only once `HEALTH_DATA_KEY` is set on the server | Medium | Set it (server repository, docs/ENCRYPTION.md) and check that the server's address shows `"health_data_encryption": "on"`. On the phone it is always encrypted (health_store_test.dart) |
 | Passwords can be as short as 6 characters | Low | Raise to 8 or more |
 | App lock lets the user in if the phone's secure storage is unavailable | Low | Decide whether to block instead |
-| An Android release built without the signing key silently uses a test key | Medium | Set up the signing key before publishing |
 | Guess limits are kept in memory and reset when the server restarts | Low | Acceptable for a pilot |
