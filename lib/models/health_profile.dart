@@ -597,6 +597,26 @@ class ContraceptionLogEntry {
 /// "your estimated likelihood has gone from 40% to 65% over 3
 /// months" -- a much more useful signal than a single snapshot).
 /// ---------------------------------------------------------------
+/// How a PCOS estimate is worded everywhere it is shown: the result card,
+/// the diary, the doctor report and the visit notes. The server also sends
+/// a yes/no "prediction", but "No PCOS Detected" next to 38% would read as
+/// an all-clear, so it is stored and never shown.
+enum PcosBand {
+  lower('Lower likelihood'),
+  uncertain('Uncertain — needs clinical review'),
+  higher('Higher likelihood');
+
+  final String label;
+  const PcosBand(this.label);
+
+  /// [probability] is 0..1.
+  factory PcosBand.of(double probability) {
+    if (probability >= 0.6) return higher;
+    if (probability >= 0.3) return uncertain;
+    return lower;
+  }
+}
+
 class PcosCheckResult {
   final DateTime date;
   final String prediction; // 'PCOS Detected' / 'No PCOS Detected'

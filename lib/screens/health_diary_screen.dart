@@ -159,17 +159,19 @@ class _HealthDiaryScreenState extends State<HealthDiaryScreen> {
 
     for (var i = 0; i < p.pcosHistory.length; i++) {
       final r = p.pcosHistory[i];
-      final positive =
-          r.prediction.toLowerCase().contains('detected') &&
-          !r.prediction.toLowerCase().contains('no pcos');
+      final band = PcosBand.of(r.pcosProbability);
       entries.add(
         _TimelineEntry(
           date: r.date,
           kind: _EntryKind.pcos,
-          title: 'PCOS Check — ${r.prediction}',
+          title: 'PCOS Check — ${band.label}',
           subtitle:
               'Likelihood: ${(r.pcosProbability * 100).clamp(0, 100).toStringAsFixed(1)}%',
-          color: positive ? AppColors.periodRed : AppColors.ovulationTeal,
+          color: switch (band) {
+            PcosBand.higher => AppColors.periodRed,
+            PcosBand.uncertain => AppColors.moodYellow,
+            PcosBand.lower => AppColors.ovulationTeal,
+          },
           emoji: '🧪',
           listIndex: i,
         ),

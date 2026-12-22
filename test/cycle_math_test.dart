@@ -102,21 +102,21 @@ void main() {
       cycleLength: 28,
     );
 
-    test('ovulationDay is mid-cycle, floored', () {
+    test('ovulationDay is 14 days before the next period', () {
       expect(data.ovulationDay, 14);
       expect(
         CycleData(
           lastPeriodStart: DateTime(2026, 1, 1),
           cycleLength: 21,
         ).ovulationDay,
-        10,
+        7,
       );
       expect(
         CycleData(
           lastPeriodStart: DateTime(2026, 1, 1),
           cycleLength: 35,
         ).ovulationDay,
-        17,
+        21,
       );
     });
 

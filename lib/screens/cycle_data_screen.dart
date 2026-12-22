@@ -237,6 +237,8 @@ class _CycleDataScreenState extends State<CycleDataScreen> {
           ),
           _stepperButton(
             icon: Icons.remove,
+            action: 'Decrease',
+            what: label,
             onTap: value > min ? () => onChanged(value - 1) : null,
           ),
           SizedBox(
@@ -253,6 +255,8 @@ class _CycleDataScreenState extends State<CycleDataScreen> {
           ),
           _stepperButton(
             icon: Icons.add,
+            action: 'Increase',
+            what: label,
             onTap: value < max ? () => onChanged(value + 1) : null,
           ),
         ],
@@ -262,24 +266,31 @@ class _CycleDataScreenState extends State<CycleDataScreen> {
 
   Widget _stepperButton({
     required IconData icon,
+    required String action,
+    required String what,
     required VoidCallback? onTap,
   }) {
     final enabled = onTap != null;
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 32,
-        height: 32,
-        decoration: BoxDecoration(
-          color: enabled
-              ? AppColors.primary.withValues(alpha: 0.15)
-              : AppColors.cardBorder.withValues(alpha: 0.3),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Icon(
-          icon,
-          size: 16,
-          color: enabled ? AppColors.primary : AppColors.textSecondary,
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: '${tr(action)}: ${tr(what)}',
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          width: 32,
+          height: 32,
+          decoration: BoxDecoration(
+            color: enabled
+                ? AppColors.primary.withValues(alpha: 0.15)
+                : AppColors.cardBorder.withValues(alpha: 0.3),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(
+            icon,
+            size: 16,
+            color: enabled ? AppColors.primary : AppColors.textSecondary,
+          ),
         ),
       ),
     );

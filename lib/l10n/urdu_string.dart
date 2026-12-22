@@ -1068,7 +1068,7 @@ final List<(RegExp, String Function(Match))> _patterns = [
   (
     RegExp(r"^Last time you mentioned feeling (.+) -- how's that now\?$"),
     (m) =>
-        'پچھلی بار آپ نے ${translate(m[1]!)} محسوس کرنے کا ذکر کیا تھا — '
+        'پچھلی بار آپ نے ${translate(m[1]![0].toUpperCase() + m[1]!.substring(1))} محسوس کرنے کا ذکر کیا تھا — '
         'اب کیسا محسوس ہو رہا ہے؟',
   ),
 ];

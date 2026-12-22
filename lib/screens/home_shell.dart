@@ -234,6 +234,7 @@ class _HomeShellState extends State<HomeShell> with TickerProviderStateMixin {
         child: Scaffold(
           backgroundColor: Colors.transparent,
           body: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _SideNav(
                 items: _navItems,

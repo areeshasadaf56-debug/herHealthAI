@@ -45,6 +45,7 @@ class _CycleReportScreenState extends State<CycleReportScreen> {
     name: cycle.userName,
     cycle: cycle.cycleData,
     logs: cycle.dailyLogs,
+    periodStarts: cycle.periodStarts,
     profile: _profile,
     months: _months,
     includeDiary: _includeDiary,

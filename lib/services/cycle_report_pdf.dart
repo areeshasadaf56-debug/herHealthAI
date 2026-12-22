@@ -4,6 +4,7 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import '../models/health_profile.dart';
 import '../utils/app_dates.dart';
 import 'cycle_report.dart';
 
@@ -291,7 +292,7 @@ Future<Uint8List> buildCycleReportPdf(CycleReportData data) async {
           heading('PCOS screening in the app'),
           pw.Text(
             '${formatShortDate(data.latestPcosCheck!.date)}: '
-            '${data.latestPcosCheck!.prediction} '
+            '${PcosBand.of(data.latestPcosCheck!.pcosProbability).label} '
             '(model probability '
             '${(data.latestPcosCheck!.pcosProbability * 100).round()}%). '
             'This is a screening estimate, not a diagnosis.',

@@ -14,6 +14,7 @@ import '../providers/cycle_provider.dart';
 import '../services/health_profile_service.dart';
 import '../services/ai_service.dart';
 import '../services/chat_nav_hints.dart';
+import '../services/chat_profile_context.dart';
 import '../services/chat_profile_updates.dart';
 import '../services/safety_filter.dart';
 import '../services/support_resources.dart';
@@ -102,7 +103,9 @@ class _AiCheckinScreenState extends State<AiCheckinScreen> {
 
   // --- Voice input (speech-to-text) ---
   final stt.SpeechToText _speech = stt.SpeechToText();
-  bool _speechAvailable = false;
+
+  /// Null until the mic is first tapped.
+  bool? _speechAvailable;
   bool _listening = false;
 
   // --- File/image attachment ---
@@ -120,7 +123,6 @@ class _AiCheckinScreenState extends State<AiCheckinScreen> {
   void initState() {
     super.initState();
     _loadInitialState();
-    _initSpeech();
     // Live profile updates: a diary entry saved in the Health Diary or
     // a privacy toggle flipped in Data & Privacy reaches this tab (even
     // while it's parked behind the shell's IndexedStack) through the
@@ -150,11 +152,23 @@ class _AiCheckinScreenState extends State<AiCheckinScreen> {
     super.dispose();
   }
 
-  /// Sets up the 2speech recognizer. On Flutter web this uses the
-  /// browser's built-in Web Speech API -- it works in Chrome/Edge but
-  /// isn't supported in every browser, hence the availability check.
+  /// Sets up the speech recognizer, the first time the mic is tapped:
+  /// setting it up asks for the microphone, and this screen is built as
+  /// soon as the app opens. On Flutter web this uses the browser's
+  /// built-in Web Speech API -- it works in Chrome/Edge but isn't
+  /// supported in every browser, hence the availability check.
   Future<void> _initSpeech() async {
-    final available = await _speech.initialize(
+    var available = false;
+    try {
+      available = await _startSpeechEngine();
+    } catch (e) {
+      debugPrint('speech setup failed: $e');
+    }
+    if (mounted) setState(() => _speechAvailable = available);
+  }
+
+  Future<bool> _startSpeechEngine() {
+    return _speech.initialize(
       onError: (err) {
         if (!mounted) return;
         setState(() {
@@ -169,11 +183,12 @@ class _AiCheckinScreenState extends State<AiCheckinScreen> {
         }
       },
     );
-    if (mounted) setState(() => _speechAvailable = available);
   }
 
   Future<void> _toggleListening() async {
-    if (!_speechAvailable) {
+    if (_speechAvailable != true) await _initSpeech();
+    if (!mounted) return;
+    if (_speechAvailable != true) {
       setState(
         () => _errorText =
             'Voice input isn\'t available in this browser. Try Chrome or Edge.',
@@ -183,7 +198,7 @@ class _AiCheckinScreenState extends State<AiCheckinScreen> {
 
     if (_listening) {
       await _speech.stop();
-      setState(() => _listening = false);
+      if (mounted) setState(() => _listening = false);
       return;
     }
 
@@ -194,6 +209,7 @@ class _AiCheckinScreenState extends State<AiCheckinScreen> {
 
     await _speech.listen(
       onResult: (result) {
+        if (!mounted) return;
         setState(() {
           // Live-update the text field as words are recognized; final
           // punctuation/casing cleanup is left to the user before send.
@@ -233,7 +249,7 @@ class _AiCheckinScreenState extends State<AiCheckinScreen> {
         ],
         withData: true, // needed on web to get raw bytes
       );
-      if (result == null || result.files.isEmpty) return;
+      if (!mounted || result == null || result.files.isEmpty) return;
       final file = result.files.first;
       if (file.bytes == null) {
         setState(() => _errorText = 'Could not read that file. Try again.');
@@ -254,6 +270,11 @@ class _AiCheckinScreenState extends State<AiCheckinScreen> {
         _pendingAttachment = file;
         _errorText = null;
       });
+    } catch (e) {
+      debugPrint('attachment picker failed: $e');
+      if (mounted) {
+        setState(() => _errorText = 'Could not read that file. Try again.');
+      }
     } finally {
       if (mounted) setState(() => _pickingFile = false);
     }
@@ -556,7 +577,7 @@ class _AiCheckinScreenState extends State<AiCheckinScreen> {
         ? rawHistory
         : rawHistory.map(_withoutCrisisBoilerplate).toList();
 
-    final profileContext = _buildProfileContext();
+    final profileContext = chatProfileContext(_profile!);
 
     // If there's no typed text but there is an attachment, still show
     // something sensible in the chat bubble.
@@ -700,57 +721,6 @@ class _AiCheckinScreenState extends State<AiCheckinScreen> {
     } catch (e) {
       debugPrint('profile update undo failed: $e');
     }
-  }
-
-  Map<String, dynamic> _buildProfileContext() {
-    final p = _profile!;
-    final cycle = context.read<CycleProvider>().cycleData;
-
-    final ctx = <String, dynamic>{
-      'demographics': {
-        'age_yrs': p.demographics.ageYrs,
-        'marital_status': p.demographics.maritalStatus,
-      },
-      'lifestyle': p.lifestyle.toJson(),
-      'mental_health': p.mentalHealth.toJson(),
-      'reproductive_history': {
-        'cycle_regularity': p.reproductiveHistory.cycleRegularity,
-        'current_contraception_method':
-            p.reproductiveHistory.currentContraceptionMethod,
-      },
-      'pcos_history_count': p.pcosHistory.length,
-      'latest_pcos_result': p.pcosHistory.isNotEmpty
-          ? p.pcosHistory.last.prediction
-          : null,
-      'cycle': cycle.hasPeriodData
-          ? {
-              // Task 3.2: cycle context is omitted (empty map) while no
-              // period start is recorded -- no invented day numbers or
-              // phases go to the assistant.
-              'current_cycle_day': cycle.getCurrentCycleDay(),
-              'phase': cycle.getPhase(),
-              'days_until_next_period': cycle.daysUntilNextPeriod(),
-            }
-          : const <String, dynamic>{},
-    };
-
-    if (p.privacySettings.aiCanAccessDiary && p.diaryEntries.isNotEmpty) {
-      final recent = p.diaryEntries.length > 5
-          ? p.diaryEntries.sublist(p.diaryEntries.length - 5)
-          : p.diaryEntries;
-      ctx['recent_diary_entries'] = recent
-          .map(
-            (d) => {
-              'date': d.date.toIso8601String(),
-              'mood': d.mood,
-              'symptom_tags': d.symptomTags,
-              'text': d.text,
-            },
-          )
-          .toList();
-    }
-
-    return ctx;
   }
 
   void _scrollToBottom() {
@@ -1560,7 +1530,7 @@ class _AiCheckinScreenState extends State<AiCheckinScreen> {
               ),
               color: _listening ? _cClay : _cMuted,
               iconSize: 20,
-              tooltip: _speechAvailable
+              tooltip: _speechAvailable != false
                   ? (_listening ? tr('Stop recording') : tr('Voice message'))
                   : tr('Voice input not available in this browser'),
             ),
@@ -1715,76 +1685,80 @@ class _PrivacySheetState extends State<_PrivacySheet> {
               ),
             ),
             const SizedBox(height: 16),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('📖', style: TextStyle(fontSize: 16)),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'AI can read my diary',
-                        style: AppTextStyles.sans(
-                          size: 13,
-                          weight: FontWeight.w600,
+            MergeSemantics(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('📖', style: TextStyle(fontSize: 16)),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'AI can read my diary',
+                          style: AppTextStyles.sans(
+                            size: 13,
+                            weight: FontWeight.w600,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Off: Saheli won\'t reference your journal entries '
-                        'in replies.',
-                        style: AppTextStyles.sans(
-                          size: 11,
-                          color: AppColors.textSecondary,
-                        ).copyWith(height: 1.3),
-                      ),
-                    ],
+                        const SizedBox(height: 2),
+                        Text(
+                          'Off: Saheli won\'t reference your journal entries '
+                          'in replies.',
+                          style: AppTextStyles.sans(
+                            size: 11,
+                            color: AppColors.textSecondary,
+                          ).copyWith(height: 1.3),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                BouncySwitch(
-                  value: settings.aiCanAccessDiary,
-                  onChanged: (v) => _toggle(field: 'diary', value: v),
-                ),
-              ],
+                  const SizedBox(width: 8),
+                  BouncySwitch(
+                    value: settings.aiCanAccessDiary,
+                    onChanged: (v) => _toggle(field: 'diary', value: v),
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 12),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('🧠', style: TextStyle(fontSize: 16)),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'AI remembers past conversations',
-                        style: AppTextStyles.sans(
-                          size: 13,
-                          weight: FontWeight.w600,
+            MergeSemantics(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('🧠', style: TextStyle(fontSize: 16)),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'AI remembers past conversations',
+                          style: AppTextStyles.sans(
+                            size: 13,
+                            weight: FontWeight.w600,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Off: every message is sent with no chat history, '
-                        'even within this session.',
-                        style: AppTextStyles.sans(
-                          size: 11,
-                          color: AppColors.textSecondary,
-                        ).copyWith(height: 1.3),
-                      ),
-                    ],
+                        const SizedBox(height: 2),
+                        Text(
+                          'Off: every message is sent with no chat history, '
+                          'even within this session.',
+                          style: AppTextStyles.sans(
+                            size: 11,
+                            color: AppColors.textSecondary,
+                          ).copyWith(height: 1.3),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                BouncySwitch(
-                  value: settings.aiMemoryEnabled,
-                  onChanged: (v) => _toggle(field: 'memory', value: v),
-                ),
-              ],
+                  const SizedBox(width: 8),
+                  BouncySwitch(
+                    value: settings.aiMemoryEnabled,
+                    onChanged: (v) => _toggle(field: 'memory', value: v),
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 14),
             Text(

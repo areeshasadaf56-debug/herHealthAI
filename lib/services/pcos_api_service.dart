@@ -80,20 +80,18 @@ class PcosApiService {
     });
 
     http.Response response;
-    final client = _testClient;
+    final client = _testClient ?? http.Client();
 
     try {
-      response = await (client ?? http.Client())
+      response = await client
           .post(uri, headers: {'Content-Type': 'application/json'}, body: body)
           .timeout(const Duration(seconds: 30));
-      if (client == null) {
-        // The default client is per-call (top-level http.post would close
-        // it itself); close it here once the response is in hand.
-      }
     } catch (e) {
       // Network failure, timeout, anything else: one friendly sentence,
       // no exception dumps.
       throw Exception(ApiError.friendly(e));
+    } finally {
+      if (_testClient == null) client.close();
     }
 
     if (response.statusCode == 200) {
@@ -104,6 +102,16 @@ class PcosApiService {
         throw Exception(ApiError.friendly(e, orElse: ApiError.unreadable));
       }
     } else {
+      // 422 means a value was out of range; the server says which one.
+      if (response.statusCode == 422) {
+        Object? body;
+        try {
+          body = jsonDecode(response.body);
+        } catch (_) {}
+        if (body is Map && body['detail'] is String) {
+          throw Exception(body['detail']);
+        }
+      }
       // Show the status code (useful when reporting a problem) but never
       // the raw response body, which can be a whole HTML error page.
       throw Exception(

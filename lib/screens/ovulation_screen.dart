@@ -6,6 +6,7 @@ import '../providers/cycle_provider.dart';
 import '../utils/app_dates.dart';
 import '../widgets/editorial.dart';
 import '../widgets/cycle_overview.dart';
+import '../widgets/month_calendar.dart';
 import 'cycle_data_screen.dart';
 import 'ovulation_detail_screen.dart';
 import '../widgets/design_pack/cycle_widgets.dart';
@@ -31,6 +32,21 @@ class _OvulationScreenState extends State<OvulationScreen> {
       ctx,
       duration: const Duration(milliseconds: 450),
       curve: Curves.easeOutCubic,
+    );
+  }
+
+  /// The calendar from Home, where past period days can be marked too.
+  void _openCalendar() {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: AppColors.paper,
+      builder: (_) => const SafeArea(
+        child: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(20, 0, 20, 24),
+          child: MonthCalendar(),
+        ),
+      ),
     );
   }
 
@@ -128,7 +144,7 @@ class _OvulationScreenState extends State<OvulationScreen> {
             SectionHeader(
               title: 'Cycle Overview',
               actionLabel: 'View Calendar',
-              onAction: _openCycleData,
+              onAction: _openCalendar,
             ),
             const SizedBox(height: 12),
             const PopIn(index: 2, child: WeekStrip()),
@@ -379,15 +395,10 @@ class _OvulationScreenState extends State<OvulationScreen> {
     );
     final ovulationDateLabel = formatMonthDay(ovulationDate);
 
-    final fertileWindowDays = daysToOvulation.abs() <= 5
-        ? (5 - daysToOvulation.abs() + 1).clamp(1, 6)
-        : 6;
-    final fertileWindowValue = daysToOvulation.abs() <= 5
-        ? 'Active'
-        : '$fertileWindowDays';
-    final fertileWindowSub = daysToOvulation.abs() <= 5
-        ? 'Fertile now'
-        : 'days this cycle';
+    // The window is the five days before ovulation and the day itself.
+    final fertileNow = daysToOvulation >= 0 && daysToOvulation <= 5;
+    final fertileWindowValue = fertileNow ? 'Active' : '6';
+    final fertileWindowSub = fertileNow ? 'Fertile now' : 'days this cycle';
 
     return Row(
       children: [

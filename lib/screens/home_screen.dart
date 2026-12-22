@@ -172,7 +172,7 @@ class _HomeScreenState extends State<HomeScreen> {
               onTap: _openAiCheckin,
               currentPhase: cycle.currentPhase,
               currentCycleDay: cycle.currentCycleDay,
-              lastCheckIn: _profile?.mentalHealth.lastCheckIn,
+              lastCheckIn: _lastTalkedToSaheli,
               selfReportedStressLevel:
                   _profile?.mentalHealth.selfReportedStressLevel,
               latestDiaryMood:
@@ -367,6 +367,15 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// Contextual suggestions based on cycle phase or user data
   /// For now: show relevant suggestion cards
+  /// Her latest wellness check-in or chat message, whichever is newer.
+  DateTime? get _lastTalkedToSaheli {
+    final checkIn = _profile?.mentalHealth.lastCheckIn;
+    final lastChat = _profile?.conversationLog.lastOrNull?.timestamp;
+    if (checkIn == null) return lastChat;
+    if (lastChat == null) return checkIn;
+    return lastChat.isAfter(checkIn) ? lastChat : checkIn;
+  }
+
   Widget _buildContextualSuggestions(CycleProvider cycle) {
     // Example: Show different suggestions based on cycle phase
     final phase = cycle.currentPhase;
@@ -392,7 +401,9 @@ class _HomeScreenState extends State<HomeScreen> {
       suggestionColor = AppColors.primary;
     } else {
       suggestionTitle = 'Explore Your Cycle';
-      suggestionDesc = 'Learn more about your follicular phase';
+      suggestionDesc = phase == null
+          ? 'Learn how your cycle works'
+          : 'Learn more about your follicular phase';
       suggestionIcon = Icons.local_florist_outlined;
       suggestionColor = AppColors.primary;
     }

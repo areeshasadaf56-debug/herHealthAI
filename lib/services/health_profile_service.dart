@@ -83,6 +83,7 @@ class HealthProfileService {
     _nextPush = null;
     _pushDraining = false;
     _drainFuture = null;
+    _downloads.clear();
   }
 
   http.Client _newClient() {
@@ -203,6 +204,32 @@ class HealthProfileService {
     syncState.value = ProfileSyncState.synced;
   }
 
+  /// Whether [userId] is still the identity this app is showing. Checked
+  /// after every wait for the server: she may have signed out, or someone
+  /// else signed in, before the answer arrived.
+  bool _isStillActive(String userId) {
+    final accountId = AuthSession.userId;
+    final current = accountId != null && accountId.isNotEmpty
+        ? accountId
+        : _cachedDeviceId;
+    return _activeUserId == userId && current == userId;
+  }
+
+  /// Shows and caches [remote] if it is newer than what this device has
+  /// NOW (not when the download began: she may have edited meanwhile).
+  /// Returns whether it was adopted.
+  Future<bool> _adoptIfNewer(String userId, HealthProfile remote) async {
+    if (!_isStillActive(userId)) return false;
+    final cached = _cachedProfile;
+    if (cached != null && !remote.lastUpdated.isAfter(cached.lastUpdated)) {
+      return false;
+    }
+    _cachedProfile = remote;
+    profileUpdated.value = remote;
+    await _cacheLocally(userId, remote);
+    return true;
+  }
+
   /// Loads the profile: LOCAL CACHE FIRST, backend as a background sync.
   ///
   /// Local cache is returned immediately (it's authoritative for "what
@@ -230,39 +257,20 @@ class HealthProfileService {
     }
 
     final local = await _loadFromCache(userId);
+    if (local != null && _isStillActive(userId)) _cachedProfile = local;
 
     if (forceServer) {
       final remote = await _fetchFromBackend(userId);
       lastServerSyncReached = remote != null;
-
-      if (local == null ||
-          (remote?.lastUpdated.isAfter(local.lastUpdated) ?? false)) {
-        final adopted = remote;
-        if (adopted != null) {
-          await _cacheLocally(userId, adopted);
-          _cachedProfile = adopted;
-          profileUpdated.value = adopted;
-          return adopted;
-        }
-      }
-
-      if (local != null) {
-        _cachedProfile = local;
-        return local;
-      }
-      // Backend unreachable and nothing cached: fall through to blank.
-      final blank = HealthProfile.empty(userId);
-      _cachedProfile = blank;
-      return blank;
+      if (remote != null && await _adoptIfNewer(userId, remote)) return remote;
+      return _currentOrBlank(userId, local);
     }
 
     // Fire-and-forget: sync from backend if it turns out to be newer.
     // Intentionally not awaited -- the UI should never block on this,
     // and _refreshFromBackendIfNewer() safely no-ops on any failure.
-    unawaited(_refreshFromBackendIfNewer(userId, local));
-
     if (local != null) {
-      _cachedProfile = local;
+      unawaited(_refreshFromBackendIfNewer(userId));
       return local;
     }
 
@@ -270,20 +278,31 @@ class HealthProfileService {
     // this one case it's worth waiting on the network, since there's
     // nothing better to show yet.
     final fetched = await _fetchFromBackend(userId);
-    if (fetched != null) {
-      await _cacheLocally(userId, fetched);
-      _cachedProfile = fetched;
-      return fetched;
-    }
+    if (fetched != null && await _adoptIfNewer(userId, fetched)) return fetched;
+    return _currentOrBlank(userId, null);
+  }
 
-    final blank = HealthProfile.empty(userId);
-    _cachedProfile = blank;
-    return blank;
+  /// The profile to show when the server had nothing newer.
+  HealthProfile _currentOrBlank(String userId, HealthProfile? local) {
+    if (!_isStillActive(userId)) return local ?? HealthProfile.empty(userId);
+    return _cachedProfile ??= local ?? HealthProfile.empty(userId);
+  }
+
+  /// Downloads in progress, by user id. Several screens load the profile
+  /// at the same moment when the app opens; they share one request.
+  final Map<String, Future<HealthProfile?>> _downloads = {};
+
+  Future<HealthProfile?> _fetchFromBackend(String userId) {
+    return _downloads[userId] ??= _download(userId).whenComplete(() {
+      // Braces matter: returning remove()'s future here would make this
+      // download wait for itself.
+      _downloads.remove(userId);
+    });
   }
 
   /// Goes to the backend for the current profile. Returns null on any
   /// failure (not signed in, server down, timeout, bad payload).
-  Future<HealthProfile?> _fetchFromBackend(String userId) async {
+  Future<HealthProfile?> _download(String userId) async {
     http.Client? owned;
     try {
       final uri = Uri.parse('${ApiConfig.baseUrl}/profile/$userId');
@@ -322,18 +341,9 @@ class HealthProfileService {
   /// cross-device sync safe without risking data loss on this device.
   /// On adoption it announces the new profile through [profileUpdated]
   /// so any open screen can re-render with the fresh data.
-  Future<void> _refreshFromBackendIfNewer(
-    String userId,
-    HealthProfile? local,
-  ) async {
+  Future<void> _refreshFromBackendIfNewer(String userId) async {
     final remote = await _fetchFromBackend(userId);
-    if (remote == null) return;
-
-    if (local == null || remote.lastUpdated.isAfter(local.lastUpdated)) {
-      await _cacheLocally(userId, remote);
-      _cachedProfile = remote;
-      profileUpdated.value = remote;
-    }
+    if (remote != null) await _adoptIfNewer(userId, remote);
   }
 
   /// Saves the profile: writes to local cache immediately (so the UI

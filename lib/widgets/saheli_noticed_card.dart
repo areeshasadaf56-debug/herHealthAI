@@ -64,7 +64,11 @@ class _SaheliNoticedCardState extends State<SaheliNoticedCard> {
   }
 
   Widget _card(CycleProvider cycle, String lang) {
-    final p = findPatterns(cycle: cycle.cycleData, logs: cycle.dailyLogs);
+    final p = findPatterns(
+      cycle: cycle.cycleData,
+      logs: cycle.dailyLogs,
+      periodStarts: cycle.periodStarts,
+    );
     final insights = _insights;
     final fresh = insights != null && insights.isFresh(DateTime.now(), lang);
 

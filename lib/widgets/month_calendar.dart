@@ -100,8 +100,7 @@ class _MonthCalendarState extends State<MonthCalendar> {
         );
       return;
     }
-    final selected = provider.selectedPeriodDate;
-    final unmark = selected != null && _isSameDay(selected, date);
+    final unmark = provider.isPeriodStart(date);
     final ok = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(

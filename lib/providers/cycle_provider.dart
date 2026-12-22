@@ -40,9 +40,10 @@ class CycleProvider extends ChangeNotifier {
 
   Map<String, DailyLog> _dailyLogs = {};
 
-  /// Every period start she has logged, oldest first. The daily logs
-  /// only keep the CURRENT start flagged (selectPeriodDate clears the
-  /// old flag), so this list is what predictions learn from.
+  /// Every period start she has logged, oldest first. Predictions, the
+  /// doctor report and the weekly insights read past periods from here:
+  /// starts set on the Cycle Data screen, and those logged with older
+  /// versions of the app, aren't flagged in the daily logs.
   List<DateTime> _periodStarts = [];
 
   DateTime? _selectedPeriodDate;
@@ -201,6 +202,7 @@ class CycleProvider extends ChangeNotifier {
     await copyInt('cycleLength');
     await copyInt('periodDuration');
     await copyString('dailyLogs');
+    await copyString('periodStarts');
     await copyBool('remindersEnabled');
     await copyString('userName');
     if (copied) {
@@ -233,21 +235,33 @@ class CycleProvider extends ChangeNotifier {
     }
 
     final logsJson = prefs.getString(_scopedKey('dailyLogs'));
-    if (logsJson != null) {
-      try {
-        final decoded = jsonDecode(logsJson) as Map<String, dynamic>;
-        _dailyLogs = decoded.map((k, v) => MapEntry(k, DailyLog.fromJson(v)));
-      } catch (_) {
-        _dailyLogs = {};
-      }
-    } else {
-      _dailyLogs = {};
-    }
+    _dailyLogs = _decodeLogs(logsJson);
 
     _remindersEnabled = prefs.getBool(_scopedKey('remindersEnabled')) ?? true;
     _periodStarts = _decodeStarts(prefs.getString(_scopedKey('periodStarts')));
     _seedPeriodStarts();
     _repairFutureStart();
+  }
+
+  /// Reads the saved daily logs. A day that can't be read is skipped, so
+  /// one damaged entry never costs her the rest of her history.
+  static Map<String, DailyLog> _decodeLogs(String? raw) {
+    if (raw == null) return {};
+    final Map<String, dynamic> decoded;
+    try {
+      decoded = jsonDecode(raw) as Map<String, dynamic>;
+    } catch (_) {
+      return {};
+    }
+    final logs = <String, DailyLog>{};
+    decoded.forEach((day, value) {
+      try {
+        logs[day] = DailyLog.fromJson(value as Map<String, dynamic>);
+      } catch (_) {
+        debugPrint('CycleProvider: skipped an unreadable daily log.');
+      }
+    });
+    return logs;
   }
 
   static List<DateTime> _decodeStarts(String? raw) {
@@ -311,9 +325,12 @@ class CycleProvider extends ChangeNotifier {
   static const int _sameCycleWindow = 10;
 
   void _recordPeriodStart(DateTime day) {
-    _periodStarts.removeWhere(
-      (d) => (d.difference(day).inHours / 24).round().abs() < _sameCycleWindow,
-    );
+    bool corrected(DateTime d) =>
+        (d.difference(day).inHours / 24).round().abs() < _sameCycleWindow;
+    for (final d in _periodStarts.where(corrected)) {
+      if (!_isSameDay(d, day)) _dailyLogs[_keyFor(d)]?.isPeriodDay = false;
+    }
+    _periodStarts.removeWhere(corrected);
     _periodStarts.add(day);
     _periodStarts.sort();
     _savePeriodStarts();
@@ -323,7 +340,16 @@ class CycleProvider extends ChangeNotifier {
   void _forgetPeriodStart(DateTime day) {
     _periodStarts.removeWhere((d) => _isSameDay(d, day));
     _savePeriodStarts();
+    _useLatestStart();
     _applyLearnedLength();
+  }
+
+  /// The current cycle counts from the latest start she has logged.
+  void _useLatestStart() {
+    final latest = _periodStarts.isEmpty ? null : _periodStarts.last;
+    _cycleData.lastPeriodStart = latest;
+    _selectedPeriodDate = latest;
+    _saveCycleData();
   }
 
   /// Once enough cycles are logged, her real average replaces the
@@ -406,16 +432,7 @@ class CycleProvider extends ChangeNotifier {
     }
 
     final logsJson = prefs.getString(keyFor('dailyLogs'));
-    if (logsJson != null) {
-      try {
-        final Map<String, dynamic> decoded = jsonDecode(logsJson);
-        _dailyLogs = decoded.map(
-          (key, value) => MapEntry(key, DailyLog.fromJson(value)),
-        );
-      } catch (_) {
-        _dailyLogs = {};
-      }
-    }
+    _dailyLogs = _decodeLogs(logsJson);
 
     _remindersEnabled = prefs.getBool(keyFor('remindersEnabled')) ?? true;
     _userName = prefs.getString(keyFor('userName')) ?? '';
@@ -871,10 +888,17 @@ class CycleProvider extends ChangeNotifier {
     await prefs.setString(_scopedKey('dailyLogs'), jsonEncode(encoded));
   }
 
+  /// Sets when her LAST period started, so any later start on record was
+  /// a mistake and is dropped.
   void updateLastPeriodStart(DateTime date) {
-    _cycleData.lastPeriodStart = date;
-    _saveCycleData();
-    _recordPeriodStart(DateTime(date.year, date.month, date.day));
+    final day = DateTime(date.year, date.month, date.day);
+    for (final d in _periodStarts.where((d) => d.isAfter(day))) {
+      _dailyLogs[_keyFor(d)]?.isPeriodDay = false;
+    }
+    _periodStarts.removeWhere((d) => d.isAfter(day));
+    _recordPeriodStart(day);
+    _useLatestStart();
+    _saveDailyLogs();
     notifyListeners();
   }
 
@@ -948,30 +972,26 @@ class CycleProvider extends ChangeNotifier {
     selectPeriodDate(DateTime.now());
   }
 
+  /// True when [date] is recorded as the first day of a period.
+  bool isPeriodStart(DateTime date) =>
+      _periodStarts.any((d) => _isSameDay(d, date));
+
+  /// Marks [date] as the first day of a period, or un-marks it when it
+  /// already is one. The current cycle always counts from the latest
+  /// start, so filling in an older period doesn't move it back.
   void selectPeriodDate(DateTime date) {
     final normalized = DateTime(date.year, date.month, date.day);
 
-    if (_selectedPeriodDate != null) {
-      final oldKey = _keyFor(_selectedPeriodDate!);
-      if (_dailyLogs.containsKey(oldKey)) {
-        _dailyLogs[oldKey]!.isPeriodDay = false;
-      }
-    }
-
-    if (_selectedPeriodDate != null &&
-        _isSameDay(_selectedPeriodDate!, normalized)) {
-      _selectedPeriodDate = null;
+    if (isPeriodStart(normalized)) {
+      _dailyLogs[_keyFor(normalized)]?.isPeriodDay = false;
       _forgetPeriodStart(normalized);
     } else {
-      _selectedPeriodDate = normalized;
       final newKey = _keyFor(normalized);
       final existing = _dailyLogs[newKey] ?? DailyLog();
       existing.isPeriodDay = true;
       _dailyLogs[newKey] = existing;
-
-      _cycleData.lastPeriodStart = normalized;
-      _saveCycleData();
       _recordPeriodStart(normalized);
+      _useLatestStart();
     }
 
     _saveDailyLogs();
@@ -1018,13 +1038,8 @@ class CycleProvider extends ChangeNotifier {
       case 'period':
         existing.isPeriodDay = false;
         existing.flowIntensity = null;
-        // Clearing the period-day log on the currently selected period
-        // date also clears the selection (same as tapping the day again
-        // in the cycle calendar).
-        if (_selectedPeriodDate != null &&
-            _isSameDay(_selectedPeriodDate!, date)) {
-          _selectedPeriodDate = null;
-        }
+        // Same as un-marking the day in the cycle calendar.
+        if (isPeriodStart(date)) _forgetPeriodStart(date);
         break;
       case 'mood':
         existing.mood = null;

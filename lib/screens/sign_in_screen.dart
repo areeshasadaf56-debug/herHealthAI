@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../providers/cycle_provider.dart';
 import '../theme/app_theme.dart';
 import '../theme/botanical.dart';
+import '../utils/email.dart';
 import '../widgets/design_pack/playful.dart';
 import 'sign_up_screen.dart';
 import 'home_shell.dart';
@@ -40,7 +41,7 @@ class _SignInScreenState extends State<SignInScreen> {
       setState(() => _errorText = 'Please enter both email and password.');
       return;
     }
-    if (!email.contains('@')) {
+    if (!isValidEmail(email)) {
       setState(() => _errorText = 'Please enter a valid email address.');
       return;
     }

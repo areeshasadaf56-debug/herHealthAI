@@ -4,6 +4,7 @@ import '../l10n/language_switch.dart';
 import 'package:provider/provider.dart';
 import '../providers/cycle_provider.dart';
 import '../theme/app_theme.dart';
+import '../utils/email.dart';
 import '../widgets/micro_interactions.dart';
 import 'data_privacy_screen.dart';
 import 'terms_screen.dart';
@@ -48,7 +49,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
       setState(() => _errorText = 'Please fill in all fields.');
       return;
     }
-    if (!email.contains('@')) {
+    if (!isValidEmail(email)) {
       setState(() => _errorText = 'Please enter a valid email address.');
       return;
     }
@@ -135,10 +136,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
     if (mounted) setState(() {});
   }
 
-  bool get _emailOk {
-    final e = _emailController.text.trim();
-    return e.contains('@') && e.indexOf('@') > 0 && e.contains('.');
-  }
+  bool get _emailOk => isValidEmail(_emailController.text.trim());
 
   /// What still stops this step, in plain words; null when ready. The
   /// main button shows this instead of silently doing nothing.
@@ -423,6 +421,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
               height: 24,
               child: Checkbox(
                 value: _acceptedTerms,
+                semanticLabel: tr(
+                  'I agree to the Terms of Use and the Privacy Policy',
+                ),
                 onChanged: (v) => setState(() => _acceptedTerms = v ?? false),
                 activeColor: AppColors.primary,
                 materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,

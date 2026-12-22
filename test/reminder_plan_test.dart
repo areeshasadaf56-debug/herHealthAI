@@ -15,7 +15,7 @@ void main() {
     now: now ?? DateTime(2026, 12, 11, 10),
     lastPeriodStart: start,
     cycleLength: length,
-    ovulationDay: length ~/ 2,
+    ovulationDay: length - 14,
     prediction: CyclePrediction.fromStarts([if (start != null) start]),
     streak: streak ?? noStreak,
     urdu: urdu,

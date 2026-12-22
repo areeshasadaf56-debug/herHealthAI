@@ -32,6 +32,26 @@ const List<String> _crisisPhrases = [
   'dont want to live',
   'no reason to live',
   'better off without me',
+  // Urdu typed in English letters.
+  'khudkushi',
+  'khud kushi',
+  'marna chahti',
+  'marna chahta',
+  'jeena nahi chahti',
+  'jeena nahi chahta',
+];
+
+/// The same in Urdu script. Matched anywhere in the text, because Dart's
+/// `\b` word boundary only understands Latin letters. Keep in step with
+/// `_CRISIS` in the server's premium.py.
+const List<String> _crisisPhrasesUrdu = [
+  'خودکشی',
+  'خود کشی',
+  'خود کو نقصان',
+  'مرنا چاہت',
+  'جینا نہیں چاہت',
+  'اپنی جان لین',
+  'زندگی ختم کر',
 ];
 
 /// True when [text] contains a crisis-related phrase. Pure function:
@@ -45,7 +65,7 @@ bool containsCrisisSignal(String text) {
     final pattern = RegExp('\\b${RegExp.escape(phrase)}\\b');
     if (pattern.hasMatch(normalized)) return true;
   }
-  return false;
+  return _crisisPhrasesUrdu.any(normalized.contains);
 }
 
 /// Wider set of phrases for heavy, self-directed distress that is not
@@ -75,6 +95,15 @@ const List<String> _distressPhrases = [
   'wish i had never been born',
 ];
 
+const List<String> _distressPhrasesUrdu = [
+  'خود سے نفرت',
+  'زندگی سے نفرت',
+  'سب پر بوجھ',
+  'کوئی امید نہیں',
+  'کاش میں مر',
+  'اب اور برداشت نہیں',
+];
+
 /// True when [text] has crisis language ([containsCrisisSignal]) or
 /// heavier self-directed distress. Pure function; blank text is false.
 bool containsDistressSignal(String text) {
@@ -85,7 +114,7 @@ bool containsDistressSignal(String text) {
     final pattern = RegExp('\\b${RegExp.escape(phrase)}\\b');
     if (pattern.hasMatch(normalized)) return true;
   }
-  return false;
+  return _distressPhrasesUrdu.any(normalized.contains);
 }
 
 /// True when [text] looks like the backend's fixed crisis reply. The

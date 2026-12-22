@@ -42,13 +42,15 @@ class CycleData {
     return (daysSince % cycleLength) + 1;
   }
 
-  /// Day on which ovulation is expected, in the app's display
-  /// convention: mid-cycle, floored (day 14 of a 28-day cycle). This
+  /// Day on which ovulation is expected: 14 days before the next period
+  /// is due, because the time after ovulation stays about the same while
+  /// the time before it varies with cycle length. (Day 14 of a 28-day
+  /// cycle, day 21 of a 35-day one.) An estimate, never exact. This
   /// getter is the single source of truth (task 3.1) -- the ovulation
   /// screen, the home fertility card and the phase math each kept
   /// their own copy of this formula, and two of them disagreed about
   /// where the Ovulation phase starts.
-  int get ovulationDay => (cycleLength / 2).floor();
+  int get ovulationDay => (cycleLength - 14).clamp(1, cycleLength);
 
   // Rough phase name for a given cycle day (1-based). Boundaries line
   // up with the ovulation screen's rows: Ovulation is the ovulation
@@ -111,10 +113,13 @@ class CycleData {
     return since > cycleLength ? since - cycleLength : 0;
   }
 
-  // Days until next period; null while no period start is recorded.
+  // Days until next period (0 = due today); null while no period start is
+  // recorded.
   int? daysUntilNextPeriod() {
     final day = getCurrentCycleDay();
     if (day == null) return null;
+    // The cycle day already reads 1 again on the due day.
+    if (daysSinceLastPeriodStart == cycleLength) return 0;
     return cycleLength - day + 1;
   }
 

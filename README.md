@@ -350,11 +350,14 @@ wellness_saheli/                  ← Flutter frontend
     { "role": "assistant", "message": "Hi! How have you been feeling?" }
   ],
   "profile_context": {
-    "demographics": { "age_yrs": 24 },
-    "lifestyle": { "average_sleep_hours": 5.5 }
+    "recent_diary_entries": [
+      { "date": "2026-12-22", "mood": "Sad", "symptom_tags": ["Cramps"], "text": "..." }
+    ]
   }
 }
 ```
+`profile_context` is only sent while "AI can read my diary" is on. The server ignores anything else in it.
+
 **Response:**
 ```json
 {
