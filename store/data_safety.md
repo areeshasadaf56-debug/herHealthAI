@@ -56,6 +56,10 @@ the Wellness Saheli server is *collected*, not *shared*.
 
 - All optional data types are only collected when the user chooses to enter or
   attach them.
+- Health data is encrypted at rest, on the phone (`health_store.dart`) and in the
+  server database once `HEALTH_DATA_KEY` is set (`docs/ENCRYPTION.md` in the
+  server repository). Set the key before publishing the privacy policy, which
+  says so.
 - Data is not sold.
 - Data is not used for advertising.
 - Data transfer to Groq happens only to generate an AI reply, and only for the

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -41,6 +42,10 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
     fontStyle: FontStyle.italic,
   );
   await GoogleFonts.pendingFonts();
+
+  // A phone whose secure storage works, so every test runs with her data
+  // encrypted, as in the real app.
+  FlutterSecureStorage.setMockInitialValues({});
 
   await testMain();
 }

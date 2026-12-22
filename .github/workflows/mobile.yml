@@ -5,8 +5,8 @@ name: Phone builds (Android + iOS)
 # run's "Artifacts" section. No signing secrets or Apple account needed.
 #
 #  - Android: an APK you can install on any Android phone (allow
-#    "Install unknown apps" when asked). Without key.properties it is
-#    signed with Flutter's debug key: fine for testing, not for Play.
+#    "Install unknown apps" when asked). It is signed with Flutter's
+#    debug key (ALLOW_DEBUG_SIGNING): fine for testing, not for Play.
 #    The signed Play Store build is "Build release artifacts" (build.yml).
 #  - iOS: an unsigned .ipa (for Xcode / a signing service / sideloading
 #    tools to sign) and a simulator .app (drag onto an iOS Simulator on
@@ -42,7 +42,21 @@ jobs:
       - run: flutter config --jdk-dir "$JAVA_HOME"
       - run: flutter pub get
 
+      # A release must never be signed with the debug key by accident.
+      - name: Check that a release without a signing key is refused
+        run: |
+          if flutter build apk --release > refused.log 2>&1; then
+            echo "::error::The release was built without a signing key."
+            exit 1
+          fi
+          if ! grep -q "can't be signed with your own key" refused.log; then
+            cat refused.log
+            exit 1
+          fi
+
       - name: Build APK
+        env:
+          ALLOW_DEBUG_SIGNING: 'true'
         run: flutter build apk --release
 
       - name: Name the APK

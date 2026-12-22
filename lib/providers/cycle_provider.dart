@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
 import '../models/cycle_data.dart';
 import '../models/cycle_insights.dart';
 import '../models/daily_log.dart';
@@ -11,6 +10,7 @@ import '../services/api_error.dart';
 import '../services/auth_session.dart';
 import '../services/cycle_sync.dart';
 import '../services/health_profile_service.dart';
+import '../services/health_store.dart';
 
 class CycleProvider extends ChangeNotifier {
   // No fabricated placeholder (task 3.2): an account without a stored
@@ -175,7 +175,7 @@ class CycleProvider extends ChangeNotifier {
   /// exactly once (the first account only). Existing accounts that
   /// already carry scoped data are never touched, and later accounts
   /// cannot inherit someone else's leftover keys.
-  Future<void> _migrateLegacyDataForUser(SharedPreferences prefs) async {
+  Future<void> _migrateLegacyDataForUser(HealthStore prefs) async {
     if (_userId == null || _userId!.isEmpty) return;
     if (prefs.getString(_legacyMigratedMarker) != null) return;
     final anyScoped = _userScopedKeys.any(
@@ -228,7 +228,7 @@ class CycleProvider extends ChangeNotifier {
   /// account immediately). Deliberately resets to blank whenever the
   /// account has nothing stored -- in-memory data that existed before
   /// the sign-in belongs to the previous identity, never to this one.
-  Future<void> _reloadPerUserData(SharedPreferences prefs) async {
+  Future<void> _reloadPerUserData(HealthStore prefs) async {
     final lastPeriodMillis = prefs.getInt(_scopedKey('lastPeriodStart'));
     if (lastPeriodMillis != null) {
       _cycleData = CycleData(
@@ -363,7 +363,7 @@ class CycleProvider extends ChangeNotifier {
     // Read both now: she may sign out while the storage opens.
     final key = _scopedKey('cycleSync');
     final value = _record.encode();
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await HealthStore.getInstance();
     await prefs.setString(key, value);
   }
 
@@ -493,7 +493,7 @@ class CycleProvider extends ChangeNotifier {
 
   Future<void> _savePeriodStarts() async {
     _trackChanges();
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await HealthStore.getInstance();
     await prefs.setString(
       _scopedKey('periodStarts'),
       jsonEncode(_periodStarts.map(_keyFor).toList()),
@@ -548,7 +548,7 @@ class CycleProvider extends ChangeNotifier {
   }
 
   Future<void> _loadData() async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await HealthStore.getInstance();
 
     // Restore auth state FIRST: per-user data reads below need the
     // signed-in account id to pick the right scoped keys.
@@ -629,7 +629,7 @@ class CycleProvider extends ChangeNotifier {
   void toggleReminders(bool value) async {
     _remindersEnabled = value;
     notifyListeners();
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await HealthStore.getInstance();
     // Scoped per account (falls back to the bare key when signed out).
     await prefs.setBool(_scopedKey('remindersEnabled'), value);
   }
@@ -652,7 +652,7 @@ class CycleProvider extends ChangeNotifier {
     _emailNeedingVerification = null;
     notifyListeners();
 
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await HealthStore.getInstance();
     await prefs.setBool('isLoggedIn', true);
     await prefs.remove(_pendingVerificationEmailKey);
     // Secrets go through the shared AuthSession accessor, which keeps
@@ -696,7 +696,7 @@ class CycleProvider extends ChangeNotifier {
   /// relaunch mid-verification returns to the code screen.
   Future<void> _setEmailNeedingVerification(String? email) async {
     _emailNeedingVerification = email;
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await HealthStore.getInstance();
     if (email == null) {
       await prefs.remove(_pendingVerificationEmailKey);
     } else {
@@ -947,7 +947,7 @@ class CycleProvider extends ChangeNotifier {
     _emailNeedingVerification = null;
     notifyListeners();
 
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await HealthStore.getInstance();
     await prefs.setBool('isLoggedIn', false);
     await prefs.remove(_pendingVerificationEmailKey);
     // Wipes AuthSession's memory mirror and the encrypted store (and any
@@ -976,7 +976,7 @@ class CycleProvider extends ChangeNotifier {
     _emailNeedingVerification = null;
     notifyListeners();
 
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await HealthStore.getInstance();
     await prefs.setBool('isLoggedIn', false);
     await prefs.remove(_pendingVerificationEmailKey);
 
@@ -1041,14 +1041,14 @@ class CycleProvider extends ChangeNotifier {
   void updateUserName(String name) async {
     _userName = name;
     notifyListeners();
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await HealthStore.getInstance();
     // Scoped per account (falls back to the bare key when signed out).
     await prefs.setString(_scopedKey('userName'), name);
   }
 
   Future<void> _saveCycleData() async {
     _trackChanges();
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await HealthStore.getInstance();
     // Scoped per account (falls back to the bare key when signed out),
     // so a second account signing in never reads the first one's dates.
     // Task 3.2: an unset period start removes the key instead of
@@ -1067,7 +1067,7 @@ class CycleProvider extends ChangeNotifier {
   }
 
   Future<void> _saveDailyLogs() async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await HealthStore.getInstance();
     final Map<String, dynamic> encoded = _dailyLogs.map(
       (key, value) => MapEntry(key, value.toJson()),
     );

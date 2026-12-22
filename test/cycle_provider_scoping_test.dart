@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wellness_saheli/providers/cycle_provider.dart';
+import 'package:wellness_saheli/services/health_store.dart';
 import 'package:wellness_saheli/services/auth_session.dart';
 import 'package:wellness_saheli/services/health_profile_service.dart';
 
@@ -60,7 +61,7 @@ void main() {
     // First account signs in -- it inherits the legacy data.
     await _signIn(provider, 'First', 'uid-first');
 
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await HealthStore.getInstance();
     expect(prefs.getInt('lastPeriodStart:uid-first'), 123000);
     expect(prefs.getInt('cycleLength:uid-first'), 26);
     expect(prefs.getInt('periodDuration:uid-first'), 4);
@@ -87,12 +88,12 @@ void main() {
     first.updateLastPeriodStart(DateTime(2026, 2, 2));
     await Future<void>.delayed(const Duration(milliseconds: 50));
 
-    var prefs = await SharedPreferences.getInstance();
+    var prefs = await HealthStore.getInstance();
     expect(prefs.getInt('cycleLength:uid-firstA'), 33);
 
     // Ordinary sign-out keeps data (the "keep data" choice).
     await first.logout(removeData: false);
-    prefs = await SharedPreferences.getInstance();
+    prefs = await HealthStore.getInstance();
     expect(prefs.containsKey('cycleLength:uid-firstA'), isTrue);
 
     // A brand-new account signs in on a fresh provider.
@@ -118,7 +119,7 @@ void main() {
     final provider = await _loadedProvider();
     await _signIn(provider, 'Removee', 'uid-remove');
 
-    var prefs = await SharedPreferences.getInstance();
+    var prefs = await HealthStore.getInstance();
     prefs.setString('health_profile_cache_uid-remove', '{"user_id":"x"}');
     await Future<void>.delayed(const Duration(milliseconds: 10)); // settle
     provider.updateLastPeriodStart(DateTime(2026, 3, 3));
@@ -127,7 +128,7 @@ void main() {
 
     await provider.logout(removeData: true);
 
-    prefs = await SharedPreferences.getInstance();
+    prefs = await HealthStore.getInstance();
     expect(prefs.getInt('lastPeriodStart:uid-remove'), isNull);
     expect(prefs.getInt('cycleLength:uid-remove'), isNull);
     // Legacy copies + marker are gone too.

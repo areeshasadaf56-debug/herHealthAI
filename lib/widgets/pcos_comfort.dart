@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart' hide Text;
 import '../l10n/app_text.dart';
 import 'package:flutter/services.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import '../services/health_store.dart';
 import '../theme/app_theme.dart';
 import '../services/health_profile_service.dart';
 
@@ -251,7 +251,7 @@ class _DoctorVisitNotesCardState extends State<DoctorVisitNotesCard> {
   }
 
   Future<void> _load() async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await HealthStore.getInstance();
     final profile = await HealthProfileService().loadProfile();
     if (!mounted) return;
 
@@ -272,7 +272,7 @@ class _DoctorVisitNotesCardState extends State<DoctorVisitNotesCard> {
   }
 
   Future<void> _saveLocal() async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await HealthStore.getInstance();
     await prefs.setString(_kNotes, _notesController.text);
     await prefs.setBool(_kFemale, _femaleDoctor);
     await prefs.setBool(_kExternal, _externalScan);

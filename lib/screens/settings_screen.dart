@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart' hide Text;
 import '../l10n/app_text.dart';
 import 'package:provider/provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../providers/cycle_provider.dart';
 import '../services/app_lock.dart';
 import '../services/auth_session.dart';
+import '../services/health_store.dart';
 import '../theme/app_theme.dart';
 import 'cycle_data_screen.dart';
 import 'cycle_report_screen.dart';
@@ -40,7 +40,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     // `userName:<account id>` for whoever is signed in.
     await AuthSession.ensureLoaded();
     final userId = AuthSession.userId;
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await HealthStore.getInstance();
     var savedName = (userId != null && userId.isNotEmpty)
         ? prefs.getString('userName:$userId')
         : null;

@@ -114,8 +114,8 @@ Verify the signature before uploading:
 keytool -printcert -jarfile build\app\outputs\bundle\release\app-release.aab
 ```
 
-The certificate should say `CN=Wellness Saheli`. If it says `CN=Android Debug`,
-Gradle did not find `android/key.properties`; fix that before uploading.
+The certificate should show your name, not `CN=Android Debug`. The build stops
+with an explanation if your key is missing; see `docs/RELEASE_SIGNING.md`.
 
 ---
 

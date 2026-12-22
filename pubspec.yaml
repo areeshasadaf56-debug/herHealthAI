@@ -62,6 +62,8 @@ dependencies:
   printing: ^5.14.3
   local_auth: ^3.0.2
   crypto: ^3.0.8
+  # Encrypts the health data saved on the phone (health_store.dart).
+  cryptography: ^2.9.0
 
  
 dev_dependencies:
@@ -74,6 +76,9 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
+
+  # Lets health_store_test.dart stand in for the phone's keystore.
+  flutter_secure_storage_platform_interface: ^2.1.1
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
