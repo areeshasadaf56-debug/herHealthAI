@@ -1,12 +1,12 @@
 # Bug Report
 
-44 confirmed defects: 43 fixed, 1 open.
+44 confirmed defects, all fixed. BUG-A23 was fixed after the audit, once the owner had decided.
 
 | Severity | Found | Fixed | Open |
 |---|---|---|---|
 | Critical | 0 | 0 | 0 |
 | High | 10 | 10 | 0 |
-| Medium | 17 | 16 | 1 |
+| Medium | 17 | 17 | 0 |
 | Low | 17 | 17 | 0 |
 
 **Retest** names the test or browser case that passes after the fix. BUG-A12 was found by reading code and could not be reproduced here. Its fix is reviewed, not proven.
@@ -14,12 +14,12 @@
 ## Withdrawn
 An early finding said the Protection tool silently ignores unsupported conditions. It was wrong: those conditions cannot be selected. BUG-A02 is a different fault found while checking it.
 
-## Open
+## Fixed after the audit
 ### BUG-A23 (Medium): Data
 - **Problem:** Period dates are stored only on the phone. Signing in on another phone shows no cycle data, although the privacy page says data "follows you across devices".
 - **Root cause:** Cycle history was never part of the synced profile.
-- **Fix:** **Not fixed.** Fixing it means storing more sensitive data on the server, which is the owner's decision.
-- **Retest:** TC-E26
+- **Fix:** Period dates, cycle length and period length are saved to the account. Dates from two phones are combined, and the newest change to each date wins. Nothing is uploaded until the user accepts a new notice, because the old one said the dates stay on the phone.
+- **Retest:** TC-E26, cycle_sync_test.dart, test_cycle.py
 
 ## Fixed: High
 ### BUG-S03 (High): Protection
