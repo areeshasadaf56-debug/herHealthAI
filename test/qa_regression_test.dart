@@ -8,6 +8,7 @@ import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wellness_saheli/l10n/language_provider.dart';
+import 'package:wellness_saheli/l10n/urdu_string.dart';
 import 'package:wellness_saheli/models/cycle_data.dart';
 import 'package:wellness_saheli/models/health_profile.dart';
 import 'package:wellness_saheli/providers/cycle_provider.dart';
@@ -529,5 +530,14 @@ void main() {
     );
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(minutes: 1));
+  });
+
+  test('BUG-A24: Home\'s mood question is fully in Urdu', () {
+    for (final mood in ['sad', 'irritable', 'anxious']) {
+      final urdu = translate(
+        "Last time you mentioned feeling $mood -- how's that now?",
+      );
+      expect(urdu, isNot(matches(RegExp('[A-Za-z]'))), reason: mood);
+    }
   });
 }
