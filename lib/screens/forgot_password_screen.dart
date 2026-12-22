@@ -4,6 +4,7 @@ import 'package:flutter/material.dart' hide Text;
 import '../l10n/app_text.dart';
 import 'package:provider/provider.dart';
 import '../providers/cycle_provider.dart';
+import '../utils/email.dart';
 import '../theme/app_theme.dart';
 
 /// Reached from Sign In's "Forgot password?" link -- a 2-step reset:
@@ -69,7 +70,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       setState(() => _errorText = 'Please enter your email.');
       return;
     }
-    if (!email.contains('@')) {
+    if (!isValidEmail(email)) {
       setState(() => _errorText = 'Please enter a valid email address.');
       return;
     }

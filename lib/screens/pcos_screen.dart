@@ -929,7 +929,8 @@ class _PcosScreenState extends State<PcosScreen> {
       final pct = (_result!.pcosProbability * 100)
           .clamp(0, 100)
           .toStringAsFixed(0);
-      summary = '${_result!.prediction} (estimated likelihood $pct%)';
+      final band = PcosBand.of(_result!.pcosProbability).label;
+      summary = '$band (estimated likelihood $pct%)';
     }
     return PcosVisitData(
       age: int.tryParse(_ageController.text.trim()),
@@ -1040,12 +1041,14 @@ class _PcosScreenState extends State<PcosScreen> {
             ),
           ),
           validator: (value) {
-            if (value == null || value.trim().isEmpty) return 'Required';
+            if (value == null || value.trim().isEmpty) return tr('Required');
             final parsed = double.tryParse(value.trim());
-            if (parsed == null || !parsed.isFinite) return 'Enter a number';
+            if (parsed == null || !parsed.isFinite) return tr('Enter a number');
             final range = _rangeFor(controller);
             if (range != null && (parsed < range[0] || parsed > range[1])) {
-              return 'Must be between ${range[0].toInt()} and ${range[1].toInt()}';
+              return tr(
+                'Must be between ${range[0].toInt()} and ${range[1].toInt()}',
+              );
             }
             return null;
           },
@@ -1139,15 +1142,21 @@ class _PcosScreenState extends State<PcosScreen> {
           borderRadius: BorderRadius.circular(10),
           border: Border.all(color: AppColors.cardBorder),
         ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              label,
-              style: AppTextStyles.sans(size: 13, color: AppColors.textPrimary),
-            ),
-            Switch(value: value, onChanged: onChanged),
-          ],
+        // One item for screen readers: the switch and what it is for.
+        child: MergeSemantics(
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                label,
+                style: AppTextStyles.sans(
+                  size: 13,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              Switch(value: value, onChanged: onChanged),
+            ],
+          ),
         ),
       ),
     );
@@ -1188,18 +1197,14 @@ class _PcosScreenState extends State<PcosScreen> {
 
   Widget _resultCard(PcosResult result) {
     final pct = (result.pcosProbability * 100).clamp(0, 100);
-    final isHigher = pct >= 60;
-    final isUncertain = pct >= 30 && pct < 60;
+    final band = PcosBand.of(result.pcosProbability);
+    final isHigher = band == PcosBand.higher;
+    final isUncertain = band == PcosBand.uncertain;
     final color = isHigher
         ? AppColors.periodRed
         : isUncertain
         ? AppColors.moodYellow
         : AppColors.ovulationTeal;
-    final bandTitle = isHigher
-        ? 'Higher likelihood'
-        : isUncertain
-        ? 'Uncertain — needs clinical review'
-        : 'Lower likelihood';
     final bandBody = isHigher
         ? 'Several of your answers are associated with PCOS. This is not a diagnosis. Arrange a clinical review to confirm the pattern and rule out other conditions.'
         : isUncertain
@@ -1221,7 +1226,7 @@ class _PcosScreenState extends State<PcosScreen> {
             children: [
               Expanded(
                 child: Text(
-                  bandTitle,
+                  band.label,
                   style: AppTextStyles.sans(
                     size: 15,
                     weight: FontWeight.w700,
@@ -1367,7 +1372,23 @@ class _PcosScreenState extends State<PcosScreen> {
       _result = null;
     });
 
-    if (!_formKey.currentState!.validate()) return;
+    if (!_formKey.currentState!.validate()) {
+      // The button is far below the first fields, so their red messages
+      // can be off screen: go back up to them and say what is missing.
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Please fill in the fields marked in red first.'),
+          ),
+        );
+      Scrollable.ensureVisible(
+        _formKey.currentContext!,
+        duration: const Duration(milliseconds: 400),
+        curve: Curves.easeOut,
+      );
+      return;
+    }
 
     await _runDetection();
   }

@@ -369,9 +369,9 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
           final text = value?.trim() ?? '';
           if (text.isEmpty) return null; // optional field
           final parsed = double.tryParse(text);
-          if (parsed == null || !parsed.isFinite) return 'Enter a number';
+          if (parsed == null || !parsed.isFinite) return tr('Enter a number');
           if (parsed < min || parsed > max) {
-            return 'Must be between ${min.toInt()} and ${max.toInt()}';
+            return tr('Must be between ${min.toInt()} and ${max.toInt()}');
           }
           return null;
         },
@@ -451,16 +451,21 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
   Widget _switchRow(String label, bool? value, ValueChanged<bool> onChanged) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              tr(label),
-              style: AppTextStyles.sans(size: 13, color: AppColors.textPrimary),
+      child: MergeSemantics(
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                tr(label),
+                style: AppTextStyles.sans(
+                  size: 13,
+                  color: AppColors.textPrimary,
+                ),
+              ),
             ),
-          ),
-          BouncySwitch(value: value ?? false, onChanged: onChanged),
-        ],
+            BouncySwitch(value: value ?? false, onChanged: onChanged),
+          ],
+        ),
       ),
     );
   }

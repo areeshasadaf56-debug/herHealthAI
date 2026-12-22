@@ -58,6 +58,7 @@ const _phaseWords = {
 PatternSummary findPatterns({
   required CycleData cycle,
   required Map<String, DailyLog> logs,
+  List<DateTime> periodStarts = const [],
   int days = 90,
   DateTime? now,
 }) {
@@ -67,6 +68,7 @@ PatternSummary findPatterns({
 
   final periods = periodsFromLogs(
     logs,
+    periodStarts: periodStarts,
     lastPeriodStart: cycle.lastPeriodStart,
     defaultPeriodLength: cycle.periodDuration,
   );

@@ -87,9 +87,9 @@ class PcosComfortBanner extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            'Take your time with this. There are no wrong answers, and you '
-            'can leave anything you don\'t know blank for now. Many people '
-            'with PCOS live healthy, full lives once they understand what '
+            'Take your time with this. There are no wrong answers. The check '
+            'needs every value below, so keep your blood test and ultrasound '
+            'reports with you. Many people with PCOS live healthy, full lives once they understand what '
             'their body needs.',
             style: AppTextStyles.sans(
               size: 13,
@@ -103,7 +103,7 @@ class PcosComfortBanner extends StatelessWidget {
             children: const [
               _SoftPill('🤍  Go at your own pace'),
               _SoftPill('✨  Not a diagnosis'),
-              _SoftPill('🌿  Skip what you don\'t know'),
+              _SoftPill('🌿  Keep your reports nearby'),
             ],
           ),
         ],
@@ -406,10 +406,10 @@ class _DoctorVisitNotesCardState extends State<DoctorVisitNotesCard> {
   }
 
   /// The saved screening summary is already English prose, e.g.
-  /// "PCOS Detected (estimated likelihood 42%)". Translate its parts.
+  /// "Lower likelihood (estimated likelihood 12%)". Translate its parts.
   String translateScreeningSummary(String summary) {
     final m = RegExp(
-      r'^(PCOS Detected|No PCOS Detected) \(estimated likelihood (\d+)%\)$',
+      r'^(.+) \(estimated likelihood (\d+)%\)$',
     ).firstMatch(summary.trim());
     if (m == null) return tr(summary);
     return '${tr(m[1]!)} (${tr('estimated likelihood')} ${m[2]}%)';
@@ -417,6 +417,7 @@ class _DoctorVisitNotesCardState extends State<DoctorVisitNotesCard> {
 
   Future<void> _generate() async {
     await _saveLocal();
+    if (!mounted) return;
     setState(() => _script = _buildScript());
   }
 

@@ -2,6 +2,7 @@ import '../models/cycle_data.dart';
 import '../models/daily_log.dart';
 import '../models/health_profile.dart';
 import '../utils/app_dates.dart';
+import 'period_flow.dart';
 
 /// One recorded period: its first day and how many days it lasted.
 class ReportPeriod {
@@ -133,23 +134,35 @@ class CycleReportData {
   }
 }
 
-/// Groups logged period days into periods. Days at most one day apart
-/// count as the same period, so one missed log doesn't split it in two.
+/// Every period on record: the [periodStarts] and [lastPeriodStart] kept
+/// by the tracker, plus the period days in the daily [logs]. Days at most
+/// one day apart count as the same period, so one missed log doesn't
+/// split it in two.
+///
+/// Days with flow logged extend a period that has a start. When only the
+/// first day is known, [defaultPeriodLength] stands in for the length.
 List<ReportPeriod> periodsFromLogs(
   Map<String, DailyLog> logs, {
+  List<DateTime> periodStarts = const [],
   DateTime? lastPeriodStart,
   int defaultPeriodLength = 5,
 }) {
-  final days = <DateTime>{};
+  final marked = {
+    for (final d in periodStarts) dateOnly(d),
+    if (lastPeriodStart != null) dateOnly(lastPeriodStart),
+  };
+  final days = {...marked};
   logs.forEach((key, log) {
-    if (!log.isPeriodDay) return;
     final d = DateTime.tryParse(key);
-    if (d != null) days.add(DateTime(d.year, d.month, d.day));
+    if (d == null) return;
+    if (log.isPeriodDay) marked.add(dateOnly(d));
+    if (log.isPeriodDay || flowLevel(log.flowIntensity) >= flowLevel('Light')) {
+      days.add(dateOnly(d));
+    }
   });
-  final sorted = days.toList()..sort();
 
   final runs = <List<DateTime>>[];
-  for (final d in sorted) {
+  for (final d in days.toList()..sort()) {
     if (runs.isNotEmpty && daysBetween(runs.last.last, d) <= 2) {
       runs.last.add(d);
     } else {
@@ -157,22 +170,12 @@ List<ReportPeriod> periodsFromLogs(
     }
   }
 
-  final starts = <DateTime, int>{
-    for (final r in runs) r.first: daysBetween(r.first, r.last) + 1,
-  };
-
-  // The tracker's "last period start" is often set without tapping each
-  // day. Count it too unless it already falls inside a logged period.
-  if (lastPeriodStart != null) {
-    final s = DateTime(
-      lastPeriodStart.year,
-      lastPeriodStart.month,
-      lastPeriodStart.day,
-    );
-    final covered = runs.any(
-      (r) => daysBetween(r.first, s) >= 0 && daysBetween(r.last, s) <= 2,
-    );
-    if (!covered) starts[s] = defaultPeriodLength;
+  final starts = <DateTime, int>{};
+  for (final run in runs) {
+    final first = run.where(marked.contains).firstOrNull;
+    if (first == null) continue; // flow without a logged period
+    final length = daysBetween(first, run.last) + 1;
+    starts[first] = length == 1 ? defaultPeriodLength : length;
   }
 
   final startList = starts.keys.toList()..sort();
@@ -192,6 +195,7 @@ CycleReportData buildCycleReportData({
   required String name,
   required CycleData cycle,
   required Map<String, DailyLog> logs,
+  List<DateTime> periodStarts = const [],
   HealthProfile? profile,
   int months = 6,
   bool includeDiary = false,
@@ -206,6 +210,7 @@ CycleReportData buildCycleReportData({
 
   final allPeriods = periodsFromLogs(
     logs,
+    periodStarts: periodStarts,
     lastPeriodStart: cycle.lastPeriodStart,
     defaultPeriodLength: cycle.periodDuration,
   );

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' hide Text;
 import '../l10n/app_text.dart';
 import '../widgets/design_pack/protection_landing.dart';
@@ -891,9 +892,12 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
       _checkingEligibility = true;
       _eligibilityError = null;
     });
+    final checked = {..._selectedConditionIds};
     try {
       final results = await _api.checkEligibility(validIds);
       if (!mounted) return;
+      // The selection changed while the server was answering.
+      if (!setEquals(checked, _selectedConditionIds)) return;
       setState(() {
         _eligibilityResults = results;
         // A fresh check produced new results -- clear the "saved" state
@@ -914,6 +918,15 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
     } finally {
       if (mounted) setState(() => _checkingEligibility = false);
     }
+  }
+
+  /// Call inside setState after any change to the selected conditions:
+  /// results for the old selection must not stay on screen, or be saved
+  /// to the diary under the new one.
+  void _clearEligibilityResults() {
+    _eligibilityResults = null;
+    _eligibilitySaved = false;
+    _eligibilityError = null;
   }
 
   /// Translates the currently selected condition IDs into human-readable
@@ -1843,6 +1856,16 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
           ),
           const SizedBox(height: 10),
           _conditionPicker(),
+          const SizedBox(height: 10),
+          Text(
+            'This checker does not cover the greyed-out conditions yet, and '
+            'it does not use your age. Please ask a doctor or pharmacist '
+            'about those.',
+            style: AppTextStyles.sans(
+              size: 11.5,
+              color: AppColors.textSecondary,
+            ).copyWith(height: 1.45),
+          ),
         ] else ...[
           Text(
             'WHAT MATTERS TO YOU',
@@ -2428,6 +2451,7 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
               ? null
               : () {
                   setState(() {
+                    _clearEligibilityResults();
                     if (selected) {
                       _selectedConditionIds.remove(node.id);
                     } else {
@@ -2532,6 +2556,7 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
           ? null
           : (checked) {
               setState(() {
+                _clearEligibilityResults();
                 if (checked == true) {
                   _selectedConditionIds.add(c.id);
                 } else {

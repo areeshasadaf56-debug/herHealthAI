@@ -305,6 +305,7 @@ class MascotMoments {
     if (findPatterns(
       cycle: cycle.cycleData,
       logs: cycle.dailyLogs,
+      periodStarts: cycle.periodStarts,
     ).hasEnoughData) {
       final monday = DateTime(
         today.year,

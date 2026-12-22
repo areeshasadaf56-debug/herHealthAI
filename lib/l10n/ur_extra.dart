@@ -1029,4 +1029,12 @@ const Map<String, String> urExtra = {
   'Premium is on (demo)': 'پریمیم چالو ہے (ڈیمو)',
   'Premium is on': 'پریمیم چالو ہے',
   'Weekly insights, the doctor report and unlimited chats are unlocked.': 'ہفتہ وار جائزہ، ڈاکٹر کی رپورٹ اور لامحدود چیٹ کھل گئے ہیں۔',
+  'This checker does not cover the greyed-out conditions yet, and it does not use your age. Please ask a doctor or pharmacist about those.': 'یہ جانچ ابھی دھندلی دکھائی گئی کیفیات کو شامل نہیں کرتی، اور آپ کی عمر بھی استعمال نہیں کرتی۔ ان کے بارے میں ڈاکٹر یا فارماسسٹ سے پوچھیں۔',
+  'Learn how your cycle works': 'جانیں کہ آپ کا سائیکل کیسے کام کرتا ہے',
+  'I agree to the Terms of Use and the Privacy Policy': 'میں استعمال کی شرائط اور رازداری کی پالیسی سے متفق ہوں',
+  'Take your time with this. There are no wrong answers. The check needs every value below, so keep your blood test and ultrasound reports with you. Many people with PCOS live healthy, full lives once they understand what their body needs.': 'اس میں اپنا وقت لیں۔ کوئی غلط جواب نہیں ہے۔ اس جانچ کے لیے نیچے دی گئی ہر قدر ضروری ہے، اس لیے اپنے خون کے ٹیسٹ اور الٹراساؤنڈ کی رپورٹیں ساتھ رکھیں۔ PCOS کے ساتھ بہت سی خواتین صحت مند اور بھرپور زندگی گزارتی ہیں جب وہ سمجھ لیتی ہیں کہ ان کے جسم کو کیا چاہیے۔',
+  '🌿  Keep your reports nearby': '🌿  اپنی رپورٹیں پاس رکھیں',
+  'Please fill in the fields marked in red first.': 'براہ کرم پہلے سرخ نشان والے خانے پُر کریں۔',
+  'Decrease': 'کم کریں',
+  'Increase': 'بڑھائیں',
 };

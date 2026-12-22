@@ -622,33 +622,35 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
     required bool value,
     required ValueChanged<bool> onChanged,
   }) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(emoji, style: const TextStyle(fontSize: 16)),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: AppTextStyles.sans(size: 13, weight: FontWeight.w600),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                subtitle,
-                style: AppTextStyles.sans(
-                  size: 11,
-                  color: AppColors.textSecondary,
-                ).copyWith(height: 1.4),
-              ),
-            ],
+    return MergeSemantics(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(emoji, style: const TextStyle(fontSize: 16)),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: AppTextStyles.sans(size: 13, weight: FontWeight.w600),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  style: AppTextStyles.sans(
+                    size: 11,
+                    color: AppColors.textSecondary,
+                  ).copyWith(height: 1.4),
+                ),
+              ],
+            ),
           ),
-        ),
-        const SizedBox(width: 8),
-        BouncySwitch(value: value, onChanged: onChanged),
-      ],
+          const SizedBox(width: 8),
+          BouncySwitch(value: value, onChanged: onChanged),
+        ],
+      ),
     );
   }
 
