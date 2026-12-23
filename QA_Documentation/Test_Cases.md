@@ -32,7 +32,7 @@ Tool: Playwright with Chromium. Data: made-up accounts on a local test server.
 | TC-E23 | Password reset | Two browsers signed in | Reset in one | Old password refused, new works, other browser signed out of the server | As expected | Pass | Pass |
 | TC-E24 | Log out | Signed in | Both log-out choices | "Remove" clears health data from the browser | As expected | Pass | Pass |
 | TC-E25 | Private addresses without sign-in | Signed out | /profile, /chat, /insights, /premium | 401 | 401 for all four | Pass | Pass |
-| TC-E26 | Second device | Diary and period saved on the first | Sign in on another browser | Everything follows | Diary and PCOS result yes; period dates no | Fail | **Fail** (BUG-A23) |
+| TC-E26 | Second device | Diary and period saved on the first | Sign in on another browser | Everything follows | Audit: period dates did not. After the fix: everything did | Fail | Pass after the fix (BUG-A23) |
 | TC-E27 | Search | Signed in | Open Search | List of pages | As expected | Pass | Pass |
 | TC-E28 | Learn page | Signed in | Open Learn | Articles listed | As expected | Pass | Pass |
 

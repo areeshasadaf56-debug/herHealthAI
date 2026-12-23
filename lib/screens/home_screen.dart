@@ -86,12 +86,13 @@ class _HomeScreenState extends State<HomeScreen> {
   /// complete -- get one clear disclosure on their first signed-in Home
   /// visit. Only shown when a usable session exists (anonymous,
   /// device-only usage sends nothing anywhere) and no consent timestamp
-  /// is recorded yet.
+  /// is recorded yet. Shown once more when the notice changes (see
+  /// [kConsentVersion]).
   Future<void> _maybeShowConsentDialog(HealthProfile profile) async {
     if (_consentDialogShownThisRun) return;
     await AuthSession.ensureLoaded();
     if (!AuthSession.isValid) return;
-    if (profile.privacySettings.consentAcceptedAt != null) return;
+    if (profile.privacySettings.hasCurrentConsent) return;
     _consentDialogShownThisRun = true;
     if (!mounted) return;
 
@@ -104,10 +105,11 @@ class _HomeScreenState extends State<HomeScreen> {
           style: AppTextStyles.sans(size: 16, weight: FontWeight.w600),
         ),
         content: Text(
-          'Your daily logs stay on this device. When you\'re signed in, '
-          'a private copy of your health profile — including your diary '
-          'entries and AI conversations — syncs to the Wellness Saheli '
-          'server so your data follows you across devices. AI check-in '
+          'When you\'re signed in, a private copy of your period dates and '
+          'your health profile — including your diary entries and AI '
+          'conversations — is saved on the Wellness Saheli server, so '
+          'your data follows you to a new phone. The symptoms, moods and '
+          'flow you log each day stay on this device. AI check-in '
           'messages are processed by $kAiProviderName. You can '
           'review or delete your data any time in Settings → Data & '
           'Privacy.',
@@ -140,9 +142,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     await HealthProfileService().updateProfile(
       (p) => p.copyWith(
-        privacySettings: p.privacySettings.copyWith(
-          consentAcceptedAt: DateTime.now(),
-        ),
+        privacySettings: p.privacySettings.withConsent(DateTime.now()),
       ),
     );
   }

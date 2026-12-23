@@ -85,7 +85,8 @@ void main() {
 
       const accountBody =
           'This permanently deletes your account and everything stored on '
-          'the Wellness Saheli server: your profile, diary entries, AI '
+          'the Wellness Saheli server: your profile, period dates, diary '
+          'entries, AI '
           'conversation history, PCOS and eligibility check results, and '
           'your login details. Your data on this device is removed too and '
           "you'll be signed out. This can't be undone.";
@@ -93,7 +94,8 @@ void main() {
 
       const termsBody =
           'Cycle, symptom, and mood data you enter is stored on your device. '
-          'When you sign in, a private copy of your health profile — '
+          'When you sign in, a private copy of your period dates and your '
+          'health profile — '
           'including your diary entries, check results, and AI conversation '
           'history — syncs to the Wellness Saheli server so it is available '
           'across your devices. The PCOS screening tool and the contraceptive '
@@ -111,12 +113,13 @@ void main() {
 
     test('keeps the Groq brand name when translating older AI copy', () {
       const homeDialog =
-          "Your daily logs stay on this device. When you're signed in, a "
-          'private copy of your health profile — including your diary '
-          'entries and AI conversations — syncs to the Wellness Saheli '
-          'server so your data follows you across devices. AI check-in '
-          'messages are processed by Groq. You can review or delete your '
-          'data any time in Settings → Data & Privacy.';
+          "When you're signed in, a private copy of your period dates and "
+          'your health profile — including your diary entries and AI '
+          'conversations — is saved on the Wellness Saheli server, so your '
+          'data follows you to a new phone. The symptoms, moods and flow you '
+          'log each day stay on this device. AI check-in messages are '
+          'processed by Groq. You can review or delete your data any time in '
+          'Settings → Data & Privacy.';
       final out = translate(homeDialog);
       expect(arabic.hasMatch(out), isTrue);
       expect(out, contains('Groq'));

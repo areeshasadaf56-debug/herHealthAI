@@ -128,6 +128,7 @@ class _AppRootState extends State<_AppRoot> with WidgetsBindingObserver {
     // save, load, AND app resume.
     if (state == AppLifecycleState.resumed) {
       HealthProfileService().retryPendingSync();
+      _cycle?.syncPeriodDates();
       // A new day may have started: re-plan today's check-in nudge.
       _scheduleReminderSync();
       AppLock.instance.onResumed();

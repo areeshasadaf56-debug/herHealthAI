@@ -7,12 +7,22 @@
 
 There are no open Critical or High defects. Public release still needs a clinician's review, tests on real phones and the items under "Remaining risks".
 
+## Update after the audit (22 December 2026)
+The owner chose to store period dates on the server, so BUG-A23 is now fixed: 44 of 44 defects are fixed and none is open. The tables below show the audit as it was measured, before this change.
+
+| Check after the change | Result |
+|---|---|
+| App automatic tests | 473 of 473 passed, 16 of them new. One of the 473 failed in the full run because it held the old privacy wording; it was updated and its file re-run. |
+| Server automatic tests | 272 of 272 passed, 25 of them new |
+| TC-E26 (second device), in Chromium with a local server | Passed: dates appear on the second device, and a correction made there reaches the first |
+| Real phones, and the live server | Not tested |
+
 ## Summary
 | Measure | Value |
 |---|---|
 | Confirmed defects | 44 (0 Critical, 10 High, 17 Medium, 17 Low) |
 | Fixed | 43 |
-| Open | 1 (Medium) |
+| Open | 1 (Medium), fixed after the audit |
 | Final tests | 731 of 732 passed (99.9%) |
 | Code size | 40.3 KLOC (app 37.7, server 2.6; non-blank lines, without translations and tests) |
 | Defect density | 44 / 40.3 = 1.09 defects per KLOC |
@@ -30,7 +40,7 @@ There are no open Critical or High defects. Public release still needs a clinici
 | Check | Result |
 |---|---|
 | Web app builds | Yes |
-| Android and iPhone versions build | Not finished when this was written. GitHub builds both on pull request 22. |
+| Android and iPhone versions build | Yes, on GitHub (pull request 22) |
 | Server starts and connects to the database | Yes, locally |
 | Main journeys work | Yes, in Chromium. One wording fix (BUG-A24) came after that run and has its own automatic test. |
 | Sign-in works and private data is protected | Yes |
@@ -44,8 +54,8 @@ There are no open Critical or High defects. Public release still needs a clinici
 | PCOS model trained on 540 records from one clinic | High | Present as a screening demo, never a diagnosis |
 | Real AI answers not evaluated | High | Test a list of questions with a clinician |
 | Not tested on real phones | Medium | Try the test build on one Android phone and one iPhone |
-| Period dates are lost if the phone is lost (BUG-A23) | Medium | Decide whether to store them on the server |
-| Editing on two phones at once can overwrite changes | Medium | Fix together with BUG-A23 |
+| Symptoms, moods and flow are lost if the phone is lost | Medium | They stay on the phone by design; decide whether to store them too |
+| Editing the diary or profile on two phones at once can overwrite changes (period dates are combined safely) | Medium | Combine diary entries the same way |
 | Health data is not encrypted in storage | Medium | See Security_Audit.md |
 | Free hosting: one worker, little space, no monitoring | Medium | Move to paid hosting before real use |
 | Chat depends on one outside AI company | Medium | Have a plan for outages |

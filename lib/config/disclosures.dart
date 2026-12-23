@@ -17,6 +17,12 @@ library;
 /// entries while "AI can read my diary" is on. Nothing else.
 const String kAiProviderName = 'Groq';
 
+/// Which edition of the data notice (sign-up terms and the Home dialog)
+/// is current. Raise it when more data leaves the phone than she agreed
+/// to: everyone is then asked once more, and the new data is not sent
+/// until she accepts. 2 = period dates are saved to her account.
+const int kConsentVersion = 2;
+
 /// The date the Data & Privacy summary was last rewritten to match the
 /// app's actual data flows. Update whenever the copy changes meaningfully.
-const String kPolicyLastUpdated = '2026-12-06';
+const String kPolicyLastUpdated = '2026-12-22';
