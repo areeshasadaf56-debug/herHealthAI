@@ -4,11 +4,11 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../models/cycle_insights.dart';
+import 'health_store.dart';
 
 /// Which reminders she wants. The master on/off switch stays
 /// CycleProvider.remindersEnabled (the existing Settings toggle); these
@@ -337,7 +337,7 @@ class ReminderService {
           defaultTargetPlatform == TargetPlatform.iOS);
 
   Future<void> loadSettings() async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await HealthStore.getInstance();
     final raw = prefs.getString(_settingsKey);
     if (raw == null) return;
     try {
@@ -349,7 +349,7 @@ class ReminderService {
 
   Future<void> saveSettings(ReminderSettings s) async {
     settings.value = s;
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await HealthStore.getInstance();
     await prefs.setString(_settingsKey, jsonEncode(s.toJson()));
   }
 
@@ -389,7 +389,7 @@ class ReminderService {
   /// Asks the OS for permission once. Returns false if she said no.
   Future<bool> requestPermission({bool force = false}) async {
     if (!await _ensureReady()) return false;
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await HealthStore.getInstance();
     if (!force && (prefs.getBool(_permissionAskedKey) ?? false)) return true;
     await prefs.setBool(_permissionAskedKey, true);
     bool? granted;

@@ -3,11 +3,11 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config/api_config.dart';
 import 'auth_session.dart';
 import 'premium_service.dart';
+import 'health_store.dart';
 
 class WeeklyInsight {
   final String title;
@@ -83,7 +83,7 @@ class InsightsService {
     await AuthSession.ensureLoaded();
     final uid = AuthSession.userId;
     if (uid == null) return null;
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await HealthStore.getInstance();
     final raw = prefs.getString(_key(uid));
     if (raw == null) return null;
     try {
@@ -146,7 +146,7 @@ class InsightsService {
         "Saheli couldn't look at your patterns just now.",
       );
     }
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await HealthStore.getInstance();
     await prefs.setString(_key(uid), jsonEncode(result.toJson()));
     return result;
   }

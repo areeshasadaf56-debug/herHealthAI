@@ -27,7 +27,7 @@ install.
 **Play Store:** use the **Build release artifacts** workflow (`build.yml`).
 It needs your upload key as four repository secrets (`KEYSTORE_BASE64`,
 `KEYSTORE_PASSWORD`, `KEY_PASSWORD`, `KEY_ALIAS`) and produces the signed
-`.aab` for Play Console plus a signed APK on a GitHub Release. The store
+`.aab` for Play Console plus a signed APK on a GitHub Release. See `RELEASE_SIGNING.md`. The store
 checklist is in `store/PLAY_STORE_CHECKLIST.md`.
 
 ## iPhone and iPad

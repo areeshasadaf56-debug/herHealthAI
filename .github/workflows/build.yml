@@ -40,10 +40,9 @@ jobs:
 
       - run: flutter pub get
 
-      # Loud failure BEFORE any build step: without these secrets the
-      # gradle release config silently falls back to the debug key (see
-      # android/app/build.gradle.kts), and a debug-signed "release"
-      # would ship. Fail the job with a clear message instead.
+      # Fail before any build step, with a message that names the missing
+      # secret. (Gradle also refuses to build a release without the key,
+      # see android/app/build.gradle.kts and docs/RELEASE_SIGNING.md.)
       - name: Check signing secrets are configured
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -54,7 +53,7 @@ jobs:
           missing=0
           for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_PASSWORD KEY_ALIAS; do
             if [ -z "${!name}" ]; then
-              echo "::error title=Missing signing secret::$name is not set. Add it under Settings > Secrets and variables > Actions -- otherwise the release build would silently fall back to the debug key."
+              echo "::error title=Missing signing secret::$name is not set. Add it under Settings > Secrets and variables > Actions. See docs/RELEASE_SIGNING.md."
               missing=1
             fi
           done

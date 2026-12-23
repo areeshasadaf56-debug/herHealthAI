@@ -11,6 +11,7 @@ import 'package:wellness_saheli/l10n/language_provider.dart';
 import 'package:wellness_saheli/screens/profile_edit_screen.dart';
 import 'package:wellness_saheli/widgets/micro_interactions.dart';
 import 'package:wellness_saheli/services/health_profile_service.dart';
+import 'package:wellness_saheli/services/health_store.dart';
 import 'package:wellness_saheli/theme/app_theme.dart';
 
 /// Task 9.1: the Profile tab used to be read-only (SRS FR-84). This test
@@ -117,7 +118,7 @@ void main() {
     expect(find.byType(ProfileEditScreen), findsNothing);
 
     // The values are in the same SharedPreferences cache the app reads.
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await HealthStore.getInstance();
     final cacheKey = prefs.getKeys().firstWhere(
       (k) => k.startsWith('health_profile_cache_'),
     );
@@ -147,7 +148,7 @@ void main() {
     expect(find.text('Health profile saved'), findsNothing);
 
     // Nothing was written.
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await HealthStore.getInstance();
     expect(
       prefs.getKeys().where((k) => k.startsWith('health_profile_cache_')),
       isEmpty,

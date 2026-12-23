@@ -27,10 +27,10 @@ import 'dart:convert';
 import 'dart:math';
 import 'package:flutter/foundation.dart'; // ValueNotifier (sync signal)
 import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
 import '../config/api_config.dart';
 import '../models/health_profile.dart';
 import 'auth_session.dart';
+import 'health_store.dart';
 
 /// How the most recent profile change relates to the backend.
 enum ProfileSyncState {
@@ -130,7 +130,7 @@ class HealthProfileService {
   Future<String> getDeviceId() async {
     if (_cachedDeviceId != null) return _cachedDeviceId!;
 
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await HealthStore.getInstance();
     var id = prefs.getString(_deviceIdKey);
     if (id == null) {
       id = _generateId();
@@ -791,7 +791,7 @@ class HealthProfileService {
   }
 
   Future<void> _cacheLocally(String userId, HealthProfile profile) async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await HealthStore.getInstance();
     await prefs.setString(
       '$_localProfileKeyPrefix$userId',
       jsonEncode(profile.toJson()),
@@ -799,7 +799,7 @@ class HealthProfileService {
   }
 
   Future<HealthProfile?> _loadFromCache(String userId) async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await HealthStore.getInstance();
     final raw = prefs.getString('$_localProfileKeyPrefix$userId');
     if (raw == null) return null;
     try {
