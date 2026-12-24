@@ -26,10 +26,15 @@ class VerifyEmailScreen extends StatefulWidget {
   const VerifyEmailScreen({
     super.key,
     required this.email,
+    this.password,
     this.recordConsentOnSuccess = false,
   });
 
   final String email;
+
+  /// What she just typed on the sign-up or sign-in form. Null after a
+  /// restart: it is never saved.
+  final String? password;
 
   /// True when arriving straight from sign-up, where the user just
   /// accepted the Terms/Privacy Policy. The acceptance is recorded once
@@ -121,6 +126,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
       email: widget.email,
       purpose: 'signup',
       code: code,
+      password: widget.password,
     );
 
     if (!mounted) return;

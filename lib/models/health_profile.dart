@@ -52,11 +52,13 @@ int? _asInt(Object? v, {int? min, int? max}) {
   if (v is int) {
     value = v;
   } else if (v is num) {
-    value = v.toInt();
+    value = v.isFinite ? v.toInt() : null;
   } else if (v is bool) {
     value = v ? 1 : 0;
   } else if (v is String) {
-    value = int.tryParse(v.trim());
+    // "28.0" too.
+    final number = num.tryParse(v.trim());
+    value = number != null && number.isFinite ? number.toInt() : null;
   }
   if (value == null) return null;
   if (min != null && value < min) value = min;
@@ -65,11 +67,11 @@ int? _asInt(Object? v, {int? min, int? max}) {
 }
 
 double? _asDouble(Object? v) {
-  if (v is num) return v.toDouble();
-  if (v is String) {
-    return double.tryParse(v.trim().replaceAll(',', '.'));
-  }
-  return null;
+  double? value;
+  if (v is num) value = v.toDouble();
+  if (v is String) value = double.tryParse(v.trim().replaceAll(',', '.'));
+  // Infinity and NaN can't be written back as JSON.
+  return value != null && value.isFinite ? value : null;
 }
 
 bool? _asBool(Object? v) {
@@ -93,7 +95,9 @@ DateTime? _asDateTime(Object? v) {
   if (v is DateTime) return v;
   if (v is String && v.trim().isNotEmpty) return DateTime.tryParse(v.trim());
   // Some writers store epoch millis.
-  if (v is num) return DateTime.fromMillisecondsSinceEpoch(v.toInt());
+  if (v is num && v.isFinite) {
+    return DateTime.fromMillisecondsSinceEpoch(v.toInt());
+  }
   return null;
 }
 
@@ -223,7 +227,8 @@ class HealthProfile {
     'conversation_log': conversationLog.map((e) => e.toJson()).toList(),
     'privacy_settings': privacySettings.toJson(),
     'diary_entries': diaryEntries.map((e) => e.toJson()).toList(),
-    'last_updated': lastUpdated.toIso8601String(),
+    // In UTC, so phones in different time zones agree which copy is newer.
+    'last_updated': lastUpdated.toUtc().toIso8601String(),
   };
 
   factory HealthProfile.fromJson(Map<String, dynamic> json) {
@@ -251,7 +256,8 @@ class HealthProfile {
         _asMap(json['privacy_settings']),
       ),
       diaryEntries: _mapList(json['diary_entries'], DiaryEntry.fromJson),
-      lastUpdated: _asDateTime(json['last_updated']) ?? DateTime.now(),
+      lastUpdated:
+          _asDateTime(json['last_updated'])?.toLocal() ?? DateTime.now(),
     );
   }
 }

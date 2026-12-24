@@ -46,11 +46,13 @@ class _MonthCalendarState extends State<MonthCalendar> {
   void _updateLabel() {
     if (!_scrollController.hasClients) return;
     final today = DateTime.now();
-    final todayNormalized = DateTime(today.year, today.month, today.day);
     final index = (_scrollController.offset / (_cellWidth + _cellSpacing))
         .round();
-    final visibleDate = todayNormalized.add(
-      Duration(days: index - _daysBefore),
+    // Not add(Duration): a day is 23 or 25 hours when clocks change.
+    final visibleDate = DateTime(
+      today.year,
+      today.month,
+      today.day + index - _daysBefore,
     );
 
     if (visibleDate.month != _labelDate.month ||
@@ -160,8 +162,10 @@ class _MonthCalendarState extends State<MonthCalendar> {
             physics: const BouncingScrollPhysics(),
             itemCount: totalDays,
             itemBuilder: (context, index) {
-              final date = todayNormalized.add(
-                Duration(days: index - _daysBefore),
+              final date = DateTime(
+                today.year,
+                today.month,
+                today.day + index - _daysBefore,
               );
               final isToday = _isSameDay(date, todayNormalized);
               final isPeriodDay = _isPredictedPeriodDay(date, cycle);

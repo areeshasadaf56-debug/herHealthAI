@@ -66,7 +66,8 @@ class _SignInScreenState extends State<SignInScreen> {
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (context) => VerifyEmailScreen(email: pendingEmail),
+            builder: (context) =>
+                VerifyEmailScreen(email: pendingEmail, password: password),
           ),
         );
         return;

@@ -51,6 +51,10 @@ class HealthProfileService {
   static const _deviceIdKey = 'health_profile_device_id';
   static const _localProfileKeyPrefix = 'health_profile_cache_';
 
+  /// `<prefix><userId>` is set while this phone holds a change the server
+  /// doesn't have, so it is still uploaded if the app was closed first.
+  static const unsentKeyPrefix = 'health_profile_unsent_';
+
   static final _instance = HealthProfileService._();
 
   /// Shared singleton: call sites construct the service unchanged
@@ -227,6 +231,7 @@ class HealthProfileService {
     _cachedProfile = remote;
     profileUpdated.value = remote;
     await _cacheLocally(userId, remote);
+    await _setUnsent(userId, false);
     return true;
   }
 
@@ -263,6 +268,7 @@ class HealthProfileService {
       final remote = await _fetchFromBackend(userId);
       lastServerSyncReached = remote != null;
       if (remote != null && await _adoptIfNewer(userId, remote)) return remote;
+      await _uploadUnsent(userId);
       return _currentOrBlank(userId, local);
     }
 
@@ -343,7 +349,32 @@ class HealthProfileService {
   /// so any open screen can re-render with the fresh data.
   Future<void> _refreshFromBackendIfNewer(String userId) async {
     final remote = await _fetchFromBackend(userId);
-    if (remote != null) await _adoptIfNewer(userId, remote);
+    if (remote != null && await _adoptIfNewer(userId, remote)) return;
+    await _uploadUnsent(userId);
+  }
+
+  Future<void> _setUnsent(String userId, bool unsent) async {
+    final prefs = await HealthStore.getInstance();
+    final key = '$unsentKeyPrefix$userId';
+    if (unsent) {
+      await prefs.setBool(key, true);
+    } else {
+      await prefs.remove(key);
+    }
+  }
+
+  /// Uploads a change left over from an earlier run of the app. Changes
+  /// from this run are already queued, or marked failed and retried.
+  Future<void> _uploadUnsent(String userId) async {
+    final prefs = await HealthStore.getInstance();
+    if (!(prefs.getBool('$unsentKeyPrefix$userId') ?? false)) return;
+    final profile = _cachedProfile;
+    if (profile == null ||
+        !_isStillActive(userId) ||
+        syncState.value != ProfileSyncState.synced) {
+      return;
+    }
+    _scheduleServerPush(profile);
   }
 
   /// Saves the profile: writes to local cache immediately (so the UI
@@ -354,6 +385,9 @@ class HealthProfileService {
     await _ensureUserContext(profile.userId);
     _cachedProfile = profile;
     await _cacheLocally(profile.userId, profile);
+    if (profile.userId == AuthSession.userId) {
+      await _setUnsent(profile.userId, true);
+    }
     // Announce immediately so open screens (AI tab, Home, Diary) redraw
     // with the fresh data.
     profileUpdated.value = profile;
@@ -440,6 +474,7 @@ class HealthProfileService {
       );
     }
 
+    final token = AuthSession.token;
     http.Client? owned;
     try {
       final uri = Uri.parse('${ApiConfig.baseUrl}/profile/${profile.userId}');
@@ -457,13 +492,18 @@ class HealthProfileService {
           .timeout(const Duration(seconds: 8));
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
+        // Unless she changed something else during the upload.
+        final current = _cachedProfile;
+        if (current == null || current.lastUpdated == profile.lastUpdated) {
+          await _setUnsent(profile.userId, false);
+        }
         return _PushResult.ok();
       }
       if (response.statusCode == 401) {
         // The server no longer accepts this session. Clear it (same as
         // the other services do on 401); the local data is safe and
         // will sync again once the user signs back in.
-        await AuthSession.clear();
+        await AuthSession.clearIfToken(token);
         return _PushResult.fail(
           'Your sign-in session expired, so syncing is paused. Your '
           'changes are saved on this device -- sign in again to sync them.',
@@ -523,6 +563,7 @@ class HealthProfileService {
       try {
         final uri = Uri.parse('${ApiConfig.baseUrl}/profile/$userId');
         final headers = await _authHeaders();
+        final token = AuthSession.token;
         final client = _newClient();
         owned = _testClient == null ? client : null;
         final response = await client
@@ -540,7 +581,7 @@ class HealthProfileService {
           // Same treatment as the upload path: the server no longer
           // accepts this session, so clear the stale token locally
           // instead of attaching it to every future request.
-          await AuthSession.clear();
+          await AuthSession.clearIfToken(token);
           return 'Your sign-in session has expired, so the server '
               "couldn't delete your data yet. Sign in again and try "
               'once more.';
@@ -579,6 +620,7 @@ class HealthProfileService {
       try {
         final uri = Uri.parse('${ApiConfig.baseUrl}/account');
         final headers = await _authHeaders();
+        final token = AuthSession.token;
         final client = _newClient();
         owned = _testClient == null ? client : null;
         final response = await client
@@ -590,7 +632,7 @@ class HealthProfileService {
           return null;
         }
         if (response.statusCode == 401) {
-          await AuthSession.clear();
+          await AuthSession.clearIfToken(token);
           return 'Your sign-in session has expired. Sign in again and try '
               'once more.';
         }

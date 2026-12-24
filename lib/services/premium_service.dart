@@ -173,8 +173,11 @@ class PremiumService extends ChangeNotifier {
 
   /// Fresh status from the server. Keeps the cached value when offline.
   Future<bool> refresh() async {
+    await AuthSession.ensureLoaded();
+    final uid = AuthSession.userId;
     final j = await _call('GET', '/premium');
-    if (j == null) return false;
+    // The answer belongs to whoever asked: she may have signed out since.
+    if (j == null || AuthSession.userId != uid) return false;
     _apply(j);
     await _store(j);
     notifyListeners();
@@ -184,11 +187,14 @@ class PremiumService extends ChangeNotifier {
   /// TEST ONLY: turns Premium on or off without payment, where the
   /// server allows it. Returns false when it couldn't.
   Future<bool> setDemo(bool enabled, {String plan = 'monthly'}) async {
+    await AuthSession.ensureLoaded();
+    final uid = AuthSession.userId;
     final j = await _call('POST', '/premium/demo', {
       'enabled': enabled,
       'plan': plan,
     });
-    if (j == null) return false;
+    // The answer belongs to whoever asked: she may have signed out since.
+    if (j == null || AuthSession.userId != uid) return false;
     _apply(j);
     await _store(j);
     notifyListeners();

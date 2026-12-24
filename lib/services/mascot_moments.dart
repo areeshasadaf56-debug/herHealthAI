@@ -306,6 +306,7 @@ class MascotMoments {
       cycle: cycle.cycleData,
       logs: cycle.dailyLogs,
       periodStarts: cycle.periodStarts,
+      now: now,
     ).hasEnoughData) {
       final monday = DateTime(
         today.year,

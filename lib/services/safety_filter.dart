@@ -25,7 +25,10 @@ const List<String> _crisisPhrases = [
   'suicide',
   'suicidal',
   'self harm',
+  'self harming',
   'hurt myself',
+  'hurting myself',
+  'harm myself',
   'harming myself',
   'want to die',
   "don't want to live",
@@ -37,8 +40,7 @@ const List<String> _crisisPhrases = [
   'khud kushi',
   'marna chahti',
   'marna chahta',
-  'jeena nahi chahti',
-  'jeena nahi chahta',
+  'jeena nahi',
 ];
 
 /// The same in Urdu script. Matched anywhere in the text, because Dart's
@@ -139,6 +141,8 @@ String _normalize(String text) {
   var t = text.toLowerCase();
   t = t.replaceAll(RegExp('[-_]'), ' ');
   t = t.replaceAll(RegExp('[\u2019\u2018`]'), "'");
+  // Some Urdu keyboards join words with an invisible character.
+  t = t.replaceAll('\u200c', '');
   t = t.replaceAll(RegExp(r'\s+'), ' ');
   return t.trim();
 }
