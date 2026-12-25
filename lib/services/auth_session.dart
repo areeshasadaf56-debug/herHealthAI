@@ -90,6 +90,13 @@ class AuthSession {
     }
   }
 
+  /// The server rejected [token] (401). Clears the session only if it is
+  /// still the one in use: the answer may arrive after she signed out and
+  /// someone else signed in.
+  static Future<void> clearIfToken(String? token) async {
+    if (token == _token) await clear();
+  }
+
   /// Signed out / session rejected / expired / 401. Wipes the memory
   /// mirror and the encrypted storage (including legacy plain-text
   /// copies), so every consumer sees "not signed in" immediately.

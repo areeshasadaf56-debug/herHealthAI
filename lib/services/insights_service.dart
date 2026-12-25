@@ -135,12 +135,19 @@ class InsightsService {
         'phone found instead.',
       );
     }
-    final data = jsonDecode(r.body) as Map<String, dynamic>;
-    final result = WeeklyInsights.fromJson({
-      ...data,
-      'created_at': DateTime.now().toIso8601String(),
-      'language': language,
-    });
+    final WeeklyInsights result;
+    try {
+      result = WeeklyInsights.fromJson({
+        ...jsonDecode(r.body) as Map<String, dynamic>,
+        'created_at': DateTime.now().toIso8601String(),
+        'language': language,
+      });
+    } catch (_) {
+      throw const InsightsException(
+        "Saheli couldn't look at your patterns just now. Showing what your "
+        'phone found instead.',
+      );
+    }
     if (result.items.isEmpty) {
       throw const InsightsException(
         "Saheli couldn't look at your patterns just now.",

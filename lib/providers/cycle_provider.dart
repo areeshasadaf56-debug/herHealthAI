@@ -855,10 +855,15 @@ class CycleProvider extends ChangeNotifier {
   /// email verified and returns the account's first session token, so a
   /// successful confirm immediately signs the user in. Returns null on
   /// success, or an error message on failure.
+  ///
+  /// [password] is the one she signed up with, when the app still knows
+  /// it. The server stores it now that the code proves the email is hers,
+  /// in case someone else signed up with her address in between.
   Future<String?> confirmVerificationCode({
     required String email,
     required String purpose, // 'signup' or 'reset'
     required String code,
+    String? password,
   }) async {
     try {
       final response = await http
@@ -869,6 +874,7 @@ class CycleProvider extends ChangeNotifier {
               'email': _normalizeEmail(email),
               'purpose': purpose,
               'code': code.trim(),
+              'password': ?password,
             }),
           )
           .timeout(const Duration(seconds: 30));
@@ -998,6 +1004,7 @@ class CycleProvider extends ChangeNotifier {
       // "remove" logout (accounts re-fetch their remote copy on sign-in).
       for (final key in prefs.getKeys().toList()) {
         if (key.startsWith('health_profile_cache_') ||
+            key.startsWith(HealthProfileService.unsentKeyPrefix) ||
             key.startsWith('weekly_insights_')) {
           await prefs.remove(key);
         }

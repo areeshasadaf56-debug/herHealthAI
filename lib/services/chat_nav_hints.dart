@@ -111,7 +111,7 @@ final List<(RegExp, ChatNavHint)> _rules = [
   ),
   (
     RegExp(
-      r'\bendo\w*|painful periods?|severe (period )?(pain|cramps?)|pelvic pain|اینڈو',
+      r'\bendo(m\w*)?\b|painful periods?|severe (period )?(pain|cramps?)|pelvic pain|اینڈو',
     ),
     _endo,
   ),

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -167,13 +168,17 @@ List<PlannedReminder> planReminders(ReminderSettings s, ReminderInputs i) {
 
   // --- Period heads-up: 2 days before the predicted start ---------------
   final start = i.lastPeriodStart;
+  // However long ago the last period was logged (a pregnancy, a long
+  // break), the loops below step forward until a date is still ahead: the
+  // phone refuses a reminder in the past.
+  final cycleLength = max(1, i.cycleLength);
   if (s.periodHeadsUp && start != null) {
     // The next due date that is still ahead (skip cycles already past).
     DateTime fireFor(DateTime due) =>
         at(DateTime(due.year, due.month, due.day - 2), _headsUpHour);
-    var due = DateTime(start.year, start.month, start.day + i.cycleLength);
-    for (var k = 0; k < 15 && !fireFor(due).isAfter(now); k++) {
-      due = DateTime(due.year, due.month, due.day + i.cycleLength);
+    var due = DateTime(start.year, start.month, start.day + cycleLength);
+    while (!fireFor(due).isAfter(now)) {
+      due = DateTime(due.year, due.month, due.day + cycleLength);
     }
     final fire = fireFor(due);
     final range = i.prediction.isLearned ? i.prediction.rangeDays : 3;
@@ -200,9 +205,9 @@ List<PlannedReminder> planReminders(ReminderSettings s, ReminderInputs i) {
   // --- Fertile window: the evening before it opens ----------------------
   if (s.fertileHeadsUp && start != null) {
     // Fertile window = ovulation day - 5 .. ovulation day + 1 (cycle days).
-    final windowStartDay = (i.ovulationDay - 5).clamp(1, i.cycleLength);
+    final windowStartDay = (i.ovulationDay - 5).clamp(1, cycleLength);
     var cycleStart = DateTime(start.year, start.month, start.day);
-    for (var k = 0; k < 15; k++) {
+    while (true) {
       final opens = DateTime(
         cycleStart.year,
         cycleStart.month,
@@ -233,7 +238,7 @@ List<PlannedReminder> planReminders(ReminderSettings s, ReminderInputs i) {
       cycleStart = DateTime(
         cycleStart.year,
         cycleStart.month,
-        cycleStart.day + i.cycleLength,
+        cycleStart.day + cycleLength,
       );
     }
   }
@@ -436,15 +441,20 @@ class ReminderService {
       );
 
       for (final r in planReminders(settings.value, inputs)) {
-        await _plugin.zonedSchedule(
-          id: r.id,
-          title: r.title,
-          body: r.body,
-          scheduledDate: tz.TZDateTime.from(r.when, tz.local),
-          notificationDetails: details,
-          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-          matchDateTimeComponents: r.daily ? DateTimeComponents.time : null,
-        );
+        try {
+          await _plugin.zonedSchedule(
+            id: r.id,
+            title: r.title,
+            body: r.body,
+            scheduledDate: tz.TZDateTime.from(r.when, tz.local),
+            notificationDetails: details,
+            androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+            matchDateTimeComponents: r.daily ? DateTimeComponents.time : null,
+          );
+        } catch (e) {
+          // One that can't be set must not cost her the others.
+          debugPrint('ReminderService: reminder ${r.id} not set: $e');
+        }
       }
     } catch (e) {
       debugPrint('ReminderService sync failed: $e');

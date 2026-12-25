@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import '../models/cycle_data.dart';
 import '../models/daily_log.dart';
 import '../models/health_profile.dart';
@@ -203,7 +205,10 @@ CycleReportData buildCycleReportData({
 }) {
   final today = now ?? DateTime.now();
   final to = DateTime(today.year, today.month, today.day);
-  final from = DateTime(to.year, to.month - months, to.day);
+  // Day 0 of the next month is the last day of this one: six months before
+  // 31 August is 28 February, not 3 March.
+  final lastDay = DateTime(to.year, to.month - months + 1, 0);
+  final from = DateTime(lastDay.year, lastDay.month, min(to.day, lastDay.day));
 
   bool inRange(DateTime d) =>
       daysBetween(from, d) >= 0 && daysBetween(d, to) >= 0;

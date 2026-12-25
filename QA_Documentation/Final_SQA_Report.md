@@ -17,6 +17,9 @@ The owner chose to store period dates on the server, so BUG-A23 is now fixed: 44
 | TC-E26 (second device), in Chromium with a local server | Passed: dates appear on the second device, and a correction made there reaches the first |
 | Real phones, and the live server | Not tested |
 
+## White box testing (24 December 2026)
+A later round of testing, designed from the code, found and fixed 19 more defects (2 High, 4 Medium, 13 Low). App tests: 564 passed. Server tests: 477 passed. See [White_Box_Test_Report.md](White_Box_Test_Report.md). The tables below are from the original audit.
+
 ## Summary
 | Measure | Value |
 |---|---|

@@ -9,6 +9,8 @@
 | Medium | 17 | 17 | 0 |
 | Low | 17 | 17 | 0 |
 
+White box testing on 24 December 2026 found 19 more defects (2 High, 4 Medium, 13 Low), all fixed. They are listed in [White_Box_Test_Report.md](White_Box_Test_Report.md) and are not counted in the table above.
+
 **Retest** names the test or browser case that passes after the fix. BUG-A12 was found by reading code and could not be reproduced here. Its fix is reviewed, not proven.
 
 ## Withdrawn

@@ -13,7 +13,7 @@ changes here need an owner/backend decision and are recorded as gaps.
 | `POST /signin` | Sign-in | `403` with a "needs_verification" shape routes the user to the email-code screen instead of showing an error; success carries session token + user id + expiry |
 | `POST /logout` | Best-effort token invalidation (8s timeout, failure ignored) | |
 | `POST /verify_email/request` | 6-digit codes for both signup verification and password reset (`purpose: 'reset'`) | |
-| `POST /verify_email/confirm` | Verifying the emailed code | |
+| `POST /verify_email/confirm` | Verifying the emailed code | Sign-up also sends `password` when the app still has it, so the account ends up with the password of whoever owns the mailbox. Older servers ignore it |
 | `POST /reset_password` | Sets a new password **only with a valid emailed code** — there is no single-step reset (the old dead one was removed) | |
 
 ## Profile sync (client: `lib/services/health_profile_service.dart`)

@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import '../config/api_config.dart';
 import '../models/ai_response.dart';
 import '../models/health_profile.dart';
+import '../services/api_error.dart';
 import '../services/auth_session.dart';
 
 /// Thrown when there's no valid session to attach to a /chat request
@@ -128,7 +129,7 @@ class AiService {
       // The session is no longer accepted server-side (revoked, expired
       // server clock skew, etc.). Wipe it here too so the very next
       // call fails fast with "please sign in" instead of another 401.
-      await AuthSession.clear();
+      await AuthSession.clearIfToken(token);
       throw const AuthRequiredException(
         'Your session expired. Please sign in again.',
       );
@@ -172,8 +173,12 @@ class AiService {
       );
     }
 
-    return AiResponse.fromJson(
-      jsonDecode(response.body) as Map<String, dynamic>,
-    );
+    try {
+      return AiResponse.fromJson(
+        jsonDecode(response.body) as Map<String, dynamic>,
+      );
+    } catch (_) {
+      throw const ChatServerException(ApiError.unreadable);
+    }
   }
 }

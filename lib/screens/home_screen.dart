@@ -489,7 +489,7 @@ class _HomeScreenState extends State<HomeScreen> {
     int loggedDays = 0;
 
     for (int i = 0; i < 30; i++) {
-      final date = now.subtract(Duration(days: i));
+      final date = DateTime(now.year, now.month, now.day - i);
       final key =
           '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
       final log = logs[key];

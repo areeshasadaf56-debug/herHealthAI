@@ -64,7 +64,7 @@ PatternSummary findPatterns({
 }) {
   final today = now ?? DateTime.now();
   final to = DateTime(today.year, today.month, today.day);
-  final from = to.subtract(Duration(days: days));
+  final from = DateTime(to.year, to.month, to.day - days);
 
   final periods = periodsFromLogs(
     logs,

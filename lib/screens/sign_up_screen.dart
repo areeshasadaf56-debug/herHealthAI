@@ -103,6 +103,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
       MaterialPageRoute(
         builder: (context) => VerifyEmailScreen(
           email: cycle.emailNeedingVerification ?? email,
+          password: password,
           recordConsentOnSuccess: true,
         ),
       ),

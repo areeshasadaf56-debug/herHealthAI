@@ -43,10 +43,14 @@ const Map<String, Set<String>> kAllowedChatUpdateKeys = {
   },
 };
 
+/// Text the profile model understands as yes or no.
+const _boolWords = {'true', 'false', 'yes', 'no', '1', '0'};
+
 /// Value-type rules per key. Bools may also arrive as 'true'/'false'
 /// strings and numbers as numeric strings (the model's tolerant
 /// parsers normalize them) -- but lists, maps and other objects are
-/// always dropped.
+/// always dropped, and so is text that isn't a yes/no or a number: the
+/// model reads it as "nothing", which would erase what is on record.
 bool chatUpdateValueTypeOk(String key, dynamic value) {
   const boolKeys = {'regular_exercise', 'fast_food_frequent'};
   const numKeys = {
@@ -55,10 +59,12 @@ bool chatUpdateValueTypeOk(String key, dynamic value) {
     'self_reported_stress_level',
   };
   if (boolKeys.contains(key)) {
-    return value is bool || value is String;
+    return value is bool ||
+        (value is String && _boolWords.contains(value.trim().toLowerCase()));
   }
   if (numKeys.contains(key)) {
-    return value is num || (value is String && num.tryParse(value) != null);
+    final number = value is String ? num.tryParse(value) : value;
+    return number is num && number.isFinite;
   }
   return value is String;
 }

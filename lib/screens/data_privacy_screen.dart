@@ -246,31 +246,40 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
           title,
           style: AppTextStyles.sans(size: 16, weight: FontWeight.w600),
         ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              body,
-              style: AppTextStyles.sans(
-                size: 13,
-                color: AppColors.textSecondary,
-              ).copyWith(height: 1.5),
-            ),
-            const SizedBox(height: 18),
-            if (slide)
-              SlideToConfirm(
-                key: const ValueKey('confirm-slide'),
-                label: tr('Slide to {action}', {'action': _verb(confirmLabel)}),
-                onConfirmed: () => Navigator.pop(dialogContext, true),
-              )
-            else
-              HoldToConfirmButton(
-                key: const ValueKey('confirm-hold'),
-                label: tr('Hold to {action}', {'action': _verb(confirmLabel)}),
-                onConfirmed: () => Navigator.pop(dialogContext, true),
+        // A set width, because the dialog can't measure the hold and slide
+        // controls itself: without it the dialog fails to draw.
+        content: SizedBox(
+          width: double.maxFinite,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                body,
+                style: AppTextStyles.sans(
+                  size: 13,
+                  color: AppColors.textSecondary,
+                ).copyWith(height: 1.5),
               ),
-          ],
+              const SizedBox(height: 18),
+              if (slide)
+                SlideToConfirm(
+                  key: const ValueKey('confirm-slide'),
+                  label: tr('Slide to {action}', {
+                    'action': _verb(confirmLabel),
+                  }),
+                  onConfirmed: () => Navigator.pop(dialogContext, true),
+                )
+              else
+                HoldToConfirmButton(
+                  key: const ValueKey('confirm-hold'),
+                  label: tr('Hold to {action}', {
+                    'action': _verb(confirmLabel),
+                  }),
+                  onConfirmed: () => Navigator.pop(dialogContext, true),
+                ),
+            ],
+          ),
         ),
         actions: [
           TextButton(
