@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' hide Text;
+import '../utils/scroll_to.dart';
 import '../l10n/app_text.dart';
 import '../widgets/design_pack/protection_landing.dart';
 import '../theme/app_theme.dart';
@@ -864,6 +865,8 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
         });
   }
 
+  final GlobalKey _eligibilityResultsKey = GlobalKey();
+
   Future<void> _checkEligibility() async {
     if (_selectedConditionIds.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -904,6 +907,7 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
         // from any previous check so the save button is live again.
         _eligibilitySaved = false;
       });
+      scrollToAfterBuild(_eligibilityResultsKey);
     } catch (e, st) {
       debugPrint('eligibility error: $e\n$st');
       if (!mounted) return;
@@ -1937,6 +1941,7 @@ class _ProtectionScreenState extends State<ProtectionScreen> {
             const SizedBox(height: 28),
             Text(
               'YOUR RESULTS',
+              key: _eligibilityResultsKey,
               style: AppTextStyles.sans(
                 size: 11,
                 weight: FontWeight.w600,

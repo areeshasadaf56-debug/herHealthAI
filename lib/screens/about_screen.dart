@@ -3,6 +3,7 @@ import '../l10n/app_text.dart';
 import '../theme/app_theme.dart';
 import '../theme/botanical.dart';
 import '../widgets/collapsing_title.dart';
+import '../widgets/privacy_policy_link.dart';
 
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
@@ -46,6 +47,7 @@ class AboutScreen extends StatelessWidget {
                 'A Note on Medical Advice',
                 'This app is an educational and tracking tool, not a substitute for professional medical care. Always consult a qualified doctor for diagnosis, treatment, or any health concerns specific to you.',
               ),
+              const PrivacyPolicyLink(),
               const SizedBox(height: 8),
               Text(
                 'Made with care, for anyone who has ever wished their body came with an instruction manual.',
