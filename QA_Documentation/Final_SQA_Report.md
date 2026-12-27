@@ -57,10 +57,10 @@ A later round of testing, designed from the code, found and fixed 19 more defect
 | PCOS model trained on 540 records from one clinic | High | Present as a screening demo, never a diagnosis |
 | Real AI answers not evaluated | High | Test a list of questions with a clinician |
 | Not tested on real phones | Medium | Try the test build on one Android phone and one iPhone |
-| Editing the diary or profile on two phones at once can overwrite changes (period dates are combined safely) | Medium | Combine diary entries the same way |
+| Editing the diary or profile on two phones at once could overwrite changes. **Fixed on 27 December 2026** (profile_merge_test.dart, profile_two_phones_test.dart). Not tried on real phones | Medium | Update every phone that uses the same account: older versions of the app still overwrite |
 | Free hosting: one worker, little space, no monitoring | Medium | Move to paid hosting before real use |
 | Chat depends on one outside AI company | Medium | Have a plan for outages |
-| Very large histories (over 250 KB) stop syncing | Low | Archive old entries later |
+| Very large histories (over 250 KB) stopped syncing. **Fixed on 27 December 2026**: only the oldest AI chat messages stay on the phone, everything else syncs (profile_two_phones_test.dart) | Low | None |
 
 ## Not tested
 | Not tested | Why |

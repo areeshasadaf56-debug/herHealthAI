@@ -83,7 +83,7 @@ WHO splits these conditions into smaller groups, such as cigarettes a day. The a
 |---|---|
 | App lock: the wait after wrong PINs started again if the app was restarted. **Fixed on 27 December 2026** (app_lock_test.dart) | Low |
 | App lock: if the phone's secure storage could not be read, the app opened without a PIN. **Fixed on 27 December 2026** (app_lock_test.dart) | Medium |
-| Editing the profile on two phones at once can still overwrite one of the changes | Medium |
+| Editing the profile on two phones at once could overwrite one of the changes. **Fixed on 27 December 2026** (profile_two_phones_test.dart) | Medium |
 
 ## Not tested
 | Not tested | Why |
