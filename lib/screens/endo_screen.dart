@@ -595,7 +595,13 @@ class _EndoScreenState extends State<EndoScreen> {
 
   Widget _buildDetectionTab() {
     if (_showResult) {
-      return KeyedSubtree(key: _resultKey, child: _buildResultView());
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(key: _resultKey),
+          _buildResultView(),
+        ],
+      );
     }
     return _buildCheckerView();
   }
