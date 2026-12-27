@@ -16,36 +16,28 @@ import 'profile_edit_screen.dart';
 /// Unified entry type so PCOS results, contraception changes, AI
 /// conversation turns, written journal entries, and cycle logs (period
 /// flow, mood, symptoms) can all live in one sorted timeline.
-enum _EntryKind { pcos, contraception, conversation, cycle, eligibility, diary }
-
 class _TimelineEntry {
   final DateTime date;
-  final _EntryKind kind;
   final String title;
   final String subtitle;
   final Color color;
   final String emoji;
 
   /// What this tile maps back to, so the delete button can remove exactly
-  /// this entry (per-kind fields, see _confirmDeleteEntry):
-  ///   pcos            -> index into profile.pcosHistory
-  ///   contraception   -> index into reproductiveHistory.contraceptionHistory
-  ///   eligibility     -> index into profile.eligibilityHistory
-  ///   conversation    -> index into profile.conversationLog
-  ///   diary           -> index into profile.diaryEntries
+  /// this entry (see _confirmAndDeleteEntry):
   ///   cycle           -> "_dailyLogs" date key + which field of that day
-  final int? listIndex;
+  ///   everything else -> the entry in the profile itself
+  final Object? source;
   final String? dateKey;
   final String? cycleField; // 'period' | 'mood' | 'symptoms'
 
   const _TimelineEntry({
     required this.date,
-    required this.kind,
     required this.title,
     required this.subtitle,
     required this.color,
     required this.emoji,
-    this.listIndex,
+    this.source,
     this.dateKey,
     this.cycleField,
   });
@@ -78,10 +70,7 @@ class _HealthDiaryScreenState extends State<HealthDiaryScreen> {
   void _onProfileSynced() {
     final updated = _service.profileUpdated.value;
     if (updated == null || !mounted) return;
-    if (_profile == null ||
-        updated.lastUpdated.isAfter(_profile!.lastUpdated)) {
-      setState(() => _profile = updated);
-    }
+    setState(() => _profile = updated);
   }
 
   @override
@@ -157,13 +146,11 @@ class _HealthDiaryScreenState extends State<HealthDiaryScreen> {
   ) {
     final entries = <_TimelineEntry>[];
 
-    for (var i = 0; i < p.pcosHistory.length; i++) {
-      final r = p.pcosHistory[i];
+    for (final r in p.pcosHistory) {
       final band = PcosBand.of(r.pcosProbability);
       entries.add(
         _TimelineEntry(
           date: r.date,
-          kind: _EntryKind.pcos,
           title: 'PCOS Check — ${band.label}',
           subtitle:
               'Likelihood: ${(r.pcosProbability * 100).clamp(0, 100).toStringAsFixed(1)}%',
@@ -173,74 +160,66 @@ class _HealthDiaryScreenState extends State<HealthDiaryScreen> {
             PcosBand.lower => AppColors.ovulationTeal,
           },
           emoji: '🧪',
-          listIndex: i,
+          source: r,
         ),
       );
     }
 
     final contraceptionHistory = p.reproductiveHistory.contraceptionHistory;
-    for (var i = 0; i < contraceptionHistory.length; i++) {
-      final c = contraceptionHistory[i];
+    for (final c in contraceptionHistory) {
       entries.add(
         _TimelineEntry(
           date: c.date,
-          kind: _EntryKind.contraception,
           title: 'Protection Method — ${c.method}',
           subtitle: c.note ?? 'Method logged',
           color: AppColors.primary,
           emoji: '🛡️',
-          listIndex: i,
+          source: c,
         ),
       );
     }
 
-    for (var i = 0; i < p.eligibilityHistory.length; i++) {
-      final ec = p.eligibilityHistory[i];
+    for (final ec in p.eligibilityHistory) {
       final safeCount = ec.results.where((r) => r.category == 1).length;
       entries.add(
         _TimelineEntry(
           date: ec.date,
-          kind: _EntryKind.eligibility,
           title: 'Eligibility Check — ${ec.conditions.length} condition(s)',
           subtitle: ec.conditions.isEmpty
               ? '$safeCount of ${ec.results.length} methods rated "safe to use"'
               : '${ec.conditions.join(", ")} · $safeCount of ${ec.results.length} methods rated "safe to use"',
           color: AppColors.moodYellow,
           emoji: '📝',
-          listIndex: i,
+          source: ec,
         ),
       );
     }
 
-    for (var i = 0; i < p.diaryEntries.length; i++) {
-      final d = p.diaryEntries[i];
+    for (final d in p.diaryEntries) {
       final tags = d.symptomTags.isEmpty ? '' : d.symptomTags.join(', ');
       entries.add(
         _TimelineEntry(
           date: d.date,
-          kind: _EntryKind.diary,
           title: d.mood != null && d.mood!.isNotEmpty
               ? 'Journal Entry — ${d.mood}'
               : 'Journal Entry',
           subtitle: tags.isEmpty ? d.text : '$tags · ${d.text}',
           color: AppColors.accent,
           emoji: '📔',
-          listIndex: i,
+          source: d,
         ),
       );
     }
 
-    for (var i = 0; i < p.conversationLog.length; i++) {
-      final e = p.conversationLog[i];
+    for (final e in p.conversationLog) {
       entries.add(
         _TimelineEntry(
           date: e.timestamp,
-          kind: _EntryKind.conversation,
           title: e.role == 'user' ? 'You said' : 'Saheli AI',
           subtitle: e.message,
           color: AppColors.accent,
           emoji: e.role == 'user' ? '💬' : '🤖',
-          listIndex: i,
+          source: e,
         ),
       );
     }
@@ -263,7 +242,6 @@ class _HealthDiaryScreenState extends State<HealthDiaryScreen> {
         entries.add(
           _TimelineEntry(
             date: date,
-            kind: _EntryKind.cycle,
             title:
                 'Period Flow${flowIntensity != null ? ' — $flowIntensity' : ''}',
             subtitle: isPeriodDay ? 'Logged as a period day' : 'Flow logged',
@@ -279,7 +257,6 @@ class _HealthDiaryScreenState extends State<HealthDiaryScreen> {
         entries.add(
           _TimelineEntry(
             date: date,
-            kind: _EntryKind.cycle,
             title: 'Mood — $mood',
             subtitle: 'Logged from your cycle calendar',
             color: AppColors.moodYellow,
@@ -294,7 +271,6 @@ class _HealthDiaryScreenState extends State<HealthDiaryScreen> {
         entries.add(
           _TimelineEntry(
             date: date,
-            kind: _EntryKind.cycle,
             title: 'Symptoms logged',
             subtitle: symptoms.join(', '),
             color: AppColors.symptomOrange,
@@ -855,28 +831,22 @@ class _HealthDiaryScreenState extends State<HealthDiaryScreen> {
     if (confirmed != true || !mounted) return;
 
     HealthProfile? updated;
-    switch (e.kind) {
-      case _EntryKind.pcos:
-        updated = await _service.removePcosCheckAt(e.listIndex ?? -1);
-        break;
-      case _EntryKind.contraception:
-        updated = await _service.removeContraceptionAt(e.listIndex ?? -1);
-        break;
-      case _EntryKind.eligibility:
-        updated = await _service.removeEligibilityCheckAt(e.listIndex ?? -1);
-        break;
-      case _EntryKind.diary:
-        updated = await _service.removeDiaryEntryAt(e.listIndex ?? -1);
-        break;
-      case _EntryKind.conversation:
-        updated = await _service.removeConversationAt(e.listIndex ?? -1);
-        break;
-      case _EntryKind.cycle:
+    switch (e.source) {
+      case final PcosCheckResult r:
+        updated = await _service.removePcosCheck(r);
+      case final ContraceptionLogEntry c:
+        updated = await _service.removeContraception(c);
+      case final EligibilityCheckResult ec:
+        updated = await _service.removeEligibilityCheck(ec);
+      case final DiaryEntry d:
+        updated = await _service.removeDiaryEntry(d);
+      case final ConversationEntry c:
+        updated = await _service.removeConversation(c);
+      default: // a cycle log
         final date = _parseDateKey(e.dateKey!);
         if (date != null) {
           context.read<CycleProvider>().clearCycleField(date, e.cycleField!);
         }
-        break;
     }
 
     if (!mounted) return;

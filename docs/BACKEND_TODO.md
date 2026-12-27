@@ -21,7 +21,7 @@ changes here need an owner/backend decision and are recorded as gaps.
 | Endpoint | Used for |
 | --- | --- |
 | `GET /profile/<user_id>` | Fetch the account's whole profile document |
-| `PUT /profile/<user_id>` | Newest-wins whole-document upload (client caps payloads at 250 KB, see `OPEN_QUESTIONS.md` §1) |
+| `PUT /profile/<user_id>` | Whole-document upload, at most 250 KB (see `OPEN_QUESTIONS.md` §1). The app also sends `base_version`, the `server_version` its copy already includes. If another phone saved since, the answer is 409 with that copy; the app combines the two (`lib/services/profile_merge.dart`) and sends the result. A server without versions still works: the app then downloads and combines before every upload |
 | `DELETE /profile/<user_id>` | **Wired from task 4.3** ("Delete my data from the server") — the backend already implements it with an owner check (`health_profile_api.py`) |
 | `GET /cycle`, `PUT /cycle` | Period dates and cycle settings (`lib/services/cycle_sync.dart`). `PUT` combines the phone's copy with the stored one, newest change to each date wins, and returns the result. Deleted together with the profile |
 

@@ -3,19 +3,15 @@
 Collected during the review pass (items that need an owner decision or
 real-world facts; nothing here is invented by code changes).
 
-## 1. Profile sync payload growth (raised by task 1.3)
+## 1. Profile sync payload growth (raised by task 1.3) — decided
 
-The SRS caps a synced profile at 300,000 bytes. The client now refuses
-to upload anything over 250 KB and keeps every byte locally instead of
-silently trimming data (its sync state says syncing is paused).
+The SRS caps a synced profile at 300,000 bytes, and the app sends at most
+250 KB. Syncing used to stop completely above that. Now only the oldest
+AI chat messages are left out of the server copy; diary entries, results
+and all other data keep syncing. The phone itself keeps every message.
 
-**Question:** how should an oversized profile be handled long-term?
-Lead candidate: archiving (moving conversations older than N months
-into an on-device export file) so active data stays under the cap.
-Needs owner + backend confirmation before any change.
-
-**Temporarily mitigated by:** never dropping data + a clear sync
-indicator in the Health Diary.
+**What this means for her:** a new phone gets the recent chats (roughly
+the last few hundred messages), not all of them.
 
 ## 2. AI privacy flag semantics (task 4.2 will record this)
 
