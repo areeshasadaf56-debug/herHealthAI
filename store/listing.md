@@ -43,7 +43,7 @@ ENDOMETRIOSIS SUPPORT
 Learn the signs, stages, and treatment options, and use a symptom checker to prepare for a doctor's visit.
 
 SAHELI AI CHECK-IN
-Talk through how you are feeling with a supportive AI companion. You control whether it remembers past conversations or can read your diary — both are off by default. Crisis messages are handled with real support resources, not just AI text.
+Talk through how you are feeling with a supportive AI companion. You control whether it remembers past conversations, and it can't read your diary unless you allow it. Crisis messages are handled with real support resources, not just AI text.
 
 YOUR PRIVACY
 Your health data is encrypted on your phone and on our server. A private copy is saved to your account, so nothing is lost if you change phones. There are no ads and no third-party analytics. You can delete your diary, your AI memory, your synced profile, or your entire account from Settings → Data & Privacy at any time.
@@ -108,7 +108,7 @@ Endometriosis میں مدد
 علامات، مراحل اور علاج کے اختیارات جانیں، اور ڈاکٹر کے دورے کی تیاری کے لیے علامات کا چیکر استعمال کریں۔
 
 سہیلی AI چیک اِن
-ایک معاون AI ساتھی کے ساتھ اپنے احساسات پر بات کریں۔ آپ طے کرتی ہیں کہ وہ پچھلی گفتگو یاد رکھے یا آپ کی ڈائری پڑھ سکے — دونوں بطور ڈیفالٹ بند ہیں۔ بحرانی پیغامات پر صرف AI متن نہیں، حقیقی مدد کے وسائل بھی فراہم کیے جاتے ہیں۔
+ایک معاون AI ساتھی کے ساتھ اپنے احساسات پر بات کریں۔ آپ طے کرتی ہیں کہ وہ پچھلی گفتگو یاد رکھے یا نہیں، اور آپ کی اجازت کے بغیر وہ آپ کی ڈائری نہیں پڑھ سکتی۔ بحرانی پیغامات پر صرف AI متن نہیں، حقیقی مدد کے وسائل بھی فراہم کیے جاتے ہیں۔
 
 آپ کی پرائیویسی
 آپ کا صحت کا ڈیٹا آپ کے فون اور ہمارے سرور دونوں پر انکرپٹڈ رہتا ہے۔ اس کی ایک نجی کاپی آپ کے اکاؤنٹ میں محفوظ ہوتی ہے، اس لیے فون بدلنے پر کچھ ضائع نہیں ہوتا۔ کوئی اشتہار نہیں اور کوئی تھرڈ پارٹی اینالیٹکس نہیں۔ آپ کسی بھی وقت Settings → Data & Privacy سے اپنی ڈائری، AI میموری، ہم آہنگ پروفائل یا پورا اکاؤنٹ حذف کر سکتی ہیں۔

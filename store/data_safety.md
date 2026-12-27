@@ -28,11 +28,11 @@ the Wellness Saheli server is *collected*, not *shared*.
 | Personal info | Name | Yes | No | No | Account management | Shown in the app; stored in the account row. |
 | Personal info | Email address | Yes | Yes (email provider) | No | Account management; app functionality | Used for sign-in and 6-digit verification / password-reset emails. |
 | Personal info | User IDs | Yes | No | No | Account management | Server-generated account ID; used to key the synced profile. |
-| Health and fitness | Health info | Yes | Yes (Groq) | Yes | App functionality | Profile, period dates, symptoms, moods, flow, PCOS/eligibility results. Diary/health text reaches Groq only when the user turns on AI memory or diary access, or types it into a chat. |
+| Health and fitness | Health info | Yes | Yes (Groq) | Yes | App functionality | Profile, period dates, symptoms, moods, flow, PCOS/eligibility results. Reaches Groq only when typed into a chat, through past chats while AI memory is on (it starts on), or through the diary while diary access is on (it starts off). |
 | Messages | Other in-app messages | Yes | Yes (Groq) | Yes | App functionality | Saheli AI messages; required to generate a reply. |
 | Photos and videos | Photos | Yes | No | Yes | App functionality | Only if the user attaches an image to an AI message. Used for that one request and not stored. Only its file name reaches Groq. Tick "processed ephemerally". |
 | Files and docs | Files and docs | Yes | Yes (Groq) | Yes | App functionality | PDF/Word/text attachments. The text in the file is sent to Groq. The file is not stored. |
-| App activity | Other user-generated content | Yes | Yes (Groq) | Yes | App functionality | Diary entries and check-in answers. Reaches Groq only when the user enables “AI can read my diary” or “AI remembers past conversations”. |
+| App activity | Other user-generated content | Yes | Yes (Groq) | Yes | App functionality | Diary entries and check-in answers. Reaches Groq through past chats while “AI remembers past conversations” is on (it starts on), and through the diary while “AI can read my diary” is on (it starts off). |
 | Audio | Voice or sound recordings | No | No | — | — | Voice input uses the phone's speech-recognition service; the app receives text only and stores no audio. |
 | Location | Approximate/precise location | No | No | — | — | Not requested. |
 | Financial info | Any | No | No | — | — | No payments in the app. |

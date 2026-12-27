@@ -166,7 +166,7 @@ Screens ── CycleProvider (sign-in, cycle)
 
 - **One health profile.** `HealthProfile` is shared by the chat, PCOS, Protection and Diary screens, so nothing is asked twice.
 - **Works offline.** Changes are saved on the phone first and sent when there is a connection. Copies from two phones are combined.
-- **She decides what the AI sees.** Past chats and diary entries are sent only while their switches are on. Both start off.
+- **She decides what the AI sees.** Past chats and diary entries are sent only while their switches are on. Diary access starts off; chat memory starts on.
 - **Safety first.** Crisis words are checked on the phone and on the server, in English, Urdu, and Urdu in English letters.
 
 ---
