@@ -20,9 +20,13 @@ const String kAiProviderName = 'Groq';
 /// Which edition of the data notice (sign-up terms and the Home dialog)
 /// is current. Raise it when more data leaves the phone than she agreed
 /// to: everyone is then asked once more, and the new data is not sent
-/// until she accepts. 2 = period dates are saved to her account.
-const int kConsentVersion = 2;
+/// until she accepts. 2 = period dates are saved to her account; 3 = the
+/// symptoms, moods and flow she logs are too.
+const int kConsentVersion = 3;
+
+/// The edition that first covered period dates.
+const int kConsentVersionPeriodDates = 2;
 
 /// The date the Data & Privacy summary was last rewritten to match the
 /// app's actual data flows. Update whenever the copy changes meaningfully.
-const String kPolicyLastUpdated = '2026-12-22';
+const String kPolicyLastUpdated = '2026-12-27';

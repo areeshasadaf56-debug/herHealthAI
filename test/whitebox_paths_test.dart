@@ -687,15 +687,15 @@ void main() {
             await press('Reset Password');
           }
 
-          await fill('', 'secret1', 'secret1');
+          await fill('', 'secret12', 'secret12');
           expect(find.text('Please fill in all fields.'), findsOneWidget);
-          await fill('654321', '12345', '12345');
-          expect(find.textContaining('at least 6'), findsWidgets);
-          await fill('654321', 'secret1', 'secret2');
+          await fill('654321', '1234567', '1234567');
+          expect(find.textContaining('at least 8'), findsWidgets);
+          await fill('654321', 'secret12', 'secret13');
           expect(find.text('Passwords do not match.'), findsOneWidget);
           expect(sent, hasLength(1));
 
-          await fill('654321', 'secret1', 'secret1');
+          await fill('654321', 'secret12', 'secret12');
           expect(find.text('Your password has been updated.'), findsOneWidget);
           expect(sent.last, 'reset_password');
           // Let the resend countdown finish.

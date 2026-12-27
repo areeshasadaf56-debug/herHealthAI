@@ -53,8 +53,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
       setState(() => _errorText = 'Please enter a valid email address.');
       return;
     }
-    if (password.length < 6) {
-      setState(() => _errorText = 'Password must be at least 6 characters.');
+    if (password.length < 8) {
+      setState(() => _errorText = 'Password must be at least 8 characters.');
       return;
     }
     if (password != confirm) {
@@ -152,8 +152,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
       if (!_emailOk) return 'Enter a valid email to continue';
       return null;
     }
-    if (_passwordController.text.length < 6) {
-      return 'Password needs at least 6 characters';
+    if (_passwordController.text.length < 8) {
+      return 'Password needs at least 8 characters';
     }
     if (_confirmController.text != _passwordController.text) {
       return "Passwords don't match yet";
@@ -393,7 +393,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
         _label('Password'),
         _buildTextField(
           controller: _passwordController,
-          hint: 'At least 6 characters',
+          hint: 'At least 8 characters',
           obscureText: _obscurePassword,
           suffixIcon: IconButton(
             tooltip: tr(_obscurePassword ? 'Show password' : 'Hide password'),

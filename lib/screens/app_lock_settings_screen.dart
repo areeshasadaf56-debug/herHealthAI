@@ -33,12 +33,13 @@ class _AppLockSettingsScreenState extends State<AppLockSettingsScreen> {
       MaterialPageRoute(builder: (_) => const PinSetupScreen()),
     );
     if (pin == null) return;
-    await AppLock.instance.setPin(pin);
-    if (mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('App lock is on.')));
-    }
+    final saved = await AppLock.instance.setPin(pin);
+    _say(
+      saved
+          ? 'App lock is on.'
+          : "This phone couldn't save the PIN safely, so the app lock is "
+                'still off.',
+    );
   }
 
   Future<void> _turnOff() async {
@@ -54,12 +55,20 @@ class _AppLockSettingsScreenState extends State<AppLockSettingsScreen> {
       MaterialPageRoute(builder: (_) => const PinSetupScreen()),
     );
     if (pin == null) return;
-    await AppLock.instance.setPin(pin);
-    if (mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('PIN changed.')));
-    }
+    final saved = await AppLock.instance.setPin(pin);
+    _say(
+      saved
+          ? 'PIN changed.'
+          : "This phone couldn't save the new PIN safely. Set the app lock "
+                'again.',
+    );
+  }
+
+  void _say(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   /// Asks for the current PIN before turning the lock off or changing it,
@@ -72,11 +81,14 @@ class _AppLockSettingsScreenState extends State<AppLockSettingsScreen> {
       ),
     );
     if (pin == null) return false;
-    final ok = await AppLock.instance.checkPin(pin);
-    if (!ok && mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Wrong PIN.')));
+    final lock = AppLock.instance;
+    final ok = await lock.tryPin(pin);
+    if (!ok) {
+      _say(
+        lock.waitLeft > Duration.zero
+            ? 'Too many tries. Wait 30 seconds.'
+            : 'Wrong PIN.',
+      );
     }
     return ok;
   }

@@ -211,15 +211,15 @@ const Map<String, String> _ur = {
   'Don\'t have an account? ': 'اکاؤنٹ نہیں ہے؟ ',
   'Sign Up': 'سائن اپ',
   'Please fill in all fields.': 'براہِ کرم تمام خانے پُر کریں۔',
-  'Password must be at least 6 characters.':
-      'پاس ورڈ کم از کم 6 حروف کا ہونا چاہیے۔',
+  'Password must be at least 8 characters.':
+      'پاس ورڈ کم از کم 8 حروف کا ہونا چاہیے۔',
   'Passwords do not match.': 'پاس ورڈ آپس میں نہیں ملتے۔',
   'Create Account': 'اکاؤنٹ بنائیں',
   'Join Wellness Saheli to start tracking your cycle.':
       'اپنا سائیکل درج کرنا شروع کرنے کے لیے ویلنس سہیلی میں شامل ہوں۔',
   'Name': 'نام',
   'Your name': 'آپ کا نام',
-  'At least 6 characters': 'کم از کم 6 حروف',
+  'At least 8 characters': 'کم از کم 8 حروف',
   'Confirm Password': 'پاس ورڈ کی تصدیق',
   'Re-enter your password': 'پاس ورڈ دوبارہ درج کریں',
   'Already have an account? ': 'پہلے سے اکاؤنٹ ہے؟ ',

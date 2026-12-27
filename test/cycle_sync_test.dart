@@ -19,6 +19,12 @@ class _Server {
   final List<String> calls = [];
   bool offline = false;
   bool oldVersion = false;
+
+  /// False: the version that stored period dates but no daily logs yet.
+  bool knowsLogs = true;
+
+  /// The daily logs in each upload.
+  final List<Map<String, dynamic>> sentLogs = [];
   Completer<void>? hold;
 
   http.Client get client => MockClient((request) async {
@@ -45,6 +51,14 @@ class _Server {
       });
       for (final k in ['cycle_length', 'period_length']) {
         have[k] = newer(have[k], body[k]);
+      }
+      sentLogs.add((body['logs'] ?? {}) as Map<String, dynamic>);
+      if (knowsLogs) {
+        final logs = have['logs'] ??= <String, dynamic>{};
+        sentLogs.last.forEach((day, fields) {
+          final mine = logs[day] ??= <String, dynamic>{};
+          (fields as Map).forEach((f, mark) => mine[f] = newer(mine[f], mark));
+        });
       }
     }
     final mine = stored[user];
@@ -360,6 +374,131 @@ void main() {
     await phone.syncPeriodDates();
     expect(_server.calls.last, 'GET');
     expect(_server.stored, isEmpty);
+  });
+
+  test('symptoms, moods and flow follow her to a new phone', () async {
+    final first = await _phone();
+    await _signIn(first, 'amna');
+    first.logMood(_ago(2), 'Sad');
+    first.logSymptoms(_ago(2), ['Cramps', 'Headache']);
+    first.logFlowIntensity(_ago(1), 'Heavy');
+    await _settle();
+
+    final second = await _phone();
+    await _signIn(second, 'amna');
+    expect(second.getLogFor(_ago(2)).mood, 'Sad');
+    expect(second.getLogFor(_ago(2)).symptoms, ['Cramps', 'Headache']);
+    expect(second.getLogFor(_ago(1)).flowIntensity, 'Heavy');
+  });
+
+  test(
+    'logs already on the phone are uploaded once, then only changes',
+    () async {
+      final phone = await _phone({
+        'dailyLogs:amna': jsonEncode({
+          _key(_ago(20)): {'mood': 'Happy'},
+          _key(_ago(19)): {
+            'symptoms': ['Bloating'],
+          },
+        }),
+      });
+      await _signIn(phone, 'amna');
+      expect(_server.sentLogs.last.keys, {_key(_ago(20)), _key(_ago(19))});
+      phone.logMood(_ago(0), 'Neutral');
+      await _settle();
+      expect(_server.sentLogs.last.keys, {_key(_ago(0))});
+      expect((_server.stored['amna']!['logs'] as Map), hasLength(3));
+    },
+  );
+
+  test('a mood cleared on one phone is cleared on the other', () async {
+    final first = await _phone();
+    await _signIn(first, 'amna');
+    first.logMood(_ago(2), 'Sad');
+    first.logFlowIntensity(_ago(2), 'Light');
+    await _settle();
+    final firstPhone = await _storage();
+
+    final second = await _phone();
+    await _signIn(second, 'amna');
+    second.clearCycleField(_ago(2), 'mood');
+    await _settle();
+
+    final again = await _phone(firstPhone);
+    await _signIn(again, 'amna');
+    expect(again.getLogFor(_ago(2)).mood, isNull);
+    expect(again.getLogFor(_ago(2)).flowIntensity, 'Light');
+  });
+
+  test('mood on one phone and symptoms on another, same day, are both '
+      'kept', () async {
+    final first = await _phone();
+    await _signIn(first, 'amna');
+    first.logMood(_ago(2), 'Sad');
+    await _settle();
+    final second = await _phone();
+    _server.offline = true;
+    await _signIn(second, 'amna');
+    second.logSymptoms(_ago(2), ['Cramps']);
+    await _settle();
+    _server.offline = false;
+    await second.syncPeriodDates();
+    expect(second.getLogFor(_ago(2)).mood, 'Sad');
+    expect(second.getLogFor(_ago(2)).symptoms, ['Cramps']);
+  });
+
+  test('she accepted the period date notice only: dates are sent, logs '
+      'wait for the new notice', () async {
+    final v2 = _profile('amna').toJson();
+    (v2['privacy_settings'] as Map)['consent_version'] =
+        kConsentVersionPeriodDates;
+    _profiles['amna'] = HealthProfile.fromJson(v2);
+    final phone = await _phone();
+    await _signIn(phone, 'amna');
+    phone.logMood(_ago(2), 'Sad');
+    phone.selectPeriodDate(_ago(3));
+    await _settle();
+    expect(_server.marked('amna'), {_key(_ago(3))});
+    expect(_server.sentLogs.every((l) => l.isEmpty), isTrue);
+
+    await HealthProfileService().updateProfile(
+      (p) => p.copyWith(
+        privacySettings: p.privacySettings.withConsent(DateTime.now()),
+      ),
+    );
+    await _settle();
+    expect(_server.sentLogs.last.keys, {_key(_ago(2))});
+  });
+
+  test('a server that does not store logs yet: they are kept and sent '
+      'later', () async {
+    _server.knowsLogs = false;
+    final phone = await _phone();
+    await _signIn(phone, 'amna');
+    phone.logMood(_ago(2), 'Sad');
+    await _settle();
+    expect(_server.calls.length, lessThan(5)); // no endless retrying
+    expect(phone.getLogFor(_ago(2)).mood, 'Sad');
+    _server.knowsLogs = true;
+    await phone.syncPeriodDates();
+    expect((_server.stored['amna']!['logs'] as Map).keys, {_key(_ago(2))});
+  });
+
+  test('damaged daily logs come back instead of being deleted '
+      'everywhere', () async {
+    final phone = await _phone();
+    await _signIn(phone, 'amna');
+    phone.logMood(_ago(2), 'Sad');
+    await _settle();
+    final saved = await _storage();
+    saved['dailyLogs:amna'] = 'not json';
+    final reopened = await _phone(saved);
+    await _signIn(reopened, 'amna');
+    expect(reopened.getLogFor(_ago(2)).mood, 'Sad');
+    expect(
+      _server.stored['amna']!['logs'][_key(_ago(2))]['mood']['value'],
+      'Sad',
+    );
   });
 
   test('older saved consent asks again, current consent does not', () {
