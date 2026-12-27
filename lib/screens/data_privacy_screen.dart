@@ -322,10 +322,9 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        'The symptoms, moods and flow you log each day stay '
-                        'on this device. Your period dates, profile and AI '
-                        'conversations are saved on the Wellness Saheli '
-                        'server when you\'re signed in, and check-in '
+                        'When you\'re signed in, your period dates, daily '
+                        'logs, profile and AI conversations are saved on the '
+                        'Wellness Saheli server, and check-in '
                         'messages are processed by $kAiProviderName. '
                         'Exactly what goes where is described below.',
                         style: AppTextStyles.sans(
@@ -340,19 +339,19 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
               const SizedBox(height: 24),
               _section(
                 'What Stays on This Device',
-                'Your daily logs — symptoms, moods, flow, and reminder '
-                    'preferences — are saved only in the app\'s own '
-                    'storage on your phone, the same way notes or offline '
-                    'apps keep data on your device. They are not uploaded '
-                    'anywhere.',
+                'Your reminder settings, your app lock PIN and your notes '
+                    'for PCOS doctor visits are saved only on this phone. '
+                    'They are not uploaded anywhere. If you use the app '
+                    'without signing in, everything you log stays on this '
+                    'phone too.',
               ),
               _section(
                 'What Syncs to the Server',
                 'When you\'re signed in, the app keeps a private copy of '
                     'your health profile on the Wellness Saheli server so '
                     'your data follows you across devices. Your period '
-                    'dates, cycle length and period length are saved there '
-                    'too, once you have accepted the data notice. The copy '
+                    'dates, cycle length, period length and the symptoms, '
+                    'moods and flow you log are saved there too, once you have accepted the data notice. The copy '
                     'includes: the profile details you enter (name, age, '
                     'demographics), lifestyle and contraception history, '
                     'cycle settings, your PCOS check results, your '

@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show MissingPluginException;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -20,6 +21,18 @@ class SecureStore {
       if (value != null) return value;
     } catch (_) {
       // Keystore unavailable/corrupt -- fall through to legacy check.
+    }
+    return _migrateLegacy(key);
+  }
+
+  /// Like [read], but throws when the phone's secure storage fails, for
+  /// callers that must tell "nothing saved" from "can't be read".
+  static Future<String?> readOrThrow(String key) async {
+    try {
+      final value = await _storage.read(key: key);
+      if (value != null) return value;
+    } on MissingPluginException {
+      // No secure storage on this platform at all: nothing was saved in it.
     }
     return _migrateLegacy(key);
   }

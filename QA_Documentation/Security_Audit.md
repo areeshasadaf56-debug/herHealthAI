@@ -31,11 +31,13 @@ All checks ran on test copies. The live server and other people's systems were n
 | Risk | How it was closed | Checked |
 |---|---|---|
 | Health data was not encrypted in the app's storage or in the server database | Both are encrypted (AES-256-GCM). The server key is set on the live server. | health_store_test.dart, test_encryption.py; the live server reported `"health_data_encryption": "on"` on 27 December 2026 |
+| Passwords could be as short as 6 characters | New passwords need 8 or more. Older, shorter ones still work for signing in. | test_whitebox_paths.py; whitebox_paths_test.dart |
+| App lock let the user in if the phone's secure storage was unavailable | It stays locked. "Forgot PIN?" is the way back in. | app_lock_test.dart |
+| The wait after wrong PINs was forgotten when the app was closed | The count and the wait are saved on the phone. | app_lock_test.dart |
+| Guess limits were kept in memory and reset when the server restarted | They are kept in the accounts database. | test_rate_limit_restart.py |
 | An Android release built without the signing key silently used a test key | The build now stops and says what is missing. | The "Phone builds" workflow tries it on every change |
 
 ## Still open
 | Risk | Level | Advice |
 |---|---|---|
-| Passwords can be as short as 6 characters | Low | Raise to 8 or more |
-| App lock lets the user in if the phone's secure storage is unavailable | Low | Decide whether to block instead |
-| Guess limits are kept in memory and reset when the server restarts | Low | Acceptable for a pilot |
+| No security risk from this list is still open. Other remaining risks are in Final_SQA_Report.md | – | – |

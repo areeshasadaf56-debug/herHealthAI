@@ -20,7 +20,7 @@ Requirements were taken from the project description and the features present in
 | R14 | English and Urdu | Language | TC-E21, TC-A02 | Verified |
 | R15 | Phone, tablet and desktop | Layout | TC-E22, TC-A02 | Verified in Chromium |
 | R16 | Data survives restart and damage | Data | TC-A01, TC-S03 | Verified |
-| R17 | Data follows the user to a new phone | Data | TC-E26 | Yes for the profile, diary and period dates (BUG-A23 fixed after the audit). Symptoms, moods and flow stay on the phone. |
+| R17 | Data follows the user to a new phone | Data | TC-E26 | Yes: profile, diary, period dates (BUG-A23), and since 27 December 2026 symptoms, moods and flow (cycle_sync_test.dart, test_cycle.py, two-phone browser check). |
 | R18 | Premium and daily chat limit | Premium | TC-S04, TC-A02, TC-E20 | Verified; real payments do not exist yet |
 | R19 | Reminders and app lock | Device | TC-A02 | Logic verified; needs a real phone |
 | R20 | Daily database backup | Server | TC-S04 | Verified by its tests; not on the live server |
