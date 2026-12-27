@@ -27,10 +27,15 @@ All checks ran on test copies. The live server and other people's systems were n
 | BUG-A07 | High | A slow download could show one person's profile after sign-out, or overwrite an edit made while loading. | Identity and age of the data are checked when the download arrives. | qa_regression_test.dart |
 | BUG-A10 | Medium | Each chat message also sent age, marital status, mood answers, contraception and cycle details to the server, which the privacy page did not mention. | Only recent diary notes are sent, and only while the switch is on. | qa_regression_test.dart; TC-E14 |
 
+## Closed after the audit
+| Risk | How it was closed | Checked |
+|---|---|---|
+| Health data was not encrypted in the app's storage or in the server database | Both are encrypted (AES-256-GCM). The server key is set on the live server. | health_store_test.dart, test_encryption.py; the live server reported `"health_data_encryption": "on"` on 27 December 2026 |
+| An Android release built without the signing key silently used a test key | The build now stops and says what is missing. | The "Phone builds" workflow tries it on every change |
+
 ## Still open
 | Risk | Level | Advice |
 |---|---|---|
-| Health data in the server database is encrypted only once `HEALTH_DATA_KEY` is set on the server | Medium | Set it (server repository, docs/ENCRYPTION.md) and check that the server's address shows `"health_data_encryption": "on"`. On the phone it is always encrypted (health_store_test.dart) |
 | Passwords can be as short as 6 characters | Low | Raise to 8 or more |
 | App lock lets the user in if the phone's secure storage is unavailable | Low | Decide whether to block instead |
 | Guess limits are kept in memory and reset when the server restarts | Low | Acceptable for a pilot |

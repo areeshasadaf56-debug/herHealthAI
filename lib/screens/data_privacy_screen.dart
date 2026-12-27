@@ -413,6 +413,17 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
                     'on this device.',
               ),
               _section(
+                'How Your Data Is Protected',
+                // Verified: health_store.dart on the phone, field_crypto.py
+                // and "health_data_encryption": "on" on the live server.
+                'Your health data is encrypted on this phone, with a key '
+                    'kept in the phone\'s own secure storage. The copy on '
+                    'the Wellness Saheli server is encrypted too, and '
+                    'everything sent between them uses a secure connection. '
+                    'The server holds the key to its own copy, because it '
+                    'needs to read it to keep your devices in step.',
+              ),
+              _section(
                 'If You Share Your Device',
                 'Because data is stored locally, anyone with access to your unlocked phone could open the app and see your logs. If that\'s a concern, consider using your phone\'s built-in app lock or biometric lock features for extra privacy.',
               ),

@@ -279,6 +279,9 @@ const Map<String, String> _ur = {
   'Why We Ask for This Data': 'ہم یہ ڈیٹا کیوں مانگتے ہیں',
   'Your Control': 'آپ کا اختیار',
   'If You Share Your Device': 'اگر آپ اپنا ڈیوائس شیئر کرتی ہیں',
+  'How Your Data Is Protected': 'آپ کا ڈیٹا کیسے محفوظ رہتا ہے',
+  'Your health data is encrypted on this phone, with a key kept in the phone\'s own secure storage. The copy on the Wellness Saheli server is encrypted too, and everything sent between them uses a secure connection. The server holds the key to its own copy, because it needs to read it to keep your devices in step.':
+      'آپ کا صحت کا ڈیٹا اس فون پر خفیہ (encrypted) شکل میں محفوظ ہوتا ہے، اور اس کی کلید فون کی اپنی محفوظ اسٹوریج میں رہتی ہے۔ Wellness Saheli کے سرور پر موجود کاپی بھی خفیہ شکل میں ہوتی ہے، اور دونوں کے درمیان ہر چیز محفوظ کنکشن کے ذریعے بھیجی جاتی ہے۔ سرور کے پاس اپنی کاپی کی کلید ہوتی ہے، کیونکہ آپ کے تمام ڈیوائسز پر ڈیٹا ایک جیسا رکھنے کے لیے اسے یہ کاپی پڑھنی پڑتی ہے۔',
   'AI & Diary Privacy': 'AI اور ڈائری کی رازداری',
   'Control what Saheli AI is allowed to remember and read about you.':
       'طے کریں کہ سہیلی AI آپ کے بارے میں کیا یاد رکھ سکتی اور پڑھ سکتی ہے۔',
