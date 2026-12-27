@@ -17,6 +17,11 @@
 /// background queue. Failures surface through [syncState] and are
 /// retried on the next save, load, and app resume.
 ///
+/// Two phones: the copies are COMBINED (profile_merge.dart), never
+/// replaced by one another. Every save says which server copy it already
+/// includes; if another phone saved in between, the server refuses it and
+/// sends that copy back, and the combined result is saved instead.
+///
 /// Requires two packages in pubspec.yaml:
 ///   shared_preferences: ^2.2.0
 ///   http: ^1.1.0
@@ -31,6 +36,7 @@ import '../config/api_config.dart';
 import '../models/health_profile.dart';
 import 'auth_session.dart';
 import 'health_store.dart';
+import 'profile_merge.dart';
 
 /// How the most recent profile change relates to the backend.
 enum ProfileSyncState {
@@ -63,8 +69,13 @@ class HealthProfileService {
 
   HealthProfileService._();
 
-  static const int maxSyncPayloadBytes =
-      250 * 1024; // hard stop well under the SRS 300,000-byte cap
+  /// Well under the server's 300,000-byte limit. When a profile is larger,
+  /// the oldest AI chat messages stay on the phone and the rest is synced.
+  static const int maxSyncPayloadBytes = 250 * 1024;
+
+  static const _unreachable =
+      "Couldn't reach the server right now. Your changes are "
+      'saved on this device and will sync next time you open the app.';
 
   // ---- Test seam (overrideHttpClient) ------------------------------------
   static http.Client? _testClient;
@@ -84,7 +95,8 @@ class HealthProfileService {
   @visibleForTesting
   void resetQueueForTest() {
     _queueTail = Future.value();
-    _nextPush = null;
+    _pushWanted = false;
+    _pushPaused = false;
     _pushDraining = false;
     _drainFuture = null;
     _downloads.clear();
@@ -105,8 +117,18 @@ class HealthProfileService {
   /// can never leak into another's.
   String? _activeUserId;
 
-  HealthProfile? _nextPush;
+  /// The copy on the server that [_cachedProfile] already includes, and the
+  /// server's name for it ('' = nothing stored there). A null version means
+  /// unknown: ask before uploading. Older servers have no versions.
+  HealthProfile? _serverCopy;
+  String? _serverVersion;
+
+  bool _pushWanted = false;
   bool _pushDraining = false;
+
+  /// While her data is being deleted from the server, nothing may be
+  /// uploaded again.
+  bool _pushPaused = false;
 
   /// The in-flight drain (upload) task, when one is running. A server
   /// delete waits for it so an in-flight PUT can't land AFTER the
@@ -199,13 +221,19 @@ class HealthProfileService {
   /// Swaps the cached profile for [userId]'s if the effective identity
   /// changed since we last served data: wipes the in-memory cache, any
   /// queued upload from the previous account, and the sync state.
-  Future<void> _ensureUserContext(String userId) async {
+  void _ensureUserContext(String userId) {
     if (_activeUserId == userId) return;
     _activeUserId = userId;
     _cachedProfile = null;
-    _nextPush = null;
+    _forgetServerCopy();
+    _pushWanted = false;
     lastSyncError = null;
     syncState.value = ProfileSyncState.synced;
+  }
+
+  void _forgetServerCopy() {
+    _serverCopy = null;
+    _serverVersion = null;
   }
 
   /// Whether [userId] is still the identity this app is showing. Checked
@@ -219,41 +247,52 @@ class HealthProfileService {
     return _activeUserId == userId && current == userId;
   }
 
-  /// Shows and caches [remote] if it is newer than what this device has
-  /// NOW (not when the download began: she may have edited meanwhile).
-  /// Returns whether it was adopted.
-  Future<bool> _adoptIfNewer(String userId, HealthProfile remote) async {
-    if (!_isStillActive(userId)) return false;
-    final cached = _cachedProfile;
-    if (cached != null && !remote.lastUpdated.isAfter(cached.lastUpdated)) {
-      return false;
-    }
-    _cachedProfile = remote;
-    profileUpdated.value = remote;
-    await _cacheLocally(userId, remote);
-    await _setUnsent(userId, false);
-    return true;
+  /// Combines the server's copy with what this phone has NOW (not when the
+  /// download began: she may have edited meanwhile), and shows and saves
+  /// the result if that brought anything new.
+  Future<void> _takeIn(
+    String userId,
+    HealthProfile remote,
+    String? version,
+  ) async {
+    final mine = _cachedProfile;
+    final both = mine == null
+        ? remote
+        : mergeProfiles(mine, remote, DateTime.now());
+    _serverCopy = remote;
+    _serverVersion = version;
+    if (mine != null && sameProfile(both, mine)) return;
+    _cachedProfile = both;
+    profileUpdated.value = both;
+    await _cacheLocally(userId, both);
+  }
+
+  /// Whether this phone has anything the server's copy doesn't.
+  bool _hasMoreThanServer() {
+    final mine = _cachedProfile, server = _serverCopy;
+    if (mine == null) return false;
+    if (server == null) return true;
+    final outgoing = fitForUpload(mine, maxSyncPayloadBytes);
+    return outgoing == null || !sameProfile(outgoing, server);
   }
 
   /// Loads the profile: LOCAL CACHE FIRST, backend as a background sync.
   ///
   /// Local cache is returned immediately (it's authoritative for "what
   /// did this device just do"), and a backend fetch happens in the
-  /// background purely to pick up data saved from a *different* device
-  /// -- and even then, it's only adopted if it's actually newer than
-  /// what's already local (compared via lastUpdated), so a stale
-  /// backend record can never clobber a fresher local one.
+  /// background purely to pick up data saved from a *different* device.
+  /// It is combined with the local copy, so neither can clobber the other.
   ///
   /// [forceServer] is for EXPLICIT user refresh actions (the Diary's
   /// refresh button / pull-to-refresh): the backend GET is awaited
-  /// before returning, a newer server copy is adopted (and announced
+  /// before returning, anything new in it is adopted (and announced
   /// via [profileUpdated]) synchronously, and [lastServerSyncReached]
   /// tells the caller whether the server answered at all -- so the UI
   /// can show honest feedback instead of a spinner that changes nothing
   /// visible.
   Future<HealthProfile> loadProfile({bool forceServer = false}) async {
     final userId = await _effectiveUserId();
-    await _ensureUserContext(userId);
+    _ensureUserContext(userId);
 
     // A pending failed sync retries right away whenever the app looks
     // at profile data again (FR-79 backpressure point).
@@ -261,34 +300,27 @@ class HealthProfileService {
       unawaited(retryPendingSync());
     }
 
-    final local = await _loadFromCache(userId);
-    if (local != null && _isStillActive(userId)) _cachedProfile = local;
+    // What is in memory may be newer than the disk: a save shows a change
+    // before it is written.
+    final local = _cachedProfile ?? await _loadFromCache(userId);
+    if (local != null && _isStillActive(userId)) _cachedProfile ??= local;
 
-    if (forceServer) {
-      final remote = await _fetchFromBackend(userId);
-      lastServerSyncReached = remote != null;
-      if (remote != null && await _adoptIfNewer(userId, remote)) return remote;
-      await _uploadUnsent(userId);
-      return _currentOrBlank(userId, local);
-    }
-
-    // Fire-and-forget: sync from backend if it turns out to be newer.
-    // Intentionally not awaited -- the UI should never block on this,
-    // and _refreshFromBackendIfNewer() safely no-ops on any failure.
-    if (local != null) {
-      unawaited(_refreshFromBackendIfNewer(userId));
+    // Usually fire-and-forget: the UI should never block on this, and
+    // _refreshFromBackend() safely no-ops on any failure.
+    if (local != null && !forceServer) {
+      unawaited(_refreshFromBackend(userId));
       return local;
     }
 
-    // No local cache at all (first-ever launch on this device) -- in
-    // this one case it's worth waiting on the network, since there's
+    // An explicit refresh, or no local cache at all (first-ever launch on
+    // this device) -- then it's worth waiting on the network, since there's
     // nothing better to show yet.
-    final fetched = await _fetchFromBackend(userId);
-    if (fetched != null && await _adoptIfNewer(userId, fetched)) return fetched;
-    return _currentOrBlank(userId, null);
+    final reached = await _refreshFromBackend(userId);
+    if (forceServer) lastServerSyncReached = reached;
+    return _currentOrBlank(userId, local);
   }
 
-  /// The profile to show when the server had nothing newer.
+  /// The profile to show once the server has been asked.
   HealthProfile _currentOrBlank(String userId, HealthProfile? local) {
     if (!_isStillActive(userId)) return local ?? HealthProfile.empty(userId);
     return _cachedProfile ??= local ?? HealthProfile.empty(userId);
@@ -296,9 +328,9 @@ class HealthProfileService {
 
   /// Downloads in progress, by user id. Several screens load the profile
   /// at the same moment when the app opens; they share one request.
-  final Map<String, Future<HealthProfile?>> _downloads = {};
+  final Map<String, Future<_Download>> _downloads = {};
 
-  Future<HealthProfile?> _fetchFromBackend(String userId) {
+  Future<_Download> _fetchFromBackend(String userId) {
     return _downloads[userId] ??= _download(userId).whenComplete(() {
       // Braces matter: returning remove()'s future here would make this
       // download wait for itself.
@@ -306,9 +338,8 @@ class HealthProfileService {
     });
   }
 
-  /// Goes to the backend for the current profile. Returns null on any
-  /// failure (not signed in, server down, timeout, bad payload).
-  Future<HealthProfile?> _download(String userId) async {
+  /// Goes to the backend for the current profile.
+  Future<_Download> _download(String userId) async {
     http.Client? owned;
     try {
       final uri = Uri.parse('${ApiConfig.baseUrl}/profile/$userId');
@@ -318,7 +349,7 @@ class HealthProfileService {
       final response = await client
           .get(uri, headers: headers)
           .timeout(const Duration(seconds: 8));
-      if (response.statusCode != 200) return null;
+      if (response.statusCode != 200) return _Download(response.statusCode);
 
       final json = jsonDecode(response.body) as Map<String, dynamic>;
       final fetched = HealthProfile.fromJson(json);
@@ -331,26 +362,45 @@ class HealthProfileService {
           'HealthProfileService: ignoring profile payload for wrong '
           'user id (${fetched.userId} != $userId).',
         );
-        return null;
+        return const _Download(0);
       }
-      return fetched;
+      return _Download(200, profile: fetched, version: _versionIn(json));
     } catch (_) {
-      return null;
+      return const _Download(0);
     } finally {
       owned?.close();
     }
   }
 
-  /// Background helper for loadProfile(): fetches the backend copy and
-  /// only adopts it (overwriting local cache + in-memory cache) if it
-  /// is strictly newer than what's already local. This is what makes
-  /// cross-device sync safe without risking data loss on this device.
-  /// On adoption it announces the new profile through [profileUpdated]
-  /// so any open screen can re-render with the fresh data.
-  Future<void> _refreshFromBackendIfNewer(String userId) async {
-    final remote = await _fetchFromBackend(userId);
-    if (remote != null && await _adoptIfNewer(userId, remote)) return;
-    await _uploadUnsent(userId);
+  static String? _versionIn(Object? json) {
+    final version = json is Map ? json['server_version'] : null;
+    return version is String ? version : null;
+  }
+
+  /// Fetches the backend copy and combines it with this phone's. Anything
+  /// new is announced through [profileUpdated], so any open screen can
+  /// re-render; anything only this phone has is uploaded. Returns whether
+  /// the server had a copy.
+  Future<bool> _refreshFromBackend(String userId) async {
+    final download = await _fetchFromBackend(userId);
+    final remote = download.profile;
+    if (!_isStillActive(userId)) return remote != null;
+    if (remote == null) {
+      await _uploadUnsent(userId);
+      return false;
+    }
+    await _takeIn(userId, remote, download.version);
+    if (!_isStillActive(userId)) return true;
+    if (_hasMoreThanServer()) {
+      _scheduleServerPush();
+    } else {
+      await _setUnsent(userId, false);
+      if (!_pushDraining && _isStillActive(userId)) {
+        lastSyncError = null;
+        syncState.value = ProfileSyncState.synced;
+      }
+    }
+    return true;
   }
 
   Future<void> _setUnsent(String userId, bool unsent) async {
@@ -368,13 +418,12 @@ class HealthProfileService {
   Future<void> _uploadUnsent(String userId) async {
     final prefs = await HealthStore.getInstance();
     if (!(prefs.getBool('$unsentKeyPrefix$userId') ?? false)) return;
-    final profile = _cachedProfile;
-    if (profile == null ||
+    if (_cachedProfile == null ||
         !_isStillActive(userId) ||
         syncState.value != ProfileSyncState.synced) {
       return;
     }
-    _scheduleServerPush(profile);
+    _scheduleServerPush();
   }
 
   /// Saves the profile: writes to local cache immediately (so the UI
@@ -382,140 +431,203 @@ class HealthProfileService {
   /// push. If the push fails the local cache still has the update, and
   /// a retry happens on the next save, load, or app resume.
   Future<void> saveProfile(HealthProfile profile) async {
-    await _ensureUserContext(profile.userId);
+    _ensureUserContext(profile.userId);
+    final saved = _cachedProfile ?? await _loadFromCache(profile.userId);
+    _ensureUserContext(profile.userId);
+    await _save(
+      _cachedProfile ?? saved ?? HealthProfile.empty(profile.userId),
+      profile,
+    );
+  }
+
+  /// Replaces [before], the profile as it is now, by [after]. Nothing may
+  /// be awaited between reading [before] and calling this, or a change from
+  /// another phone that arrives in between would be undone.
+  Future<HealthProfile> _save(HealthProfile before, HealthProfile after) async {
+    final profile = stampChanges(before, after, DateTime.now());
     _cachedProfile = profile;
     await _cacheLocally(profile.userId, profile);
     if (profile.userId == AuthSession.userId) {
       await _setUnsent(profile.userId, true);
     }
+    if (_activeUserId != profile.userId) return profile;
     // Announce immediately so open screens (AI tab, Home, Diary) redraw
     // with the fresh data.
-    profileUpdated.value = profile;
-    _scheduleServerPush(profile);
+    profileUpdated.value = _cachedProfile;
+    _scheduleServerPush();
+    return profile;
   }
 
-  /// Queues the profile for upload. Newest snapshot wins: only the most
-  /// recent full document is ever uploaded (the server keeps whole
-  /// documents), so an interrupted in-flight push simply makes way.
-  void _scheduleServerPush(HealthProfile profile) {
-    _nextPush = profile;
+  /// Queues an upload of whatever the profile is by then, so a burst of
+  /// changes makes one or two uploads.
+  void _scheduleServerPush() {
+    if (_pushPaused) return;
+    _pushWanted = true;
+    // A new save clears earlier failure text and gets a fresh chance.
+    lastSyncError = null;
+    syncState.value = ProfileSyncState.pending;
     if (_pushDraining) return;
     _pushDraining = true;
-    if (syncState.value == ProfileSyncState.failed) {
-      // A new save clears earlier failure text and gets a fresh chance.
-      lastSyncError = null;
-    }
-    if (syncState.value != ProfileSyncState.pending) {
-      syncState.value = ProfileSyncState.pending;
-    }
     _drainFuture = _drainPushQueue();
   }
 
-  /// Serialized (and newest-only) uploader. Never throws.
+  /// Serialized uploader. Never throws.
   Future<void> _drainPushQueue() async {
     try {
-      while (_nextPush != null) {
-        final profile = _nextPush!;
-        _nextPush = null;
+      while (_pushWanted) {
+        _pushWanted = false;
+        final userId = _activeUserId;
+        if (userId == null) continue;
+        _PushResult result;
         try {
-          final payload = jsonEncode(profile.toJson());
-          final result = await _attemptPush(profile, payload: payload);
-          if (result.isOk) {
-            lastSyncError = null;
-            syncState.value = ProfileSyncState.synced;
-          } else {
-            lastSyncError = result.message;
-            syncState.value = ProfileSyncState.failed;
-          }
-        } on TimeoutException {
-          // The 8s put deadline passed -- keep local, retry later.
-          lastSyncError =
-              "Couldn't reach the server right now. Your changes are "
-              'saved on this device and will sync next time you open the app.';
-          syncState.value = ProfileSyncState.failed;
+          result = await _pushLatest(userId);
         } catch (e) {
+          // Also a TimeoutException: the 8s deadline passed.
           debugPrint('HealthProfileService push error: $e');
-          lastSyncError =
-              "Couldn't reach the server right now. Your changes are "
-              'saved on this device and will sync next time you open the app.';
-          syncState.value = ProfileSyncState.failed;
+          result = const _PushResult.fail(_unreachable);
         }
+        // Someone else signed in meanwhile: this says nothing about her
+        // profile. The change stays marked as unsent for its owner.
+        if (_activeUserId != userId) continue;
+        lastSyncError = result.isOk ? null : result.message;
+        syncState.value = result.isOk
+            ? ProfileSyncState.synced
+            : ProfileSyncState.failed;
       }
     } finally {
       _pushDraining = false;
     }
   }
 
-  Future<_PushResult> _attemptPush(
-    HealthProfile profile, {
-    required String payload,
-  }) async {
+  /// Uploads the current profile, combined with whatever other phones have
+  /// saved.
+  Future<_PushResult> _pushLatest(String userId) async {
     // Not signed in -- anonymous local-only usage. There's nobody to
     // sync with and nothing wrong, so this stays quiet (matching how
     // the app behaved before accounts existed).
     await AuthSession.ensureLoaded();
-    if (!AuthSession.isValid) {
-      return _PushResult.ok();
-    }
+    if (!AuthSession.isValid) return const _PushResult.ok();
 
-    // Whole-document limit check. Never silently trim data (SRS):
-    // an oversized document simply stays on the device and the sync
-    // state says so. See docs/OPEN_QUESTIONS.md (data archiving).
-    final payloadBytes = utf8.encode(payload);
-    if (payloadBytes.length > maxSyncPayloadBytes) {
-      debugPrint(
-        'HealthProfileService: sync payload too large '
-        '(${payloadBytes.length} bytes) -- not uploading, data kept locally.',
-      );
-      return _PushResult.fail(
-        'This device has saved more health data than the server can '
-        'store, so syncing is paused. Nothing was lost -- it is all on '
-        'this device.',
-      );
-    }
+    // More than one round only when other phones save at the same moment.
+    for (var round = 0; round < 5; round++) {
+      if (!_isStillActive(userId)) return const _PushResult.ok();
+      if (_serverVersion == null) {
+        final token = AuthSession.token;
+        final download = await _fetchFromBackend(userId);
+        if (!_isStillActive(userId)) return const _PushResult.ok();
+        final remote = download.profile;
+        if (remote != null) {
+          await _takeIn(userId, remote, download.version);
+          if (!_isStillActive(userId)) return const _PushResult.ok();
+        } else if (download.status == 404) {
+          _serverCopy = null;
+          _serverVersion = '';
+        } else {
+          return _refused(download.status, token);
+        }
+      }
 
-    final token = AuthSession.token;
-    http.Client? owned;
+      final mine = _cachedProfile;
+      if (mine == null) return const _PushResult.ok();
+      final outgoing = fitForUpload(mine, maxSyncPayloadBytes);
+      if (outgoing == null) {
+        debugPrint(
+          'HealthProfileService: sync payload too large -- not uploading, '
+          'data kept locally.',
+        );
+        return const _PushResult.fail(
+          'This device has saved more health data than the server can '
+          'store, so syncing is paused. Nothing was lost -- it is all on '
+          'this device.',
+        );
+      }
+      final server = _serverCopy;
+      if (server != null && sameProfile(outgoing, server)) {
+        await _markSent(mine);
+        return const _PushResult.ok();
+      }
+
+      final token = AuthSession.token;
+      final response = await _put(outgoing);
+      if (response.statusCode == 401) return _refused(401, token);
+      if (!_isStillActive(userId)) return const _PushResult.ok();
+
+      Object? answer;
+      try {
+        answer = jsonDecode(utf8.decode(response.bodyBytes));
+      } on FormatException {
+        answer = null;
+      }
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        _serverCopy = outgoing;
+        _serverVersion = _versionIn(answer);
+        await _markSent(mine);
+        return const _PushResult.ok();
+      }
+      if (response.statusCode != 409) {
+        return _refused(response.statusCode, token);
+      }
+
+      // Another phone saved first. Combine with its copy and try again.
+      final theirs = answer is Map ? answer['profile'] : null;
+      final version = _versionIn(answer);
+      _forgetServerCopy();
+      if (theirs is Map<String, dynamic>) {
+        final remote = HealthProfile.fromJson(theirs);
+        if (remote.userId == userId) await _takeIn(userId, remote, version);
+      } else if (version == '') {
+        _serverVersion = ''; // deleted from another phone meanwhile
+      }
+    }
+    return const _PushResult.fail(_unreachable);
+  }
+
+  Future<http.Response> _put(HealthProfile profile) async {
+    final client = _newClient();
     try {
-      final uri = Uri.parse('${ApiConfig.baseUrl}/profile/${profile.userId}');
-      final client = _newClient();
-      owned = _testClient == null ? client : null;
-      final response = await client
+      return await client
           .put(
-            uri,
+            Uri.parse('${ApiConfig.baseUrl}/profile/${profile.userId}'),
             headers: {
               'Content-Type': 'application/json',
               ...AuthSession.authHeaders,
             },
-            body: payload,
+            body: jsonEncode({
+              ...profile.toJson(),
+              // Null when talking to an older server, which ignores it.
+              'base_version': ?_serverVersion,
+            }),
           )
           .timeout(const Duration(seconds: 8));
-
-      if (response.statusCode >= 200 && response.statusCode < 300) {
-        // Unless she changed something else during the upload.
-        final current = _cachedProfile;
-        if (current == null || current.lastUpdated == profile.lastUpdated) {
-          await _setUnsent(profile.userId, false);
-        }
-        return _PushResult.ok();
-      }
-      if (response.statusCode == 401) {
-        // The server no longer accepts this session. Clear it (same as
-        // the other services do on 401); the local data is safe and
-        // will sync again once the user signs back in.
-        await AuthSession.clearIfToken(token);
-        return _PushResult.fail(
-          'Your sign-in session expired, so syncing is paused. Your '
-          'changes are saved on this device -- sign in again to sync them.',
-        );
-      }
-      return _PushResult.fail(
-        'The server couldn’t accept the update right now (HTTP '
-        '${response.statusCode}). Your changes are saved on this device.',
-      );
     } finally {
-      owned?.close();
+      if (_testClient == null) client.close();
     }
+  }
+
+  /// [sent] has reached the server, unless she changed something else
+  /// during the upload.
+  Future<void> _markSent(HealthProfile sent) async {
+    if (identical(_cachedProfile, sent)) await _setUnsent(sent.userId, false);
+  }
+
+  /// The server answered [status] (0: no usable answer) to a request made
+  /// with [token].
+  Future<_PushResult> _refused(int status, String? token) async {
+    if (status == 0) return const _PushResult.fail(_unreachable);
+    if (status == 401) {
+      // The server no longer accepts this session. Clear it (same as
+      // the other services do on 401); the local data is safe and
+      // will sync again once the user signs back in.
+      await AuthSession.clearIfToken(token);
+      return const _PushResult.fail(
+        'Your sign-in session expired, so syncing is paused. Your '
+        'changes are saved on this device -- sign in again to sync them.',
+      );
+    }
+    return _PushResult.fail(
+      'The server couldn’t accept the update right now (HTTP '
+      '$status). Your changes are saved on this device.',
+    );
   }
 
   /// Willing retry hook for the next save, load, or app resume.
@@ -524,9 +636,18 @@ class HealthProfileService {
     final userId = await _effectiveUserId();
     if (userId != _activeUserId) return; // identity changed; nothing retryable
 
-    final profile = _cachedProfile ?? await _loadFromCache(userId);
-    if (profile == null) return;
-    _scheduleServerPush(profile);
+    final local = _cachedProfile ?? await _loadFromCache(userId);
+    if (local == null || !_isStillActive(userId)) return;
+    _cachedProfile ??= local;
+    _scheduleServerPush();
+  }
+
+  /// Drops the waiting upload and waits for the one in progress. The
+  /// caller must set [_pushPaused] back to false.
+  Future<void> _pausePushes() async {
+    _pushPaused = true;
+    _pushWanted = false;
+    await (_drainFuture ?? Future<void>.value());
   }
 
   /// Deletes the current identity's whole profile document on the
@@ -550,14 +671,13 @@ class HealthProfileService {
   Future<String?> deleteServerProfile() {
     return _enqueue(() async {
       final userId = await _effectiveUserId();
-      await _ensureUserContext(userId);
+      _ensureUserContext(userId);
 
       // Nothing queued may resurrect the profile after the DELETE:
       // drop whatever upload is waiting, and let an already in-flight
       // PUT finish BEFORE deleting, so the final server state is "gone"
       // either way.
-      _nextPush = null;
-      await (_drainFuture ?? Future<void>.value());
+      await _pausePushes();
 
       http.Client? owned;
       try {
@@ -601,6 +721,7 @@ class HealthProfileService {
         return "Couldn't reach the server. Your data is unchanged -- "
             'try again when you have internet.';
       } finally {
+        _pushPaused = false;
         owned?.close();
       }
     });
@@ -613,8 +734,7 @@ class HealthProfileService {
   /// The caller clears local data and routes back to sign-in after success.
   Future<String?> deleteAccount() {
     return _enqueue(() async {
-      _nextPush = null;
-      await (_drainFuture ?? Future<void>.value());
+      await _pausePushes();
 
       http.Client? owned;
       try {
@@ -651,6 +771,7 @@ class HealthProfileService {
         return "Couldn't reach the server. Your account is unchanged -- "
             'try again when you have internet.';
       } finally {
+        _pushPaused = false;
         owned?.close();
       }
     });
@@ -663,7 +784,8 @@ class HealthProfileService {
   /// identity exists then.
   void discardCachedProfile() {
     _cachedProfile = null;
-    _nextPush = null;
+    _forgetServerCopy();
+    _pushWanted = false;
     _cachedDeviceId = null;
     _activeUserId = null;
     lastSyncError = null;
@@ -689,11 +811,11 @@ class HealthProfileService {
       // discarded here so an update can never land on top of a
       // previous account's snapshot.
       final userId = await _effectiveUserId();
-      await _ensureUserContext(userId);
-      final current = _cachedProfile ?? await loadProfile();
-      final updated = updater(current);
-      await saveProfile(updated);
-      return updated;
+      _ensureUserContext(userId);
+      final loaded = _cachedProfile ?? await loadProfile();
+      _ensureUserContext(loaded.userId);
+      final current = _cachedProfile ?? loaded;
+      return _save(current, updater(current));
     });
   }
 
@@ -766,70 +888,76 @@ class HealthProfileService {
 
   // ---- Per-entry removal (delete buttons in the Health Diary timeline) ----
   //
-  // Each takes the index of the entry within the SAME profile list the
-  // timeline was built from (the diary screen builds entries with the
-  // matching list index attached, then calls back in here). Splicing +
-  // saving keeps the deletion consistent across the timeline, the
-  // Profile tab stats, and the server sync (the shorter list is pushed
-  // server-side, so a background re-sync can't resurrect them).
+  // Each takes the entry itself, not its place in the list: entries from
+  // another phone can arrive while the "Delete this entry?" question is
+  // open, and would shift every place. The deletion is remembered
+  // ([SyncMarks.removed]), so no other phone can bring the entry back.
+
+  List<T> _without<T>(
+    List<T> entries,
+    T entry,
+    Map<String, dynamic> Function(T) toJson,
+  ) {
+    final target = jsonEncode(toJson(entry));
+    final index = entries.indexWhere((e) => jsonEncode(toJson(e)) == target);
+    return index < 0 ? entries : ([...entries]..removeAt(index));
+  }
 
   /// Removes one saved PCOS check result from history.
-  Future<HealthProfile> removePcosCheckAt(int index) {
-    return updateProfile((p) {
-      if (index < 0 || index >= p.pcosHistory.length) return p;
-      final updated = List<PcosCheckResult>.from(p.pcosHistory)
-        ..removeAt(index);
-      return p.copyWith(pcosHistory: updated);
-    });
+  Future<HealthProfile> removePcosCheck(PcosCheckResult entry) {
+    return updateProfile(
+      (p) => p.copyWith(
+        pcosHistory: _without(p.pcosHistory, entry, (e) => e.toJson()),
+      ),
+    );
   }
 
   /// Removes one logged contraception entry. "Current method" (shown in
   /// the Profile summary and used as AI context) is kept consistent with
   /// whatever history remains: the most recent surviving entry, or none.
-  Future<HealthProfile> removeContraceptionAt(int index) {
+  Future<HealthProfile> removeContraception(ContraceptionLogEntry entry) {
     return updateProfile((p) {
       final history = p.reproductiveHistory.contraceptionHistory;
-      if (index < 0 || index >= history.length) return p;
-      final updated = List<ContraceptionLogEntry>.from(history)
-        ..removeAt(index);
+      final updated = _without(history, entry, (e) => e.toJson());
+      if (updated.length == history.length) return p;
       return p.copyWith(
         reproductiveHistory: p.reproductiveHistory.copyWith(
           contraceptionHistory: updated,
-          currentContraceptionMethod: updated.isNotEmpty
-              ? updated.last.method
-              : null,
+          currentContraceptionMethod: updated.lastOrNull?.method,
         ),
       );
     });
   }
 
   /// Removes one saved eligibility check.
-  Future<HealthProfile> removeEligibilityCheckAt(int index) {
-    return updateProfile((p) {
-      if (index < 0 || index >= p.eligibilityHistory.length) return p;
-      final updated = List<EligibilityCheckResult>.from(p.eligibilityHistory)
-        ..removeAt(index);
-      return p.copyWith(eligibilityHistory: updated);
-    });
+  Future<HealthProfile> removeEligibilityCheck(EligibilityCheckResult entry) {
+    return updateProfile(
+      (p) => p.copyWith(
+        eligibilityHistory: _without(
+          p.eligibilityHistory,
+          entry,
+          (e) => e.toJson(),
+        ),
+      ),
+    );
   }
 
   /// Removes one saved AI conversation turn.
-  Future<HealthProfile> removeConversationAt(int index) {
-    return updateProfile((p) {
-      if (index < 0 || index >= p.conversationLog.length) return p;
-      final updated = List<ConversationEntry>.from(p.conversationLog)
-        ..removeAt(index);
-      return p.copyWith(conversationLog: updated);
-    });
+  Future<HealthProfile> removeConversation(ConversationEntry entry) {
+    return updateProfile(
+      (p) => p.copyWith(
+        conversationLog: _without(p.conversationLog, entry, (e) => e.toJson()),
+      ),
+    );
   }
 
   /// Removes one free-text journal entry the user wrote.
-  Future<HealthProfile> removeDiaryEntryAt(int index) {
-    return updateProfile((p) {
-      if (index < 0 || index >= p.diaryEntries.length) return p;
-      final updated = List<DiaryEntry>.from(p.diaryEntries)..removeAt(index);
-      return p.copyWith(diaryEntries: updated);
-    });
+  Future<HealthProfile> removeDiaryEntry(DiaryEntry entry) {
+    return updateProfile(
+      (p) => p.copyWith(
+        diaryEntries: _without(p.diaryEntries, entry, (e) => e.toJson()),
+      ),
+    );
   }
 
   Future<void> _cacheLocally(String userId, HealthProfile profile) async {
@@ -864,6 +992,15 @@ class HealthProfileService {
       return null;
     }
   }
+}
+
+/// What a download brought: the HTTP [status] (0 when there was no usable
+/// answer), the [profile] if there is one, and the server's [version] of it.
+class _Download {
+  final int status;
+  final HealthProfile? profile;
+  final String? version;
+  const _Download(this.status, {this.profile, this.version});
 }
 
 class _PushResult {

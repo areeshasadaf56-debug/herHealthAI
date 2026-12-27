@@ -228,9 +228,9 @@ There is **no** admin or clinician role. There is no mechanism for any user to v
 | FR-73 | The profile payload shall be capped at **300,000 bytes**; larger payloads return **413**. | `MAX_PROFILE_BYTES` |
 | FR-74 | A `user_id` present in the body that contradicts the URL shall return **422**. The URL is authoritative and is force-written into the stored body. | `save_profile` |
 | FR-75 | GET on a user with no stored profile shall return **404**, and the client shall fall back to a blank local profile rather than erroring. | `get_profile`, `loadProfile` |
-| FR-76 | Saves shall be **upserts** (`ON CONFLICT DO UPDATE`), replacing the whole document — partial-merge logic lives client-side in `updateProfile()`. | `save_profile` |
-| FR-77 | **Load order shall be local-cache-first.** The local cache is authoritative for "what this device just did"; the backend is fetched in the background only to pick up changes from other devices. | `loadProfile` |
-| FR-78 | A backend copy shall be adopted **only** if `remote.lastUpdated.isAfter(local.lastUpdated)`. A stale server record must never clobber a fresher local one. (This guards the historical bug where a PCOS result saved seconds earlier vanished on reopening the Diary.) | `_refreshFromBackendIfNewer` |
+| FR-76 | Saves shall be **upserts** (`ON CONFLICT DO UPDATE`), replacing the whole document. A save that names the copy it is based on (`base_version`) shall be refused with **409** and the current document if another device has saved since. | `save_profile` |
+| FR-77 | **Load order shall be local-cache-first.** The local cache is authoritative for "what this device just did"; the backend is fetched in the background to pick up changes from other devices. | `loadProfile` |
+| FR-78 | The local and the backend copy shall be **combined**, never replaced by one another: entries from both are kept, a deleted entry stays deleted, and the newest change to each single value wins. Tests: `test/profile_merge_test.dart`, `test/profile_two_phones_test.dart`. | `profile_merge.dart`, `_takeIn` |
 | FR-79 | **[FIXED]** Saves shall write to local cache **immediately** and push to the backend in the background; UI shall never block on the network. A failed push shall leave the local cache correct and retry on the next save/load. *(Closed in review pass 1: `updateProfile()` writes local first, queues the backend push without awaiting it, and re-runs `retryPendingSync()` on the next load after a failure.)* | `updateProfile`, `retryPendingSync` |
 | FR-80 | All profile access shall route through `HealthProfileService` — screens shall not call the backend directly. | architectural rule |
 | FR-81 | The system shall present a unified, reverse-chronological timeline merging PCOS results, contraception changes, eligibility checks, cycle logs, and AI conversations. | `health_diary_screen.dart` |
@@ -272,7 +272,7 @@ There is **no** admin or clinician role. There is no mechanism for any user to v
 | NFR-10 | Every mutating endpoint shall handle the CORS preflight `OPTIONS` method, returning **204**. | throughout |
 | NFR-11 | The app shall function offline for cycle tracking and diary reading; cloud features degrade with clear messaging. | local-cache-first design |
 | NFR-12 | SQLite connections shall be opened per request and closed in `finally` blocks to avoid exhausting the free tier's file handles. | throughout |
-| NFR-13 | Background sync failures shall be silent and non-blocking — never surfaced as errors that interrupt the user. | `_refreshFromBackendIfNewer` |
+| NFR-13 | Background sync failures shall be silent and non-blocking — never surfaced as errors that interrupt the user. | `_refreshFromBackend` |
 
 ---
 
