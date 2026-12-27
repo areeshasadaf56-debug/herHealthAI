@@ -52,7 +52,7 @@ secrets; the iOS job can then run `flutter build ipa` instead of the
 unsigned build.
 
 Before the App Store, also have ready: the privacy policy URL
-(`store/privacy_policy.html` hosted somewhere public), screenshots for a
+(`https://areeshasadaf56.pythonanywhere.com/privacy`), screenshots for a
 6.7" and a 6.5" iPhone, and the App Privacy answers (the same facts as
 the Play Store answers in `store/data_safety.md`).
 

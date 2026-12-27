@@ -30,3 +30,8 @@ const int kConsentVersionPeriodDates = 2;
 /// The date the Data & Privacy summary was last rewritten to match the
 /// app's actual data flows. Update whenever the copy changes meaningfully.
 const String kPolicyLastUpdated = '2026-12-27';
+
+/// The full policy, served by the backend (`legal_pages.py`). Always the
+/// live server, even in a build that points at a test server.
+const String kPrivacyPolicyUrl =
+    'https://areeshasadaf56.pythonanywhere.com/privacy';

@@ -679,7 +679,7 @@ const Map<String, String> urExtra = {
   'Most STIs spread through vaginal, anal, or oral sex, and some, like herpes and HPV, can spread through skin-to-skin contact even without penetration.': 'زیادہ تر STIs وجائنل، اینل یا اورل سیکس کے ذریعے پھیلتی ہیں، اور کچھ، جیسے ہرپیز اور HPV، بغیر داخلے کے بھی جلد سے جلد کے رابطے سے پھیل سکتی ہیں۔',
   'include a higher lifetime number of pregnancies and longer breastfeeding. Combined hormonal contraception may reduce risk, but it is not a guarantee.': 'اس میں زیادہ تعداد میں زندگی بھر کی حاملہیاں اور طویل مدت کے لیے دودھ پلانا شامل ہے۔ مشترکہ ہارمونل مانع حمل خطرے کو کم کر سکتا ہے، لیکن یہ ضمانت نہیں ہے۔',
   'Fact: options include lifestyle support, metformin, anti-androgens, cycle regulation, and fertility treatment. The right choice depends on your goals.': 'حقیقت: آپشنز میں طرز زندگی کی معاونت، میٹفارمین، اینٹی اینڈروجنز، سائیکل ریگولیشن، اور فرٹیلیٹی ٹریٹمنٹ شامل ہیں۔ صحیح انتخاب آپ کے مقاصد پر منحصر ہے۔',
-  'If you have questions about these terms or how your data is handled, you can reach out through the app store listing once Wellness Saheli is published.': 'اگر آپ کو ان اصطلاحات یا آپ کے ڈیٹا کے استعمال کے بارے میں سوالات ہیں تو ویلنس سہیلی کی اشاعت کے بعد ایپ اسٹور لسٹنگ کے ذریعے رابطہ کر سکتے ہیں۔',
+  'If you have questions about these terms or how your data is handled, read the full privacy policy. The link is on the About screen and in Settings → Data & Privacy.': 'اگر ان شرائط یا آپ کے ڈیٹا کے استعمال کے بارے میں سوالات ہوں تو رازداری کی مکمل پالیسی پڑھیں۔ اس کا لنک تعارف کی اسکرین پر اور ترتیبات ← ڈیٹا اور پرائیویسی میں ہے۔',
   'PCOS is associated with higher rates of gestational diabetes, high blood pressure or pre-eclampsia, and preterm birth, so early antenatal care matters.': 'PCOS کا تعلق زیادہ شرح گیسٹیشنل ڈائیبیٹیز، ہائی بلڈ پریشر یا پری-ایکلمپسیا، اور قبل از وقت پیدائش سے ہے، اس لیے ابتدائی اینٹینٹل کیئر اہم ہے۔',
   'A good next step: use the Doctor Visit Notes below to get your thoughts, worries and questions ready, so you feel prepared and heard at your appointment.': 'اگلا اچھا قدم: نیچے دیے گئے ڈاکٹر وزٹ نوٹس استعمال کریں تاکہ آپ کے خیالات، خدشات اور سوالات تیار ہوں، تاکہ آپ اپنی ملاقات میں تیار اور سنا ہوا محسوس کریں۔',
   'Based on established medical eligibility criteria for contraceptive use. This tool is educational and does not replace advice from a healthcare provider.': 'مانع حمل کے استعمال کے لیے مقررہ طبی اہلیت کے معیار پر مبنی۔ یہ ٹول تعلیمی ہے اور صحت کے پیشہ ور کی مشورے کی جگہ نہیں لے سکتا۔',
@@ -1040,4 +1040,5 @@ const Map<String, String> urExtra = {
   'Please fill in the fields marked in red first.': 'براہ کرم پہلے سرخ نشان والے خانے پُر کریں۔',
   'Decrease': 'کم کریں',
   'Increase': 'بڑھائیں',
+  'Read the full privacy policy': 'رازداری کی مکمل پالیسی پڑھیں',
 };

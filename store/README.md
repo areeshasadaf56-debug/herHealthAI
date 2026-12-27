@@ -1,16 +1,13 @@
-# Wellness Saheli — release and store package
+# Play Store package
 
 | File | What it is |
 |---|---|
-| `privacy_policy.html` | Host this publicly; paste the URL into Play Console. Replace `{{CONTACT_EMAIL}}`. |
-| `account_deletion.html` | Host this publicly; use it as the account-deletion URL. Replace `{{CONTACT_EMAIL}}`. |
-| `PLAY_STORE_CHECKLIST.md` | Literal step-by-step launch path, including owner-only steps. |
-| `listing.md` | App name, short/full description, release notes, Urdu listing, screenshot plan. |
-| `data_safety.md` | Answers for Play Console → Data safety. |
-| `graphics/app_icon_512.png` | 512×512 Play Store icon (no transparency). |
-| `graphics/feature_graphic_1024x500.png` | 1024×500 feature graphic. |
-| `screenshots/README.md` | How to capture the phone screenshots from the release build. |
+| `PLAY_STORE_CHECKLIST.md` | Step-by-step launch path. Start here |
+| `listing.md` | Names, descriptions and release notes in English and Urdu |
+| `data_safety.md` | Answers for Play Console → Data safety |
+| `graphics/` | Store icon and feature graphic |
+| `screenshots/` | Phone screenshots in English and Urdu |
 
-Before submitting, replace every `{{CONTACT_EMAIL}}` and `{{YOUR_DOMAIN}}`
-placeholder, host both HTML pages over HTTPS, deploy the current backend, and
-test account deletion with a real test account.
+The privacy policy and account deletion pages are served by the server, at
+<https://areeshasadaf56.pythonanywhere.com/privacy> and <https://areeshasadaf56.pythonanywhere.com/delete-account>.
+Their text is in `templates/` in the server repository.

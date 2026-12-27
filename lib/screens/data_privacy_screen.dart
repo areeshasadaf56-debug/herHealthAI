@@ -8,6 +8,7 @@ import '../models/health_profile.dart';
 import '../providers/cycle_provider.dart';
 import '../services/auth_session.dart';
 import '../services/health_profile_service.dart';
+import '../widgets/privacy_policy_link.dart';
 import '../widgets/collapsing_title.dart';
 import '../widgets/micro_interactions.dart';
 import 'sign_in_screen.dart';
@@ -432,6 +433,7 @@ class _DataPrivacyScreenState extends State<DataPrivacyScreen> {
                 _serverDataSection(),
               ],
               const SizedBox(height: 12),
+              const Center(child: PrivacyPolicyLink()),
               Center(
                 child: Text(
                   tr('Privacy summary last updated {date}', {

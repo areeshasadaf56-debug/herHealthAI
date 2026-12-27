@@ -47,7 +47,7 @@ class TermsScreen extends StatelessWidget {
               ),
               _section(
                 '6. Contact',
-                'If you have questions about these terms or how your data is handled, you can reach out through the app store listing once Wellness Saheli is published.',
+                'If you have questions about these terms or how your data is handled, read the full privacy policy. The link is on the About screen and in Settings → Data & Privacy.',
               ),
               const SizedBox(height: 16),
             ],
