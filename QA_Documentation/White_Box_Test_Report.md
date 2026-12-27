@@ -3,7 +3,7 @@
 **Date:** 24 December 2026
 
 ## Result
-White box testing found **19 new defects: 2 High, 4 Medium and 13 Low. All 19 are fixed.** One question about the endometriosis check needs a clinician, and three known weaknesses are left open below.
+White box testing found **19 new defects: 2 High, 4 Medium and 13 Low. All 19 are fixed.** One question about the endometriosis check needs a clinician, and three known weaknesses were left open. Two of them were fixed on 27 December 2026; see below.
 
 | | App | Server |
 |---|---|---|
@@ -78,11 +78,11 @@ WHO splits these conditions into smaller groups, such as cigarettes a day. The a
 ## Needs a decision
 **Endometriosis check.** With severe period pain for 6 months or more, answering "No" to "is it painful to use the toilet?" still counts as a sign, so she is told to see a doctor. The code probably did not intend this. It was **not** changed, because the result is the careful one: [NICE guidance](https://www.nice.org.uk/guidance/ng73/chapter/recommendations) says one symptom is enough to suspect endometriosis. The recommendation is to keep it and ask a clinician to confirm. A test records how it works today.
 
-## Known weaknesses, not changed
+## Known weaknesses
 | Weakness | Level |
 |---|---|
-| App lock: the wait after wrong PINs starts again if the app is restarted (seen in the code, not tried) | Low |
-| App lock: if the phone's secure storage cannot be read, the app opens without a PIN (seen in the code, not tried) | Medium |
+| App lock: the wait after wrong PINs started again if the app was restarted. **Fixed on 27 December 2026** (app_lock_test.dart) | Low |
+| App lock: if the phone's secure storage could not be read, the app opened without a PIN. **Fixed on 27 December 2026** (app_lock_test.dart) | Medium |
 | Editing the profile on two phones at once can still overwrite one of the changes | Medium |
 
 ## Not tested

@@ -105,11 +105,11 @@ class _HomeScreenState extends State<HomeScreen> {
           style: AppTextStyles.sans(size: 16, weight: FontWeight.w600),
         ),
         content: Text(
-          'When you\'re signed in, a private copy of your period dates and '
-          'your health profile — including your diary entries and AI '
-          'conversations — is saved on the Wellness Saheli server, so '
-          'your data follows you to a new phone. The symptoms, moods and '
-          'flow you log each day stay on this device. AI check-in '
+          'When you\'re signed in, a private copy of your period dates, '
+          'the symptoms, moods and flow you log, and your health profile — '
+          'including your diary entries and AI conversations — is saved on '
+          'the Wellness Saheli server, so your data follows you to a new '
+          'phone. AI check-in '
           'messages are processed by $kAiProviderName. You can '
           'review or delete your data any time in Settings → Data & '
           'Privacy.',

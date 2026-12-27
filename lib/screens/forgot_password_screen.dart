@@ -111,8 +111,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       setState(() => _errorText = 'Please fill in all fields.');
       return;
     }
-    if (newPassword.length < 6) {
-      setState(() => _errorText = 'Password must be at least 6 characters.');
+    if (newPassword.length < 8) {
+      setState(() => _errorText = 'Password must be at least 8 characters.');
       return;
     }
     if (newPassword != confirm) {
@@ -285,7 +285,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 const SizedBox(height: 8),
                 _buildTextField(
                   controller: _newPasswordController,
-                  hint: 'At least 6 characters',
+                  hint: 'At least 8 characters',
                   obscureText: _obscurePassword,
                   suffixIcon: IconButton(
                     tooltip: tr(

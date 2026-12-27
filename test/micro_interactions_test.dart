@@ -279,6 +279,6 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('signup-next')));
     await tester.pumpAndSettle();
     expect(find.text('Step 2 of 2'), findsOneWidget);
-    expect(find.text('Password needs at least 6 characters'), findsOneWidget);
+    expect(find.text('Password needs at least 8 characters'), findsOneWidget);
   });
 }

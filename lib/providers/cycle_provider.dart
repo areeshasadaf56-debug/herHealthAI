@@ -6,6 +6,7 @@ import '../models/cycle_data.dart';
 import '../models/cycle_insights.dart';
 import '../models/daily_log.dart';
 import '../config/api_config.dart';
+import '../config/disclosures.dart';
 import '../services/api_error.dart';
 import '../services/auth_session.dart';
 import '../services/cycle_sync.dart';
@@ -338,25 +339,33 @@ class CycleProvider extends ChangeNotifier {
   bool _syncPaused = false;
   bool _disposed = false;
 
-  /// The account known to have accepted the current data notice.
+  /// The account known to have accepted a data notice that covers period
+  /// dates, and which edition of it.
   String? _consentedUserId;
+  int _consentedVersion = 0;
 
-  /// Compares the app's current dates and settings with the record.
-  bool _noteChanges(DateTime? now) => _record.note(
-    marked: _periodStarts.map(_keyFor).toSet(),
-    cycleLength: _cycleData.cycleLength
-        .clamp(_minCycleLength, _maxCycleLength)
-        .toInt(),
-    periodLength: _cycleData.periodDuration
-        .clamp(_minPeriodDuration, _maxPeriodDuration)
-        .toInt(),
-    now: now,
-  );
+  /// Compares the app's current dates, settings and logs with the record.
+  bool _noteChanges(DateTime? now) {
+    final dates = _record.note(
+      marked: _periodStarts.map(_keyFor).toSet(),
+      cycleLength: _cycleData.cycleLength
+          .clamp(_minCycleLength, _maxCycleLength)
+          .toInt(),
+      periodLength: _cycleData.periodDuration
+          .clamp(_minPeriodDuration, _maxPeriodDuration)
+          .toInt(),
+      now: now,
+    );
+    final logs = _record.noteLogs(_dailyLogs, now: now);
+    return dates || logs;
+  }
 
   void _loadRecord(String? raw) {
     _record = CycleRecord.decode(raw);
     _recordUserId = _userId;
     if (_noteChanges(null)) _saveRecord();
+    // Bring back any day the saved logs have lost.
+    if (_record.writeLogs(_dailyLogs)) _saveDailyLogs();
   }
 
   Future<void> _saveRecord() async {
@@ -367,7 +376,7 @@ class CycleProvider extends ChangeNotifier {
     await prefs.setString(key, value);
   }
 
-  /// Called on every save of the period dates or cycle settings.
+  /// Called on every save of the period dates, cycle settings or logs.
   void _trackChanges() {
     if (!_noteChanges(DateTime.now())) return;
     _saveRecord();
@@ -377,16 +386,20 @@ class CycleProvider extends ChangeNotifier {
   void _onProfileUpdated() {
     final profile = HealthProfileService().profileUpdated.value;
     if (profile == null || profile.userId != _userId) return;
-    if (_consentedUserId == _userId) return;
+    if (_consentedUserId == _userId && _consentedVersion >= kConsentVersion) {
+      return;
+    }
     // She has just accepted the notice, here or on another phone.
     if (profile.privacySettings.hasCurrentConsent) {
+      _consentedUserId = null; // look again
       unawaited(syncPeriodDates());
     }
   }
 
   /// Sends new changes to her account and picks up those made on another
   /// phone. Does nothing while signed out, and nothing is sent before she
-  /// has accepted the notice that says period dates are uploaded. Never
+  /// has accepted a notice that says so: period dates need the notice of
+  /// [kConsentVersionPeriodDates], daily logs the current one. Never
   /// throws: if the server can't be reached, everything stays on the phone
   /// and is sent at the next change or the next time the app opens.
   Future<void> syncPeriodDates() {
@@ -426,20 +439,30 @@ class CycleProvider extends ChangeNotifier {
     if (_consentedUserId != userId) {
       final profile = await HealthProfileService().loadProfile();
       if (!stillHere() || profile.userId != userId) return;
-      if (!profile.privacySettings.hasCurrentConsent) return;
+      final privacy = profile.privacySettings;
+      if (privacy.consentAcceptedAt == null ||
+          privacy.consentVersion < kConsentVersionPeriodDates) {
+        return;
+      }
       _consentedUserId = userId;
+      _consentedVersion = privacy.consentVersion;
     }
 
+    final withLogs = _consentedVersion >= kConsentVersion;
     final sent = _record.copy();
-    final remote = await CycleSyncApi.exchange(sent);
+    final remote = await CycleSyncApi.exchange(sent, withLogs: withLogs);
     if (remote == null || !stillHere()) return;
-    _applyRemote(remote, sent);
+    _applyRemote(remote, sent, withLogs: withLogs);
   }
 
-  void _applyRemote(CycleRecord remote, CycleRecord sent) {
+  void _applyRemote(
+    CycleRecord remote,
+    CycleRecord sent, {
+    required bool withLogs,
+  }) {
     final now = DateTime.now();
     final before = _record.marked;
-    final changedMeanwhile = _record.encode() != sent.encode();
+    final changedMeanwhile = _record.datesDifferFrom(sent);
     _record.adopt(remote, sent, _keyFor(now));
     _record.dirty = changedMeanwhile;
     _record.dropDoubles(
@@ -454,9 +477,19 @@ class CycleProvider extends ChangeNotifier {
     final settingsChanged =
         length != _cycleData.cycleLength ||
         duration != _cycleData.periodDuration;
+    // An older server doesn't store logs: they stay pending for later.
+    final logsStored = withLogs && remote.carriesLogs;
+    if (logsStored) _record.adoptLogs(remote, sent);
+    final logsChanged = logsStored && _record.writeLogs(_dailyLogs);
     _saveRecord();
-    if (_record.dirty) _syncAgain = true;
-    if (!datesChanged && !settingsChanged) return;
+    if (_record.dirty || (logsStored && _record.pendingLogs.isNotEmpty)) {
+      _syncAgain = true;
+    }
+    if (logsChanged) _saveDailyLogs();
+    if (!datesChanged && !settingsChanged) {
+      if (logsChanged) notifyListeners();
+      return;
+    }
 
     _cycleData.cycleLength = length;
     _cycleData.periodDuration = duration;
@@ -1074,6 +1107,7 @@ class CycleProvider extends ChangeNotifier {
   }
 
   Future<void> _saveDailyLogs() async {
+    _trackChanges();
     final prefs = await HealthStore.getInstance();
     final Map<String, dynamic> encoded = _dailyLogs.map(
       (key, value) => MapEntry(key, value.toJson()),

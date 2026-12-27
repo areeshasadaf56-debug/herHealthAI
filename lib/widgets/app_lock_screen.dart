@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart' hide Text;
 import 'package:flutter/services.dart';
 
@@ -28,14 +30,29 @@ class _AppLockScreenState extends State<AppLockScreen> {
   final _shakeKey = GlobalKey<ShakeOnErrorState>();
   String _pin = '';
   String? _error;
-  int _wrong = 0;
-  DateTime? _cooldownUntil;
+  Timer? _waitOver;
 
   @override
   void initState() {
     super.initState();
     // Offer fingerprint / face straight away when it's turned on.
     WidgetsBinding.instance.addPostFrameCallback((_) => _tryBiometric());
+    // Still waiting after wrong PINs before the app was closed.
+    if (_coolingDown) _showWait();
+  }
+
+  @override
+  void dispose() {
+    _waitOver?.cancel();
+    super.dispose();
+  }
+
+  void _showWait() {
+    _error = 'Too many tries. Wait 30 seconds.';
+    _waitOver?.cancel();
+    _waitOver = Timer(AppLock.instance.waitLeft, () {
+      if (mounted) setState(() => _error = null);
+    });
   }
 
   Future<void> _tryBiometric() async {
@@ -43,8 +60,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
     await AppLock.instance.unlockWithBiometrics();
   }
 
-  bool get _coolingDown =>
-      _cooldownUntil != null && DateTime.now().isBefore(_cooldownUntil!);
+  bool get _coolingDown => AppLock.instance.waitLeft > Duration.zero;
 
   Future<void> _digit(String d) async {
     if (_coolingDown || _pin.length >= kPinLength) return;
@@ -56,18 +72,16 @@ class _AppLockScreenState extends State<AppLockScreen> {
     if (_pin.length == kPinLength) {
       final ok = await AppLock.instance.unlockWithPin(_pin);
       if (!mounted || ok) return;
-      _wrong++;
       // The dots shake and the phone buzzes: wrong PIN, try again.
       _shakeKey.currentState?.shake();
       setState(() {
         _pin = '';
-        if (_wrong % 5 == 0) {
-          // Slow down guessing after every 5 wrong tries.
-          _cooldownUntil = DateTime.now().add(const Duration(seconds: 30));
-          _error = 'Too many tries. Wait 30 seconds.';
-          Future.delayed(const Duration(seconds: 30), () {
-            if (mounted) setState(() => _error = null);
-          });
+        if (AppLock.instance.pinUnreadable) {
+          _error =
+              "Your PIN can't be checked right now. Close the app and open "
+              'it again. If that doesn\'t help, tap "Forgot PIN?".';
+        } else if (_coolingDown) {
+          _showWait();
         } else {
           _error = 'Wrong PIN. Try again.';
         }
@@ -130,13 +144,15 @@ class _AppLockScreenState extends State<AppLockScreen> {
                       key: _shakeKey,
                       child: _PinDots(filled: _pin.length),
                     ),
-                    SizedBox(
-                      height: 32,
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 32),
                       child: Center(
+                        heightFactor: 1,
                         child: _error == null
                             ? null
                             : Text(
                                 _error!,
+                                textAlign: TextAlign.center,
                                 style: AppTextStyles.sans(
                                   size: 13,
                                   color: const Color(0xFFC62828),
