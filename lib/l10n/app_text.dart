@@ -91,6 +91,9 @@ class Text extends StatelessWidget {
         // (it breaks joined letters), a bit more line height, no italics.
         final base = GoogleFonts.notoNaskhArabic(textStyle: style);
         textStyle = base.copyWith(
+          // Bundled and ready at startup, so the letters never show as
+          // empty boxes while google_fonts loads the other weights.
+          fontFamilyFallback: const ['NotoNaskhArabicUI'],
           letterSpacing: 0,
           fontStyle: FontStyle.normal,
           height: style?.height ?? 1.7,

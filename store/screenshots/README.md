@@ -1,25 +1,19 @@
 # Store screenshots
 
-Play Console needs at least **2** phone screenshots, and 6–8 are recommended.
-Capture them from the **release build** so the listing shows exactly what users
-will install. Do not use mockups of features that do not exist.
+Six screens in English (`en/`) and the same six in Urdu (`ur/`), 1170 × 2280 PNG:
 
-## What to capture
+| File | Screen |
+|---|---|
+| `01-home.png` | Home |
+| `02-cycle.png` | Cycle tracker |
+| `03-endometriosis.png` | Endometriosis guide |
+| `04-contraception.png` | Contraception methods |
+| `05-diary.png` | Diary |
+| `06-learn.png` | Learn |
 
-Use the plan in `../listing.md`. Save the final PNGs here:
-
-```
-store/screenshots/en/01-home.png
-store/screenshots/en/02-calendar.png
-store/screenshots/en/03-pcos-result.png
-store/screenshots/en/04-endo.png
-store/screenshots/en/05-contraception.png
-store/screenshots/en/06-ai.png
-store/screenshots/en/07-privacy.png
-store/screenshots/en/08-urdu.png
-```
-
-Repeat the same set in `store/screenshots/ur/` after switching the app to Urdu.
+They were taken on 27 December 2026 from the web build of the app, with a
+made-up account. If the Android app looks different on your phone, replace them
+using the steps below. Play Console needs at least 2 and allows up to 8.
 
 ## Capture from a real Android phone
 
