@@ -57,7 +57,6 @@ A later round of testing, designed from the code, found and fixed 19 more defect
 | PCOS model trained on 540 records from one clinic | High | Present as a screening demo, never a diagnosis |
 | Real AI answers not evaluated | High | Test a list of questions with a clinician |
 | Not tested on real phones | Medium | Try the test build on one Android phone and one iPhone |
-| Symptoms, moods and flow are lost if the phone is lost | Medium | They stay on the phone by design; decide whether to store them too |
 | Editing the diary or profile on two phones at once can overwrite changes (period dates are combined safely) | Medium | Combine diary entries the same way |
 | Free hosting: one worker, little space, no monitoring | Medium | Move to paid hosting before real use |
 | Chat depends on one outside AI company | Medium | Have a plan for outages |
