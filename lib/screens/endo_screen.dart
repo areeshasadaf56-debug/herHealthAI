@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart' hide Text;
+import '../utils/scroll_to.dart';
 import '../l10n/app_text.dart';
 import '../widgets/design_pack/condition_intro.dart';
 import '../theme/app_theme.dart';
@@ -548,7 +549,15 @@ class _EndoScreenState extends State<EndoScreen> {
   // ==== Symptom checker (Detection tab) ====
   final Map<String, int> _answers = {};
   bool _showResult = false;
+  final GlobalKey _resultKey = GlobalKey();
   bool _savedToDiary = false;
+
+  /// Shows the result from its top. The button sits at the end of a long
+  /// page, so without this she would land below the answer.
+  void _openResult() {
+    setState(() => _showResult = true);
+    scrollToAfterBuild(_resultKey);
+  }
 
   void _resetCheck() {
     setState(() {
@@ -585,7 +594,9 @@ class _EndoScreenState extends State<EndoScreen> {
   }
 
   Widget _buildDetectionTab() {
-    if (_showResult) return _buildResultView();
+    if (_showResult) {
+      return KeyedSubtree(key: _resultKey, child: _buildResultView());
+    }
     return _buildCheckerView();
   }
 
@@ -611,7 +622,7 @@ class _EndoScreenState extends State<EndoScreen> {
           _questionCard(i, questions: _endoQuestions),
         const SizedBox(height: 18),
         AppTapScale(
-          onTap: allAnswered ? () => setState(() => _showResult = true) : null,
+          onTap: allAnswered ? _openResult : null,
           child: Container(
             height: 52,
             alignment: Alignment.center,
