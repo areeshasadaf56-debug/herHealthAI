@@ -19,6 +19,7 @@ import 'package:wellness_saheli/services/health_profile_service.dart';
 import 'package:wellness_saheli/services/insights_service.dart';
 import 'package:wellness_saheli/services/pattern_insights.dart';
 import 'package:wellness_saheli/services/premium_service.dart';
+import 'package:wellness_saheli/services/profile_merge.dart';
 import 'package:wellness_saheli/services/reminder_service.dart';
 import 'package:wellness_saheli/services/safety_filter.dart';
 
@@ -187,9 +188,12 @@ void main() {
       await settle();
       restartApp();
       offline = false;
-      final newer = HealthProfile.empty(
-        'u1',
-      ).copyWith(lifestyle: const Lifestyle(notes: 'newer')).toJson();
+      final before = HealthProfile.empty('u1');
+      final newer = stampChanges(
+        before,
+        before.copyWith(lifestyle: const Lifestyle(notes: 'newer')),
+        DateTime.now().add(const Duration(minutes: 1)),
+      ).toJson();
       onGet = () => http.Response(jsonEncode(newer), 200);
       await service.loadProfile();
       await settle();

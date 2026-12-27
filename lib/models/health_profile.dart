@@ -159,6 +159,10 @@ class HealthProfile {
 
   final DateTime lastUpdated;
 
+  /// What services/profile_merge.dart needs to combine this copy with the
+  /// one from another phone. Not shown anywhere.
+  final SyncMarks syncMarks;
+
   const HealthProfile({
     required this.userId,
     required this.demographics,
@@ -171,6 +175,7 @@ class HealthProfile {
     required this.privacySettings,
     required this.diaryEntries,
     required this.lastUpdated,
+    this.syncMarks = const SyncMarks(),
   });
 
   /// A blank profile for a brand-new user (first app launch).
@@ -213,6 +218,31 @@ class HealthProfile {
       privacySettings: privacySettings ?? this.privacySettings,
       diaryEntries: diaryEntries ?? this.diaryEntries,
       lastUpdated: DateTime.now(),
+      syncMarks: syncMarks,
+    );
+  }
+
+  HealthProfile withSyncMarks(SyncMarks marks) =>
+      _bookkeeping(conversationLog, marks);
+
+  /// The same profile with only [chats]; doesn't count as an edit.
+  HealthProfile withChats(List<ConversationEntry> chats) =>
+      _bookkeeping(chats, syncMarks);
+
+  HealthProfile _bookkeeping(List<ConversationEntry> chats, SyncMarks marks) {
+    return HealthProfile(
+      userId: userId,
+      demographics: demographics,
+      lifestyle: lifestyle,
+      reproductiveHistory: reproductiveHistory,
+      pcosHistory: pcosHistory,
+      eligibilityHistory: eligibilityHistory,
+      mentalHealth: mentalHealth,
+      conversationLog: chats,
+      privacySettings: privacySettings,
+      diaryEntries: diaryEntries,
+      lastUpdated: lastUpdated,
+      syncMarks: marks,
     );
   }
 
@@ -229,6 +259,7 @@ class HealthProfile {
     'diary_entries': diaryEntries.map((e) => e.toJson()).toList(),
     // In UTC, so phones in different time zones agree which copy is newer.
     'last_updated': lastUpdated.toUtc().toIso8601String(),
+    if (!syncMarks.isEmpty) 'sync_marks': syncMarks.toJson(),
   };
 
   factory HealthProfile.fromJson(Map<String, dynamic> json) {
@@ -258,6 +289,56 @@ class HealthProfile {
       diaryEntries: _mapList(json['diary_entries'], DiaryEntry.fromJson),
       lastUpdated:
           _asDateTime(json['last_updated'])?.toLocal() ?? DateTime.now(),
+      syncMarks: SyncMarks.fromJson(_asMap(json['sync_marks'])),
+    );
+  }
+}
+
+/// ---------------------------------------------------------------
+/// Sync marks -- when things were changed or deleted, so two phones
+/// can combine their copies (see services/profile_merge.dart). Times
+/// are milliseconds since 1970.
+/// ---------------------------------------------------------------
+class SyncMarks {
+  /// When each single value was last changed: {"lifestyle.notes": 1796...}.
+  final Map<String, int> changed;
+
+  /// Deleted entries, by list and entry:
+  /// {"diary_entries": {"2026-12-27T10:15:00.000": 1796...}}. Holds the
+  /// entry's date only, none of what she wrote.
+  final Map<String, Map<String, int>> removed;
+
+  /// Lists she emptied: every entry from before this date is gone too.
+  final Map<String, String> cleared;
+
+  const SyncMarks({
+    this.changed = const {},
+    this.removed = const {},
+    this.cleared = const {},
+  });
+
+  bool get isEmpty => changed.isEmpty && removed.isEmpty && cleared.isEmpty;
+
+  Map<String, dynamic> toJson() => {
+    'changed': changed,
+    'removed': removed,
+    'cleared': cleared,
+  };
+
+  factory SyncMarks.fromJson(Map<String, dynamic> json) {
+    Map<String, int> times(Object? v) => {
+      for (final e in _asMap(v).entries)
+        if (_asInt(e.value) case final int at) e.key: at,
+    };
+    return SyncMarks(
+      changed: times(json['changed']),
+      removed: {
+        for (final e in _asMap(json['removed']).entries) e.key: times(e.value),
+      },
+      cleared: {
+        for (final e in _asMap(json['cleared']).entries)
+          if (_asDateTime(e.value) != null) e.key: e.value.toString(),
+      },
     );
   }
 }
