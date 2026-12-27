@@ -61,6 +61,13 @@ Play wants. The same run also publishes an `.apk` on the Releases page for testi
 
 ## 4. OWNER: create the Play Console account
 
+**Choose the account type first.** Google says developers of "Health apps, such as
+Medical apps" must register as an **Organization**
+([Play Console requirements](https://support.google.com/googleplay/android-developer/answer/10788890)).
+The PCOS and endometriosis checks probably make this app one of those. An organisation
+account needs a registered business and a free D-U-N-S number, which can take up to
+30 days. If you have neither, ask Play Console support before you pay.
+
 1. Go to `play.google.com/console`.
 2. Pay the one-time **US$25** developer registration fee.
 3. Complete identity verification (government ID and address). This can take a

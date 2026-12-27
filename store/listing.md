@@ -136,21 +136,17 @@ Endometriosis میں مدد
 
 ## Screenshot plan
 
-Play requires at least 2 phone screenshots; 6–8 tell the story better. Capture
-them from the release build at 1080 × 1920 or higher, with no status-bar
-clutter, in English first and then in Urdu.
+Six English and six Urdu screenshots are ready in `store/screenshots/en/` and
+`store/screenshots/ur/`. Upload them in this order:
 
-1. **Home / today** — “Your cycle, at a glance.”
-2. **Calendar + period estimate** — “Know what's coming.”
-3. **PCOS result card** — “A screening estimate, explained honestly.”
-4. **Endometriosis guide** — “Understand endo in plain language.”
-5. **Contraception methods** — “Compare methods that fit your life.”
-6. **AI check-in** — “A private space to talk.”
-7. **Data & Privacy** — “Delete your data or account any time.”
-8. **Urdu home** — “Available fully in Urdu.”
+1. **Home:** “Your cycle, at a glance.”
+2. **Cycle tracker:** “Know what's coming.”
+3. **Endometriosis guide:** “Understand endo in plain language.”
+4. **Contraception methods:** “Compare methods that fit your life.”
+5. **Diary:** “A private place for how you feel.”
+6. **Learn:** “Short reads about your body.”
 
-Store the final PNGs in `store/screenshots/en/` and `store/screenshots/ur/`.
-Do not use mockups that show features the build does not have.
+`store/screenshots/README.md` says how to retake them on a phone.
 
 ## Graphics checklist
 
@@ -158,6 +154,7 @@ Do not use mockups that show features the build does not have.
   `store/graphics/app_icon_512.png`.
 - **Feature graphic:** 1024 × 500 PNG/JPEG, no transparency. Use
   `store/graphics/feature_graphic_1024x500.png`.
-- **Phone screenshots:** 2–8 PNG/JPEG, 16:9 or 9:16, min 320 px, max 3840 px.
+- **Phone screenshots:** 2–8 PNG/JPEG, long side at most twice the short
+  side, min 320 px, max 3840 px.
 - **7-inch / 10-inch tablet screenshots:** optional but recommended.
 - **Promo video:** optional.
